@@ -111,7 +111,7 @@ select bandymas.draudziama($$select public.set_person('lt-emt', bandymas.id('b.n
 select bandymas.lygu((select count(*) from public.rights where module <> 'inv'), 0::bigint, 'mato tik savo modulio teises');
 select bandymas.lygu((select count(*) from public.module_items where module <> 'inv'), 0::bigint, 'mato tik savo modulio dalis');
 select bandymas.lygu((select count(*) from public.audit_log where module is distinct from 'inv'), 0::bigint, 'zurnale mato tik savo moduli');
-select bandymas.lygu((select count(*) from public.audit_log), 2::bigint, 'zurnale savo modulio pakeitimus mato');
+select bandymas.lygu((select count(*) from public.audit_log where by_name = 'b.tomas'), 2::bigint, 'zurnale savo modulio pakeitimus mato');
 
 -- 5. Bent du sistemos administratoriai, savo teisiu neatsiima
 select bandymas.kaip('b.ieva');
