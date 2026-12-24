@@ -1,0 +1,86 @@
+/* Visi LEMTIS lango tekstai. Kita kalba pridedama kaip dar vienas toks pat rinkinys (pvz., en), kodo keisti nereikia. */
+window.TEKSTAI = {
+  lt: {
+    system: 'LEMTIS', systemAbout: 'Lietuvos EMT komandos informacinė sistema',
+    modules: {
+      proj: ['Projektai', 'Biudžetas, pirkimai, vykdymas'], inv: ['Inventorius', 'Sandėliai, išdavimas, normos'],
+      kom: ['Komanda', 'Nariai ir kompetencijos'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
+    },
+    levels: ['Nemato', 'Mato', 'Keičia', 'Administruoja'],
+
+    /* prisijungimas */
+    username: 'Vartotojo vardas', password: 'Slaptažodis', signIn: 'Prisijungti', signOut: 'Atsijungti', back: 'Grįžti',
+    accountHelp: 'Paskyrą sukuria administratorius. Pamiršus slaptažodį, naują taip pat suteikia administratorius.',
+    fillLogin: 'Įrašykite vartotojo vardą ir slaptažodį.',
+    firstTitle: 'Susikurkite savo slaptažodį', firstText: 'Sveiki, {name}. Laikiną slaptažodį pakeiskite savo.',
+    newPassword: 'Naujas slaptažodis (bent 10 simbolių)', repeat: 'Pakartokite', pwShort: 'Slaptažodis turi būti bent 10 simbolių.', pwDiffer: 'Slaptažodžiai nesutampa.', pwDone: 'Slaptažodis pakeistas',
+    codeTitle: 'Patvirtinkite, kad tai Jūs', codeText: 'Įveskite 6 skaitmenų kodą iš telefono programėlės.', code: '6 skaitmenų kodas', confirm: 'Patvirtinti',
+    codeLost: 'Neturite telefono? Kitas sistemos administratorius gali atstatyti Jūsų kodą.',
+    enrollTitle: 'Susiekite savo telefoną', enrollText: 'Galite keisti kitų žmonių teises, todėl prisijungiant reikės ir kodo iš telefono. Tai padaroma vieną kartą.',
+    enroll1: 'Telefone įsidiekite kodų programėlę, pvz., „Google Authenticator“ arba „Microsoft Authenticator“.',
+    enroll2: 'Programėlėje pasirinkite „Pridėti paskyrą“ ir nuskaitykite šį kodą.', enrollKey: 'Negalite nuskaityti? Įrašykite raktą ranka:',
+    enroll3: 'Įrašykite 6 skaitmenis, kuriuos rodo programėlė.', qrAlt: 'QR kodas telefono programėlei',
+    setupTitle: 'Pirmasis administratorius', setupText: 'Šis langas veikia vieną kartą. Kitas paskyras kursite administravimo lange.', setupCode: 'Vienkartinis kodas', fullName: 'Vardas ir pavardė', create: 'Sukurti',
+    offTitle: 'Prieiga išjungta', offText: 'Jei prieigos reikia, kreipkitės į sistemos administratorių.',
+
+    /* bendra */
+    apps: 'Aplikacijos', home: 'Pradžia', work: 'Mano darbai', admin: 'Administravimas', changePw: 'Keisti slaptažodį', save: 'Išsaugoti', cancel: 'Atšaukti', done: 'Baigta', loading: 'Kraunama…', retry: 'Bandyti dar kartą',
+    yourApps: 'Jūsų aplikacijos', onlyYours: 'Rodomos tik tos aplikacijos, kuriomis Jums leista naudotis.', building: 'Dar kuriama',
+    noApps: 'Jums dar nesuteikta prieiga prie jokios aplikacijos. Kreipkitės į sistemos administratorių.',
+    adminAbout: 'Žmonės, teisės, pakeitimų žurnalas', allModules: 'Visi moduliai', onlyModules: 'Tik: {list}',
+    canAdmin: 'Administruojate', canSee: 'Matote', canEdit: 'Matote ir keičiate', canSome: 'Matote: {see}', canSeeAllEdit: 'Matote viską, keičiate: {edit}', canOnlyEdit: 'Matote ir keičiate: {edit}', canSeeEdit: 'Matote: {see}. Keičiate: {edit}',
+    waiting: 'Laukia Jūsų', waitingCount: 'Pranešimų: {n}',
+    workTitle: 'Kas laukia Jūsų', workText: 'Čia susirenka patvirtinimai, užduotys ir pranešimai iš visų aplikacijų.',
+    approvals: 'Laukia mano patvirtinimo', approvalsNone: 'Patvirtinimų nėra. Jie atsiras kartu su Misijų moduliu.', tasks: 'Mano užduotys', tasksNone: 'Užduočių nėra.',
+    notices: 'Pranešimai', noticesNone: 'Naujų pranešimų nėra.', ownChange: '{who} pakeitė savo paties teises', ok: 'Susipažinau',
+
+    /* administravimas */
+    tabPeople: 'Žmonės ir teisės', tabLog: 'Pakeitimų žurnalas', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
+    edit: 'Redaguoti', org: 'Organizacija, kuriai atstovauja', noOrg: 'organizacija nenurodyta', viewAs: 'Žiūrėti šio žmogaus akimis', viewAsTitle: 'Ką mato {name}', viewAsText: 'Taip atrodo šio žmogaus pradžios langas. Pats žmogus apie tai nesužino, nieko pakeisti čia negalima.', noAppsHe: 'Šis žmogus nemato jokios aplikacijos.',
+    resetPw: 'Naujas slaptažodis', resetCode: 'Atstatyti telefono kodą', turnOff: 'Išjungti prieigą', turnOn: 'Įjungti prieigą', remove: 'Ištrinti paskyrą',
+    isOff: 'Prieiga išjungta', tempPw: 'Dar nesusikūrė savo slaptažodžio', adminsSystem: 'Administruoja sistemą', adminsModule: 'Administruoja: {list}', noAdmin: 'Be administratoriaus teisių',
+    sys: 'Sistemos administratorius', sysNote: 'Kviečia žmones ir keičia teises visuose moduliuose.', sysSelf: 'Savo administratoriaus teisių atsiimti negalite.',
+    sysOne: 'Dabar sistemos administratorius tik vienas. Turi būti bent du, kad vienas galėtų padėti kitam. Paskirkite dar vieną.',
+    moduleOnly: 'Matote tik modulį, kurį administruojate. Modulio administratorių skiria sistemos administratorius.',
+    asModule: 'Kaip visame modulyje', instantly: 'Pakeitimai įsigalioja iškart ir įrašomi į žurnalą.', saved: 'Išsaugota',
+    logTitle: 'Kas, kada ir kam pakeitė teises', logText: 'Įrašų ištrinti negali niekas, net sistemos administratorius.', logNone: 'Pakeitimų dar nebuvo.', older: 'Rodyti senesnius', ownMark: 'savo teisės',
+    log: {
+      right: '{target}, {module}: {from} → {to}', item_right: '{target}, {item}: {from} → {to}', sys_true: '{target}: paskirtas sistemos administratoriumi', sys_false: '{target}: nebe sistemos administratorius',
+      active_true: '{target}: prieiga įjungta', active_false: '{target}: prieiga išjungta', person: '{target}: pakeisti duomenys ({change})', account_created: '{target}: sukurta paskyra', account_deleted: '{target}: ištrinta paskyra',
+      password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas',
+    },
+    logName: 'vardas „{from}“ → „{to}“', logOrg: 'organizacija „{from}“ → „{to}“', empty: 'nenurodyta',
+
+    handTitle: 'Perduokite prisijungimo duomenis', handText: '{name} prisijungs šiais duomenimis ir iškart susikurs savo slaptažodį. Vėliau laikino slaptažodžio čia nebematysite.', handBody: '{url}\nVartotojo vardas: {user}\nLaikinas slaptažodis: {pw}', copy: 'Kopijuoti', copied: 'Nukopijuota', copyFail: 'Pažymėkite ir nukopijuokite tekstą',
+
+    /* patvirtinimai */
+    critical: 'Kritinis veiksmas, {n} patvirtinimas iš 2', again: 'Patvirtinkite dar kartą', typeWord: 'Kad patvirtintumėte antrą kartą, įrašykite', word: 'TIKRAI', go: 'Tęsti',
+    ask: {
+      sysOn: ['Ar tikrai skirti sistemos administratoriumi?', '{name} galės kviesti žmones ir keisti teises visuose moduliuose, taip pat ir Jūsų. Prisijungiant reikės kodo iš telefono.', 'Taip, skirti'],
+      sysOff: ['Ar tikrai atimti sistemos administratoriaus teises?', '{name} nebegalės kviesti žmonių ir keisti teisių.', 'Taip, atimti teises'],
+      modOn: ['Ar tikrai skirti modulio administratoriumi?', '{name} galės viską keisti modulyje „{module}“ ir suteikti jo teises kitiems. Prisijungiant reikės kodo iš telefono.', 'Taip, skirti'],
+      modOff: ['Ar tikrai atimti modulio administratoriaus teises?', '{name} nebeadministruos modulio „{module}“. Nauja teisė: {level}.', 'Taip, atimti teises'],
+      off: ['Ar tikrai išjungti prieigą?', '{name} iškart nebematys jokių duomenų. Teisės ir įrašai išliks.', 'Taip, išjungti prieigą'],
+      on: ['Ar tikrai įjungti prieigą?', '{name} vėl galės naudotis sistema su ankstesnėmis teisėmis.', 'Taip, įjungti'],
+      pw: ['Sukurti naują slaptažodį?', '{name} galės prisijungti tik nauju laikinu slaptažodžiu. Senasis nustos galioti.', 'Sukurti'],
+      code: ['Atstatyti telefono kodą?', '{name} kitą kartą prisijungiant turės iš naujo susieti telefoną. Pirmiausia įsitikinkite, kad to prašo pats žmogus.', 'Atstatyti'],
+      del: ['Ar tikrai ištrinti paskyrą?', '{name} nebegalės prisijungti. Įrašai ir žurnalas liks, bet paskyros atkurti nebus galima. Jei žmogus gali grįžti, geriau išjunkite prieigą.', 'Taip, ištrinti paskyrą'],
+    },
+
+    errors: {
+      invalid_credentials: 'Neteisingas vartotojo vardas arba slaptažodis.', weak_password: 'Slaptažodis per silpnas. Sugalvokite ilgesnį.', same_password: 'Naujas slaptažodis turi skirtis nuo dabartinio.',
+      over_request_rate_limit: 'Per daug bandymų. Palaukite kelias minutes.', rejected: 'Serveris užklausą atmetė. Perkraukite puslapį ir bandykite dar kartą.', mfa_verification_failed: 'Kodas netinka. Įrašykite naujausią programėlės rodomą kodą.', mfa_challenge_expired: 'Kodas nebegalioja. Įrašykite naują.',
+      bad_username: 'Vartotojo vardas: 3–40 mažųjų lotyniškų raidžių, skaičių, taškų ar brūkšnelių.', bad_name: 'Įrašykite vardą ir pavardę.', bad_password: 'Slaptažodis turi būti 10–72 simbolių ir sunkiau atspėjamas.', taken: 'Toks vartotojo vardas jau yra.',
+      bad_code: 'Neteisingas arba jau panaudotas kodas.', setup_done: 'Administratorius jau sukurtas. Prisijunkite.', denied: 'Šiam veiksmui teisės neturite.', self: 'Savo paskyros taip keisti negalima.', not_found: 'Tokios paskyros nebėra.',
+      two_admins: 'Turi likti bent du sistemos administratoriai. Pirmiausia paskirkite kitą.', inactive: 'Pirmiausia įjunkite šio žmogaus prieigą.', is_sys: 'Pirmiausia atimkite sistemos administratoriaus teises.', other_team: 'Šis žmogus priklauso ir kitai komandai, todėl čia to padaryti negalima.', is_module_admin: 'Modulio administratoriui išimtys netaikomos.',
+      other: 'Nepavyko. Patikrinkite ryšį ir bandykite dar kartą.',
+    },
+  },
+};
+/* T('raktas', {name}) grąžina tekstą; sudėtinis raktas rašomas su tašku: 'ask.del.0' */
+window.TKalba = 'lt';
+window.T = (key, v = {}) => {
+  const get = l => key.split('.').reduce((o, k) => o?.[k], window.TEKSTAI[l]);
+  const t = get(window.TKalba) ?? get('lt');
+  return typeof t === 'string' ? t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '') : t;
+};

@@ -148,8 +148,8 @@ function drawItems(){
 function draw(){
   document.querySelectorAll('#tabs a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const ok=ready.plan&&ready.items&&ready.years;
-  $('yrs').hidden=tab!=='apzvalga'||!ok;$('yf').hidden=!ok||['istorija','komanda'].includes(tab);
-  for(const t of['apzvalga','planas','prekes','istorija','komanda'])$(t).hidden=!ok||t!==tab;
+  $('yrs').hidden=tab!=='apzvalga'||!ok;$('yf').hidden=!ok||tab==='istorija';
+  for(const t of['apzvalga','planas','prekes','istorija'])$(t).hidden=!ok||t!==tab;
   if(!ok)return;
   if(plan.length&&$('msg').textContent.startsWith('Duomenų dar nėra'))msg('');
   drawYears();({apzvalga:drawOver,planas:drawPlan,prekes:drawItems})[tab]?.();
@@ -159,7 +159,7 @@ let raf=0;const later=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(d
 
 /* ---------- saugojimas ---------- */
 let tt;function toast(t,undo){clearTimeout(tt);$('toast').innerHTML=`<span>${esc(t)}</span>${undo?'<button>Atšaukti</button>':''}`;$('toast').hidden=false;if(undo)$('toast').querySelector('button').onclick=()=>{$('toast').hidden=true;undo()};tt=setTimeout(()=>$('toast').hidden=true,undo?9000:4000)}
-const errT=e=>e?.code==='conflict'?'Neišsaugota: įrašą ką tik pakeitė ar ištrynė kitas žmogus. Pažiūrėkite naujausią variantą.':e?.code==='denied'?'Neišsaugota: neturite redagavimo teisės.':e?.code==='last_admin'?'Turi likti bent vienas administratorius.':'Neišsaugota: nėra ryšio su duomenų baze. Bandykite dar kartą.';
+const errT=e=>e?.code==='conflict'?'Neišsaugota: įrašą ką tik pakeitė ar ištrynė kitas žmogus. Pažiūrėkite naujausią variantą.':e?.code==='denied'?'Neišsaugota: neturite redagavimo teisės.':'Neišsaugota: nėra ryšio su duomenų baze. Bandykite dar kartą.';
 async function put(ops){for(const[k,p,d]of ops)await(k==='del'?db.doc(p).delete():db.doc(p)[k](d))}
 async function act(ops,msg,undo){try{await put(ops);if(msg)toast(msg,undo&&(()=>act(undo,'Atkurta')))}catch(e){toast(errT(e))}}
 const bare=({id,...d})=>d;
@@ -353,7 +353,7 @@ $('yrs').onclick=e=>{const b=e.target.closest('[data-y]');if(b)setY(year===b.dat
 $('yf').onclick=e=>{const b=e.target.closest('[data-y]');if(b)setY(b.dataset.y)};
 $('exp').onclick=()=>{const m=$('expm');m.hidden=!m.hidden;$('exp').setAttribute('aria-expanded',!m.hidden)};
 $('expm').onclick=e=>{const b=e.target.closest('[data-x]');if(b)doX(b.dataset.x)};
-addEventListener('click',e=>{if(!e.target.closest('#um'))$('usrm').hidden=true;if(!e.target.closest('#xm')){$('expm').hidden=true;$('exp').setAttribute('aria-expanded','false')}});
+addEventListener('click',e=>{if(!e.target.closest('#xm')){$('expm').hidden=true;$('exp').setAttribute('aria-expanded','false')}});
 document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,p=plan.find(p=>p.id===id);
   ({item:()=>itemForm(id),askq:()=>askForm(id),cpi:()=>copyItem(id),up:()=>step(id,true),dn:()=>step(id,false),newi:()=>itemForm(null,id),line:()=>lineForm(id),year:()=>yearForm(id),copy:()=>copyForm(id),
     tog:()=>{open.has(id)?open.delete(id):open.add(id);drawPlan();document.querySelectorAll('.w').forEach(e=>e.hidden=!canW);document.querySelector(`[data-a=tog][data-id="${CSS.escape(id)}"]`)?.focus()},
@@ -369,10 +369,10 @@ $('is').innerHTML='<option value="">Visi statusai</option>'+STAT.map(s=>`<option
 $('ia').innerHTML='<option value="">Visos užklausos</option>'+Object.entries(ASKF).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
 for(const k of['q','pg','ps','iq','is','io','ia','iso'])$(k).addEventListener('input',draw);
 $('ordb').onclick=()=>{ordM=!ordM;draw()};$('addl').onclick=()=>lineForm();$('addi').onclick=()=>itemForm(null,'');
-const route=()=>{const h=location.hash.slice(1);tab=['apzvalga','planas','prekes','istorija'].includes(h)||(h==='komanda'&&me?.role==='admin')?h:'apzvalga';draw();if(!on)return;if(tab==='istorija')drawHist();if(tab==='komanda')drawTeam()};
-addEventListener('hashchange',()=>{if(!on&&api&&!$('auth').hidden&&!me)return drawAuth();ordM=false;route();scrollTo(0,0)});
+const route=()=>{const h=location.hash.slice(1);tab=['apzvalga','planas','prekes','istorija'].includes(h)?h:'apzvalga';draw();if(!on)return;if(tab==='istorija')drawHist()};
+addEventListener('hashchange',()=>{ordM=false;route();scrollTo(0,0)});
 
-/* ---------- istorija ir komanda ---------- */
+/* ---------- istorija ---------- */
 const FN={name:'pavadinimas',qty:'kiekis',kits:'komplektai',net:'kaina be PVM',price:'kaina su PVM',vat:'PVM tarifas',ask:'reikia susisiekti',asked:'susisiekta',askedOn:'susisiekimo data',replied:'gautas atsakymas',status:'statusas',note:'pastabos',group:'grupė',planId:'plano eilutė',alloc:'skirta suma',done:'detalizavimas baigtas',offers:'tiekėjai',order:'vieta sąraše'};
 const val=(k,v)=>v==null||v===''?'tuščia':v===true?'taip':v===false?'ne':k==='offers'?v.map(o=>(o.vendor||'be pavadinimo')+(o.price>0?' '+eu2(o.price)+' su PVM':'')+(o.ask?` (${[ASK[o.ask].toLowerCase(),o.askedOn,o.askNote].filter(Boolean).join(', ')})`:'')).join(', ')||'tuščia':typeof v==='number'?(['price','net','alloc'].includes(k)?eu2(v):k==='vat'?v+' %':fq.format(v)):String(v);
 const dif=h=>h.action!=='update'?'':Object.keys(FN).filter(k=>JSON.stringify(h.old?.[k]??null)!==JSON.stringify(h.new?.[k]??null)).map(k=>k==='order'?'pakeista vieta sąraše':`${FN[k]}: ${val(k,h.old?.[k])} → ${val(k,h.new?.[k])}`).join('; ');
@@ -384,27 +384,6 @@ async function drawHist(more){const el=$('istorija');if(!more){hs=[];el.innerHTM
 $('istorija').onclick=async e=>{const b=e.target.closest('[data-r]');if(!b)return;const h=hs.find(h=>String(h.id)===b.dataset.r);b.disabled=true;
   if(h.coll==='items'&&!plan.some(p=>p.id===h.old.planId)){b.disabled=false;return toast('Pirmiausia atkurkite plano eilutę '+h.old.planId+'.')}
   await act([['set',h.coll+'/'+h.doc_id,h.old]],'Atkurta');drawHist()};
-const ROLES=[['pending','Prieiga išjungta'],['viewer','Tik žiūri'],['editor','Pildo ir keičia'],['admin','Administratorius']];
-const CAN=[['Mato biudžetą, istoriją, eksportuoja',1,1,1],['Pildo planą, prekes ir tiekėjus, trina ir atkuria',0,1,1],['Kuria paskyras, keičia roles, įkelia kopijas',0,0,1]];
-const TE={bad_username:'Vartotojo vardas: 3–40 mažųjų lotyniškų raidžių, skaičių, taškų ar brūkšnelių.',bad_name:'Įrašykite vardą ir pavardę.',bad_password:'Slaptažodis turi būti 10–72 simbolių ir sunkiau atspėjamas.',taken:'Toks vartotojo vardas jau yra.',bad_code:'Neteisingas arba jau panaudotas kodas.',setup_done:'Administratorius jau sukurtas. Prisijunkite.',denied:'Tai gali tik administratorius.',self:'Savo paskyros taip keisti negalima.',not_found:'Tokios paskyros nebėra.'};
-const teamE=e=>TE[e?.code]||'Nepavyko. Patikrinkite ryšį ir bandykite dar kartą.';
-const genPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint32Array(12));return[...r].map((x,i)=>(i&&i%4===0?'-':'')+a[x%a.length]).join('')};
-let ms=[];
-async function drawTeam(){const el=$('komanda');try{ms=await api.members();
-  el.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:14px"><h2>Komanda</h2><button class="b p" data-t="new">Nauja paskyra</button></div>${ms.map(x=>{const I=x.user_id===me.user_id,id=esc(x.user_id);return `<div class="mem"><div><strong>${esc(x.name||x.username)}</strong>${I?' <span class="mut">(jūs)</span>':''}<div class="sm mut">${esc(x.username)}${x.must_change?' · dar nepasikeitė laikino slaptažodžio':''}</div>${I?'':`<div class="sm" style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px"><button class="lk sm" data-t="reset" data-id="${id}">Naujas slaptažodis</button><button class="lk sm bad" data-t="del" data-id="${id}">Ištrinti paskyrą</button></div>`}</div><select class="f" data-m="${id}" aria-label="Rolė: ${esc(x.name||x.username)}">${ROLES.map(([v,t])=>`<option value="${v}" ${v===x.role?'selected':''}>${t}</option>`).join('')}</select></div>`}).join('')}
-  <h2 style="margin:34px 0 6px">Ką gali kiekviena rolė</h2><div class="scroll"><table><thead><tr><th></th>${ROLES.slice(1).map(r=>`<th>${r[1]}</th>`).join('')}</tr></thead><tbody>${CAN.map(c=>`<tr><td>${c[0]}</td>${c.slice(1).map(v=>`<td>${v?'Taip':'<span class="mut">Ne</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
-  catch(e){console.error(e);el.innerHTML='<p class="empty">Komandos įkelti nepavyko. Bandykite dar kartą.</p>'}}
-$('komanda').onchange=async e=>{const id=e.target.dataset.m;if(!id)return;try{await api.setRole(id,e.target.value);toast('Rolė pakeista');if(id===me.user_id)location.reload()}catch(x){toast(errT(x))}drawTeam()};
-$('komanda').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const m=ms.find(x=>x.user_id===b.dataset.id);({new:newMember,reset:()=>resetPw(m),del:()=>delMember(m)})[b.dataset.t]()};
-/* prisijungimo duomenys rodomi vieną kartą, kad administratorius juos perduotų */
-function handOver(name,user,pw){const t=`${location.origin+location.pathname}\nVartotojo vardas: ${user}\nLaikinas slaptažodis: ${pw}`;
-  show('hand',null,'Perduokite prisijungimo duomenis',`<p style="margin-bottom:12px">${esc(name)} prisijungs šiais duomenimis ir iškart susikurs savo slaptažodį. Vėliau laikino slaptažodžio čia nebematysite.</p><pre class="note" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0">${esc(t)}</pre><p style="margin-top:12px"><button type="button" class="b" id="cpy">Kopijuoti</button></p>`,()=>{},{any:1,ok:'Baigta'});$('frm').oninput=null;$('cancel').hidden=true;
-  $('cpy').onclick=()=>navigator.clipboard.writeText(t).then(()=>$('cpy').textContent='Nukopijuota',()=>$('cpy').textContent='Pažymėkite ir nukopijuokite tekstą')}
-function newMember(){show('mem',null,'Nauja paskyra',`<div class="fg">${fld('mn','Vardas ir pavardė','')}${fld('mu','Vartotojo vardas','','s3','autocapitalize="none" spellcheck="false" placeholder="vardas.pavarde"')}<label class="s3">Rolė<select class="f" id="mr">${ROLES.slice(1).map(([v,t])=>`<option value="${v}" ${v==='editor'?'selected':''}>${t}</option>`).join('')}</select></label></div>`,async()=>{
-    const name=$('mn').value.trim(),pw=genPw();try{const r=await api.team('create',{name,username:$('mu').value,role:$('mr').value,password:pw});drawTeam();setTimeout(()=>handOver(name,r.username,pw))}catch(e){return bad(teamE(e),e.code==='bad_name'?'mn':'mu')}},{ok:'Sukurti'});
-  let own=false;$('frm').oninput=e=>{if(e.target.id==='mu')own=true;if(e.target.id==='mn'&&!own)$('mu').value=e.target.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'')};$('mn').focus()}
-function resetPw(m){ask('Sukurti naują slaptažodį?',`${m.name||m.username} galės prisijungti tik nauju laikinu slaptažodžiu. Senasis nustos galioti.`,'Sukurti',async()=>{const pw=genPw();try{await api.team('reset',{user_id:m.user_id,password:pw});drawTeam();handOver(m.name||m.username,m.username,pw)}catch(e){toast(teamE(e))}})}
-function delMember(m){ask('Ištrinti paskyrą?',`${m.name||m.username} nebegalės prisijungti. Šio žmogaus įrašai ir istorija liks. Paskyros atkurti negalima, bet galima sukurti naują.`,'Ištrinti',async()=>{try{await api.team('delete',{user_id:m.user_id});toast('Paskyra ištrinta')}catch(e){toast(teamE(e))}drawTeam()})}
 /* ---------- Excel importas ---------- */
 const chT=([k,a,b,c])=>k==='offer'?`${a}: ${b==null?'':(typeof b==='number'?eu2(b):b)+' → '}${c==null?'be kainos':typeof c==='number'?eu2(c)+' su PVM':c}`:k==='offers'?`tiekėjų: ${b}`:`${FN[k]||k}: ${a==null||a===''?'':val(k,a)+' → '}${val(k,b)}`;
 $('ximpf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!/\.xlsx$/i.test(f.name))return toast('Pasirinkite .xlsx failą.');if(f.size>15e6)return toast('Failas per didelis (daugiau nei 15 MB).');
@@ -435,31 +414,19 @@ $('impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   const n=a.filter(x=>db.meta(x.coll+'/'+x.id)).length;
   ask('Įkelti atsarginę kopiją?',`Kopijoje yra ${lt(a.length,'įrašas','įrašai','įrašų')}. ${n?`Iš jų ${n} jau yra aplikacijoje ir bus perrašyti kopijos variantu.`:'Visi bus pridėti kaip nauji.'} Kiti įrašai nesikeis.`,'Įkelti',()=>{toast('Įkeliama…');db.restore(a).then(()=>toast('Kopija įkelta')).catch(x=>toast(errT(x)))})};
 
-/* ---------- prisijungimas ---------- */
+/* ---------- paleidimas ---------- */
 const msg=t=>{$('msg').textContent=t||'';$('msg').hidden=!t};
-const authE=e=>({invalid_credentials:'Neteisingas vartotojo vardas arba slaptažodis.',weak_password:'Slaptažodis per silpnas. Sugalvokite ilgesnį.',same_password:'Naujas slaptažodis turi skirtis nuo dabartinio.',over_request_rate_limit:'Per daug bandymų. Palaukite kelias minutes.',rejected:'Serveris užklausą atmetė. Perkraukite puslapį ir bandykite dar kartą.'}[e?.code]||'Nepavyko pasiekti serverio. Bandykite dar kartą.');
-const card=(h,p,f,btn,go,after='')=>{msg('');const el=$('auth');el.hidden=false;el.innerHTML=`<h2>${h}</h2><p class="mut">${p}</p><form id="af" novalidate>${f}<p class="bad" id="aerr" role="alert" hidden></p><button class="b p" id="ago">${btn}</button></form>${after}`;
-  $('af').onsubmit=async e=>{e.preventDefault();$('ago').disabled=true;const er=t=>{if($('aerr')){$('aerr').textContent=t;$('aerr').hidden=false}};try{const t=await go();if(t)er(t)}catch(x){console.warn(x);er(TE[x?.code]||authE(x))}finally{if($('ago'))$('ago').disabled=false}}};
-const pwI=(id,l,ac)=>`<label>${l}<input class="f" id="${id}" type="password" autocomplete="${ac}"></label>`,usI=`<label>Vartotojo vardas<input class="f" id="ae" autocomplete="username" autocapitalize="none" spellcheck="false"></label>`;
-function drawAuth(){
-  if(location.hash==='#pradzia')return card('Pirmasis administratorius','Šis langas veikia vieną kartą. Vėliau visas paskyras kursite skiltyje „Komanda“.',`<label>Vienkartinis kodas<input class="f" id="ac" autocomplete="off" spellcheck="false"></label><label>Vardas ir pavardė<input class="f" id="an" autocomplete="name"></label>${usI}${pwI('ap','Slaptažodis (bent 10 simbolių)','new-password')}`,'Sukurti',async()=>{const r=await api.team('setup',{code:$('ac').value.trim(),name:$('an').value,username:$('ae').value,password:$('ap').value});await api.signIn(r.username,$('ap').value);history.replaceState(null,'',location.pathname);await boot()});
-  card('Prisijungimas','Biudžetas matomas tik komandos nariams. Paskyrą sukuria administratorius.',usI+pwI('ap','Slaptažodis','current-password'),'Prisijungti',async()=>{if(!$('ae').value.trim()||!$('ap').value)return'Įrašykite vartotojo vardą ir slaptažodį.';await api.signIn($('ae').value,$('ap').value);await boot()},'<p class="sm mut">Pamiršote slaptažodį? Naują suteiks administratorius.</p>')}
-function drawFirstPw(){card('Susikurkite savo slaptažodį',`Sveiki, ${esc(me.name||me.username)}. Laikiną slaptažodį pakeiskite savo.`,pwI('ap','Naujas slaptažodis (bent 10 simbolių)','new-password')+pwI('ap2','Pakartokite','new-password'),'Išsaugoti',async()=>{const p=$('ap').value;if(p.length<10)return'Slaptažodis turi būti bent 10 simbolių.';if(p!==$('ap2').value)return'Slaptažodžiai nesutampa.';await api.password(p);await boot()})}
 let wait=0;
-function drawPending(){msg('');const el=$('auth');el.hidden=false;el.innerHTML=`<h2>Prieiga išjungta</h2><p>Jei prieigos reikia, kreipkitės į administratorių.</p><p style="margin-top:20px"><button class="b" id="pout">Atsijungti</button></p>`;$('pout').onclick=api.signOut}
-function pwForm(){show('pw',null,'Keisti slaptažodį',`<div class="fg"><label>Naujas slaptažodis (bent 10 simbolių)<input class="f" id="np" type="password" autocomplete="new-password"></label></div>`,async()=>{const p=$('np').value;if(p.length<10)return bad('Slaptažodis turi būti bent 10 simbolių.','np');try{await api.password(p)}catch(e){return bad(authE(e),'np')}toast('Slaptažodis pakeistas')},{any:1});$('frm').oninput=null}
-$('usr').onclick=()=>{$('usrm').hidden=!$('usrm').hidden;$('usr').setAttribute('aria-expanded',!$('usrm').hidden)};
-$('usrm').onclick=e=>{const u=e.target.dataset.u;$('usrm').hidden=true;if(u==='pw')pwForm();if(u==='out')api.signOut()};
 async function boot(){
   if(!api)return msg('Aplikacija dar neprijungta prie duomenų bazės: užpildykite config.js pagal README instrukciją.');
   try{
-    if(!await api.session())return drawAuth();
-    me=await api.me();if(!me||me.role==='pending')return drawPending();if(me.must_change)return drawFirstPw();
+    /* prisijungiama, slaptažodis ir telefono kodas įvedami pradžios lange */
+    me=await api.me();if(!me?.role)return location.replace('./');
     if(on)return;on=true;
-    db=api.db;canW=['editor','admin'].includes(me.role);$('auth').hidden=true;$('auth').innerHTML='';msg('Kraunami duomenys…');
+    db=api.db;canW=['editor','admin'].includes(me.role);msg('Kraunami duomenys…');
     await db.load();
     for(const[c,fn]of[['plan',a=>plan=a],['items',a=>items=a.map(lift)],['years',a=>yrs=Object.fromEntries(a.map(y=>[y.id,y]))]])db.collection(c).onSnapshot(s=>{fn(s.docs.map(x=>({id:x.id,...x.data()})));ready[c]=1;later()});
-    for(const i of['tabs','xm','um'])$(i).hidden=false;$('usr').textContent=me.name||me.username;$('tk').hidden=$('impb').hidden=me.role!=='admin';$('ximpb').hidden=!canW;
+    for(const i of['tabs','xm'])$(i).hidden=false;PERJUNGEJAS(me);$('impb').hidden=me.role!=='admin';$('ximpb').hidden=!canW;
     msg(!plan.length&&me.role==='admin'?'Duomenų dar nėra. Spauskite „Failai“ ir pasirinkite „Įkelti Excel“ arba „Įkelti atsarginę kopiją“.':'');
     api.live();route();
   }catch(e){console.error(e);on=false;msg('Nepavyko pasiekti duomenų bazės. Bandoma dar kartą…');clearTimeout(wait);wait=setTimeout(boot,8000)}

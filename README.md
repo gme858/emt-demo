@@ -2,7 +2,7 @@
 
 **Tai bandomoji versija: https://demo.emtmanager.com.** Čia kuriamos ir bandomos naujos funkcijos. Visi duomenys pramanyti. Tikroji programa ir jos duomenų bazė yra atskirai, DEMO prie jų nesijungia.
 
-- **Nesujunkite šios šakos su tikrosios programos `main` ištisai.** Tarp jų visada skiriasi: `config.js`, `index.html` eilutė su `connect-src` (leidžia jungtis tik prie DEMO bazės), `CNAME` (domenas) ir leidžiamas adresas faile `supabase/functions/team/index.ts`. Perkeliant patvirtintą funkciją, šių vietų nekeisti.
+- **Nesujunkite šios šakos su tikrosios programos `main` ištisai.** Tarp jų visada skiriasi: `config.js`, `index.html` ir `biudzetas.html` eilutė su `connect-src` (leidžia jungtis tik prie DEMO bazės), `CNAME` (domenas) ir leidžiamas adresas faile `supabase/functions/team/index.ts`. Perkeliant patvirtintą funkciją, šių vietų nekeisti.
 - **Pradinius pramanytus duomenis** įrašo `demo/pradiniai-duomenys.sql`. Paleidus dar kartą, visi DEMO įrašai ir istorija ištrinami ir įrašomi iš naujo, paskyros lieka.
 - **Juosta „DEMO“** rodoma, kai `config.js` faile yra `demo: true` (`demo.js`).
 
@@ -18,33 +18,37 @@ Metų plano, detalizacijos ir tiekėjų pasiūlymų aplikacija. Puslapis veikia 
 
 ## Paleidimas (vieną kartą)
 
-1. **Duomenų bazė.** „Supabase“ projekte paleiskite `setup.sql` („SQL Editor“).
+1. **Duomenų bazė.** „Supabase“ projekte paleiskite `setup.sql`, tada iš eilės visus `supabase/migrations` failus („SQL Editor“).
 2. **Paskyrų funkcija.** Įdiekite `supabase/functions/team` pavadinimu `team`, išjungę „Verify JWT“ (funkcija prieigą tikrina pati).
 3. **Raktai.** Į `config.js` įrašykite projekto adresą ir „publishable“ raktą. „secret“ ir „service_role“ raktų niekur nekelkite.
 4. **Puslapis.** GitHub: „Settings“ → „Pages“ → „Deploy from a branch“ → `main`, `/ (root)`.
 5. **Pirmasis administratorius.** Sugalvokite ilgą atsitiktinį kodą ir „SQL Editor“ įrašykite jo maišą: `insert into public.setup_codes values (encode(sha256('KODAS'), 'hex'));`. Tada atidarykite puslapį su `#pradzia` gale ir sukurkite paskyrą. Kodas veikia vieną kartą.
 
-## Paskyros ir rolės
+## Prisijungimas ir teisės
 
-Administratorius skiltyje „Komanda“ sukuria paskyrą (vartotojo vardas ir rolė) ir perduoda kolegai laikiną slaptažodį. Prisijungęs pirmą kartą žmogus susikuria savo. Savarankiškos registracijos nėra, el. paštas nenaudojamas.
+Pradžios langas (`index.html`) – prisijungimas, aplikacijų perjungėjas, „Mano darbai“ ir administravimas. Biudžetas yra viena iš aplikacijų (`biudzetas.html`).
 
-| Rolė | Mato ir eksportuoja | Pildo, trina, atkuria | Kuria paskyras, keičia roles |
-|---|---|---|---|
-| Tik žiūri | taip | ne | ne |
-| Pildo ir keičia | taip | taip | ne |
-| Administratorius | taip | taip | taip |
+- Kiekvienas įrašas priklauso vienai komandai, teisės galioja tik jos viduje.
+- Teisė suteikiama moduliui: nemato, mato, keičia, administruoja. Konkrečiam projektui ar sandėliui galima išimtis.
+- **Sistemos administratorius** kviečia žmones ir keičia teises, bet modulių turinio savaime nemato. Jų turi būti bent du.
+- **Modulio administratorius** keičia viską savo modulyje ir skirsto jo teises, bet kitų administratorių neskiria.
+- Administratoriams privalomas kodas iš telefono. Be jo duomenų bazė neleidžia nieko. Pametus telefoną, kodą atstato kitas sistemos administratorius („Atstatyti telefono kodą“). Jei kito nėra – „Supabase“ skydelyje: „Authentication“ → „Users“ → žmogus → pašalinti „MFA“ įrenginį.
+- Teisių pakeitimai įrašomi į žurnalą, jo įrašų ištrinti negalima. Pakeitus savo paties teises, kiti sistemos administratoriai gauna pranešimą.
+- Misijos vadovo ir kitos misijos rolės atsiras su Misijų moduliu (`private.strong` funkcijoje jiems paliktas kodas iš telefono).
 
-Roles tikrina duomenų bazė, ne tik puslapis.
+Teises tikrina duomenų bazė, ne tik puslapis. Taisyklių bandymai: `supabase/tests/teises.sql`. Keitus taisykles, juos būtina paleisti bandomojoje duomenų bazėje.
+
+Savarankiškos registracijos nėra, el. paštas nenaudojamas: administratorius sukuria paskyrą ir perduoda laikiną slaptažodį, o žmogus prisijungęs susikuria savo.
 
 ## Priežiūra
 
 - Nemokamas „Supabase“ projektas po savaitės be naudojimo sustabdomas (duomenys lieka). Paleidžiama „Supabase“ skydelyje: „Resume project“.
 - Nemokamame plane automatinių atsarginių kopijų nėra. Bent kartą per savaitę: „Failai“ → „Atsisiųsti atsarginę kopiją (JSON)“.
-- Pamirštas slaptažodis: „Komanda“ → „Naujas slaptažodis“. Turėkite bent du administratorius, kad vienas galėtų padėti kitam.
+- Pamirštas slaptažodis: „Administravimas“ → žmogus → „Naujas slaptažodis“.
 
 ## Instrukcija
 
-Mygtukas „Instrukcija“ atidaro `instrukcija.pdf`. Atnaujinus PDF, `index.html` faile padidinkite `instrukcija.pdf?v=…` skaičių, kad naršyklės neberodytų senos versijos.
+Mygtukas „Instrukcija“ atidaro `instrukcija.pdf`. Atnaujinus PDF, `biudzetas.html` faile padidinkite `instrukcija.pdf?v=…` skaičių, kad naršyklės neberodytų senos versijos.
 
 ## Apžvalga
 
@@ -72,4 +76,4 @@ Prie kiekvieno tiekėjo žymima užklausos būsena (nereikia, reikia susisiekti,
 
 ## Repozitorijos failai
 
-`index.html`, `app.css`, `app.js` – sąsaja; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk šriftas (licencijos `lib/LICENSES.txt`).
+`index.html`, `lemtis.css`, `lemtis.js` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).

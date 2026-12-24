@@ -1,4 +1,4 @@
-/* Duomenų sluoksnis: prisijungimas, įrašai su versijomis, komanda, istorija. */
+/* Duomenų sluoksnis: prisijungimas, teisės, įrašai su versijomis, istorija. */
 window.EMT = (() => {
   const { url, key } = window.EMT_CONFIG || {};
   if (!url || !key) return null;
@@ -10,7 +10,8 @@ window.EMT = (() => {
   const authErr = (e, bad) => fail(e.code || (e.status === 429 ? 'over_request_rate_limit' : e.status === 400 && bad ? bad : /different from the old/i.test(e.message) ? 'same_password' : /weak|at least/i.test(e.message) ? 'weak_password' : e.status >= 400 && e.status < 500 ? 'rejected' : 'unreachable'), e.message);
   const ok = ({ data, error }) => {
     if (!error) return data;
-    throw fail(error.code === '23505' ? 'exists' : error.code === '42501' ? 'denied' : /last_admin/.test(error.message) ? 'last_admin' : 'unavailable', error.message);
+    /* duomenų bazės funkcijos klaidos tekste grąžina trumpą kodą, pvz., two_admins */
+    throw fail(error.code === '23505' ? 'exists' : error.code === '42501' ? 'denied' : error.code === 'P0001' ? error.message : 'unavailable', error.message);
   };
   const emit = c => { for (const s of subs) if (!c || s.c === c) s.fn(snap(s.c)); };
   const snap = c => { const docs = [...rows.values()].filter(r => r.coll === c).map(r => ({ id: r.id, data: () => structuredClone(r.data) })); return { docs, size: docs.length, metadata: { fromCache: false } }; };
@@ -83,18 +84,66 @@ window.EMT = (() => {
     session: async () => (await sb.auth.getSession()).data.session,
     /* vartotojo vardai yra be lietuviškų raidžių, todėl „meškauskas“ ir „meskauskas“ laikomi tuo pačiu */
     signIn: async (username, password) => { const { error } = await sb.auth.signInWithPassword({ email: username.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + '@emt.invalid', password }); if (error) throw authErr(error, 'invalid_credentials'); },
-    /* paskyras kuria serverio funkcija: setup, create, reset, delete */
+    /* paskyras kuria serverio funkcija: setup, create, reset, code_reset, delete */
     team: async (action, body) => {
       const { data, error } = await sb.functions.invoke('team', { body: { action, ...body } });
       if (error) throw fail('unavailable', error.message);
       if (data.error) throw fail(data.error);
       return data;
     },
-    signOut: async () => { await sb.auth.signOut({ scope: 'local' }); location.hash = ''; location.reload(); },
+    signOut: async () => { await sb.auth.signOut({ scope: 'local' }); location.replace('./'); },
     password: async password => { const { error } = await sb.auth.updateUser({ password }); if (error) throw authErr(error); ok(await sb.rpc('password_changed')); },
-    me: async () => { const s = (await sb.auth.getSession()).data.session; return s && ok(await sb.from('members').select('*').eq('user_id', s.user.id))[0]; },
-    members: async () => ok(await sb.from('members').select('*').order('created_at')),
-    setRole: async (id, role) => { if (!ok(await sb.from('members').update({ role }).eq('user_id', id).select()).length) throw fail('denied'); },
+    /* ką mato prisijungęs žmogus: komandos, modulių teisės ir ko dar trūksta (must_change, need_code) */
+    access: async () => (await sb.auth.getSession()).data.session && ok(await sb.rpc('my_access')),
+    /* biudžeto langui: žmogus ir jo teisė projekte (viewer, editor, admin arba null) */
+    me: async () => {
+      const a = (await sb.auth.getSession()).data.session && ok(await sb.rpc('my_access'));
+      const level = Math.max(0, ...(a?.teams || []).flatMap(t => t.items).filter(i => i.id === 'lt-nor').map(i => i.level));
+      return a && { ...a, role: [null, 'viewer', 'editor', 'admin'][level] };
+    },
+    /* kodas iš telefono */
+    code: {
+      /* ok – kodo nereikia arba jau įvestas, ask – reikia įvesti */
+      state: async () => { const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (error) throw authErr(error); return data.nextLevel === 'aal2' && data.currentLevel !== 'aal2' ? 'ask' : 'ok'; },
+      enroll: async name => {
+        const f = await sb.auth.mfa.listFactors(); if (f.error) throw authErr(f.error);
+        /* nebaigtas ankstesnis susiejimas pašalinamas */
+        for (const x of f.data.all.filter(x => x.status === 'unverified')) await sb.auth.mfa.unenroll({ factorId: x.id });
+        const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: name, issuer: name }); if (error) throw authErr(error);
+        return { id: data.id, qr: data.totp.qr_code, key: data.totp.secret };
+      },
+      verify: async (code, id) => {
+        if (!id) { const f = await sb.auth.mfa.listFactors(); if (f.error) throw authErr(f.error); id = f.data.totp[0]?.id; }
+        const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: id, code }); if (error) throw authErr(error, 'mfa_verification_failed');
+      },
+    },
+    /* administravimas: duomenų bazė grąžina tik tai, ką prisijungęs administratorius gali matyti */
+    admin: {
+      load: async team => {
+        const all = await Promise.all([
+          sb.from('team_people').select('user_id,sys,active').eq('team_id', team), sb.from('members').select('user_id,username,name,org,must_change'),
+          sb.from('rights').select('user_id,module,level').eq('team_id', team), sb.from('item_rights').select('user_id,item_id,level').eq('team_id', team),
+          sb.from('module_items').select('id,module,name').eq('team_id', team).order('sort').order('name'),
+        ]);
+        const [people, members, rights, exceptions, items] = all.map(ok), byId = new Map(members.map(m => [m.user_id, m]));
+        return {
+          items,
+          people: people.filter(p => byId.has(p.user_id)).map(p => ({
+            ...byId.get(p.user_id), ...p,
+            levels: Object.fromEntries(rights.filter(r => r.user_id === p.user_id).map(r => [r.module, r.level])),
+            exceptions: Object.fromEntries(exceptions.filter(r => r.user_id === p.user_id).map(r => [r.item_id, r.level])),
+          })),
+        };
+      },
+      log: async (team, before) => { let q = sb.from('audit_log').select('*').eq('team_id', team).order('id', { ascending: false }).limit(100); if (before) q = q.lt('id', before); return ok(await q); },
+      setRight: async (team, user, module, level) => ok(await sb.rpc('set_right', { p_team: team, p_user: user, p_module: module, p_level: level })),
+      setItem: async (item, user, level) => ok(await sb.rpc('set_item_right', { p_item: item, p_user: user, p_level: level })),
+      setSys: async (team, user, on) => ok(await sb.rpc('set_sys', { p_team: team, p_user: user, p_on: on })),
+      setActive: async (team, user, on) => ok(await sb.rpc('set_active', { p_team: team, p_user: user, p_on: on })),
+      setPerson: async (team, user, name, org) => ok(await sb.rpc('set_person', { p_team: team, p_user: user, p_name: name, p_org: org })),
+    },
+    notices: async () => ok(await sb.from('notices').select('id,audit_log(*)').is('read_at', null).order('id', { ascending: false })),
+    noticeRead: async id => ok(await sb.rpc('notice_read', { p_id: id })),
     history: async before => { let q = sb.from('history').select('*').order('id', { ascending: false }).limit(100); if (before) q = q.lt('id', before); return ok(await q); },
   };
 })();
