@@ -1,0 +1,277 @@
+/* LEMTIS pradžios langas: prisijungimas, aplikacijos, „Mano darbai“, administravimas.
+   Teises tikrina duomenų bazė; šis langas tik parodo, ką ji leidžia. */
+(() => {
+const $ = id => document.getElementById(id), api = window.EMT;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* t – tekstas į HTML, reikšmės visada apsaugomos */
+const t = (key, v = {}) => esc(T(key, v));
+const errT = e => T('errors.' + e?.code) || T('errors.other');
+const when = x => new Date(x).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' });
+const modName = id => T('modules')[id]?.[0] || id, LEVELS = T('levels');
+
+let access = null, team = null, notices = [], people = [], items = [], picked = '', logRows = [], logMore = false;
+
+/* biudžeto nuorodos, išsaugotos iki pradžios lango atsiradimo */
+if (['#apzvalga', '#planas', '#prekes', '#istorija'].includes(location.hash)) return location.replace('biudzetas.html' + location.hash);
+
+
+let toastTimer = 0;
+function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
+
+/* ---------- prisijungimas ---------- */
+const field = (id, label, type, more = '') => `<label>${esc(label)}<input class="f" id="${id}" type="${type}" ${more}></label>`;
+const userField = () => field('user', T('username'), 'text', 'autocomplete="username" autocapitalize="none" spellcheck="false"');
+const codeField = () => `<label>${t('code')}<input class="f code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>`;
+/* go grąžina klaidos tekstą arba nieko */
+function card(html, button, go, after = '', focus = true) {
+  $('app').innerHTML = `<main class="login"><div>${html[0]}<form id="form" novalidate>${html[1]}<p class="err" id="err" role="alert" hidden></p><button class="b p" id="send">${esc(button)}</button></form>${after}</div></main>`;
+  const form = $('form'), send = $('send'), err = $('err');
+  form.onsubmit = async e => {
+    e.preventDefault(); send.disabled = true; err.hidden = true;
+    let text; try { text = await go(); } catch (x) { console.warn(x); text = errT(x); }
+    send.disabled = false; if (text) { err.textContent = text; err.hidden = false; }
+  };
+  if (focus) form.querySelector('input').focus();
+}
+const outButton = `<button class="b t" data-do="out">${t('back')}</button>`;
+
+function drawLogin() {
+  if (location.hash === '#pradzia') return card([`<h1 class="s">${t('setupTitle')}</h1><p>${t('setupText')}</p>`,
+    field('setup', T('setupCode'), 'text', 'autocomplete="off" spellcheck="false"') + field('name', T('fullName'), 'text', 'autocomplete="name"') + userField() + field('pw', T('newPassword'), 'password', 'autocomplete="new-password"')], T('create'), async () => {
+    const pw = $('pw').value, r = await api.team('setup', { code: $('setup').value.trim(), name: $('name').value, username: $('user').value, password: pw });
+    await api.signIn(r.username, pw); history.replaceState(null, '', location.pathname); await start();
+  });
+  card([`<div><h1>${t('system')}</h1><p>${t('systemAbout')}</p></div>`, userField() + field('pw', T('password'), 'password', 'autocomplete="current-password"')], T('signIn'), async () => {
+    if (!$('user').value.trim() || !$('pw').value) return T('fillLogin');
+    await api.signIn($('user').value, $('pw').value); await start();
+  }, `<p>${t('accountHelp')}</p>`);
+}
+function drawFirstPassword() {
+  card([`<h1 class="s">${t('firstTitle')}</h1><p>${t('firstText', { name: access.name })}</p>`, field('pw', T('newPassword'), 'password', 'autocomplete="new-password"') + field('pw2', T('repeat'), 'password', 'autocomplete="new-password"')], T('save'), async () => {
+    const bad = badPassword(); if (bad) return bad;
+    await api.password($('pw').value); await start();
+  }, outButton);
+}
+const badPassword = () => $('pw').value.length < 10 ? T('pwShort') : $('pw').value !== $('pw2').value ? T('pwDiffer') : '';
+const readCode = () => $('code').value.replace(/\s/g, '');
+function drawCode() {
+  card([`<h1 class="s">${t('codeTitle')}</h1><p>${t('codeText')}</p>`, codeField()], T('confirm'), async () => { await api.code.verify(readCode()); await start(); }, `<p>${t('codeLost')}</p>${outButton}`);
+}
+async function drawEnroll() {
+  const f = await api.code.enroll('LEMTIS' + (window.EMT_CONFIG.demo ? ' DEMO' : ''));
+  card([`<h1 class="s">${t('enrollTitle')}</h1><p>${t('enrollText')}</p><ol><li>${t('enroll1')}</li><li>${t('enroll2')}<img src="${esc(f.qr)}" alt="${t('qrAlt')}"><br>${t('enrollKey')}<span class="key">${esc(f.key)}</span></li><li>${t('enroll3')}</li></ol>`, codeField()], T('confirm'),
+    async () => { await api.code.verify(readCode(), f.id); await start(); }, outButton, false);
+}
+function drawOff() { $('app').innerHTML = `<main class="login"><div><h1 class="s">${t('offTitle')}</h1><p>${t('offText')}</p><button class="b p" data-do="out">${t('signOut')}</button></div></main>`; }
+
+/* ---------- paleidimas ---------- */
+let again = 0;
+async function start() {
+  clearTimeout(again);
+  try {
+    if (!await api.session()) return drawLogin();
+    if (await api.code.state() === 'ask') return drawCode();
+    access = await api.access();
+    if (!access) { await api.signOut(); return; }
+    if (access.must_change) return drawFirstPassword();
+    if (access.need_code) return await drawEnroll();
+    team = access.teams[0]; if (!team) return drawOff();
+    if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
+    notices = await api.notices(); route();
+  } catch (e) {
+    console.error(e);
+    $('app').innerHTML = `<main class="login"><div><p>${t('errors.other')}</p><button class="b p" data-do="start">${t('retry')}</button><button class="b t" data-do="out">${t('signOut')}</button></div></main>`;
+  }
+}
+
+/* ---------- langai ---------- */
+const canAdmin = id => team.sys || team.levels[id] === 3;
+const isAdmin = () => team.sys || Object.values(team.levels).includes(3);
+const page = () => { const h = location.hash.slice(1); return h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : 'home'; };
+
+function shell(title, body) {
+  const here = page(), n = notices.length, cur = on => on ? ' aria-current="page"' : '';
+  const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
+  $('app').innerHTML = `<header class="top">
+    <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
+      <div hidden><nav aria-label="${t('apps')}">${link('./#', T('home'), here === 'home')}${link('./#darbai', T('work'), here === 'work')}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log'].includes(here))).join('')}</nav></div></div>
+    <h1>${esc(title)}</h1>
+    <button class="b" data-do="work">${t('work')} <span class="n ${n ? 'on' : ''}">${n}</span></button>
+    <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>
+  </header><main>${body}</main>`;
+}
+function tiles(list, live) {
+  return `<div class="tiles">${list.map(a => {
+    const inner = `<span><b>${esc(a.name)}</b><span class="mut">${esc(a.about)}</span></span><strong>${esc(a.can)}${a.href ? '' : `<span class="mut">${t('building')}</span>`}</strong>`, cls = 'tile' + (a.id === 'admin' ? ' adm' : a.href ? '' : ' soon');
+    return a.href && live ? `<a class="${cls}" href="${esc(a.href)}">${inner}</a>` : `<div class="${cls}">${inner}</div>`;
+  }).join('')}</div>`;
+}
+function drawHome() {
+  const list = APLIKACIJOS(team);
+  shell(T('system'), `${notices.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${t('waitingCount', { n: notices.length })}</span></a>` : ''}
+    <h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : `<p class="box">${t('noApps')}</p>`}`);
+}
+function drawWork() {
+  shell(T('work'), `<div><h2>${t('workTitle')}</h2><p class="mut">${t('workText')}</p></div>
+    <section class="box"><h3>${t('approvals')}</h3><p class="mut">${t('approvalsNone')}</p></section>
+    <section class="box"><h3>${t('tasks')}</h3><p class="mut">${t('tasksNone')}</p></section>
+    <section class="box"><h3>${t('notices')}</h3>${notices.map(n => `<div class="li"><div class="grow"><b>${t('ownChange', { who: n.audit_log.by_name })}</b><div class="mut">${esc(logText(n.audit_log))}, ${esc(when(n.audit_log.at))}</div></div><button class="b" data-do="read" data-id="${n.id}">${t('ok')}</button></div>`).join('') || `<p class="mut">${t('noticesNone')}</p>`}</section>`);
+}
+
+/* ---------- administravimas ---------- */
+const nameOf = p => p.name || p.username;
+function titleOf(p) {
+  if (!p.active) return T('isOff');
+  const mods = Object.keys(T('modules')).filter(m => p.levels[m] === 3).map(modName);
+  return [p.sys && T('adminsSystem'), mods.length && T('adminsModule', { list: mods.join(', ') })].filter(Boolean).join('. ') || T('noAdmin');
+}
+const tabs = here => `<nav class="tabs"><a href="#administravimas"${here === 'people' ? ' aria-current="page"' : ''}>${t('tabPeople')}</a><a href="#zurnalas"${here === 'log' ? ' aria-current="page"' : ''}>${t('tabLog')}</a></nav>`;
+
+async function drawPeople(fresh = true) {
+  if (fresh) {
+    if (!people.length) shell(T('admin'), tabs('people') + `<p class="mut">${t('loading')}</p>`);
+    ({ people, items } = await api.admin.load(team.id));
+    if (page() !== 'people') return;
+    people.sort((a, b) => b.active - a.active || nameOf(a).localeCompare(nameOf(b), team.lang));
+  }
+  const p = people.find(x => x.user_id === picked) || people.find(x => x.user_id === access.user_id) || people[0];
+  picked = p.user_id;
+  /* perpiešus grąžinamas klaviatūros žymeklis į tą pačią vietą */
+  const focus = document.activeElement?.dataset?.key, y = scrollY;
+  const oneSys = team.sys && people.filter(x => x.sys && x.active).length < 2;
+  shell(T('admin'), `${tabs('people')}${oneSys ? `<p class="tip warn" style="margin:0">${t('sysOne')}</p>` : ''}<div class="adm2">
+    <section class="box pl"><h2>${t('people')}</h2>${people.map(x => `<button class="pp" data-do="pick" data-id="${x.user_id}" data-key="p${x.user_id}" aria-pressed="${x === p}"><b>${esc(nameOf(x))}${x.user_id === access.user_id ? ' ' + t('you') : ''}</b><span>${esc(titleOf(x))}</span></button>`).join('')}
+      ${team.sys ? `<div><button class="b p" data-do="invite" data-key="invite">${t('newPerson')}</button><p class="mut" style="margin-top:8px">${t('newPersonHelp')}</p></div>` : ''}</section>
+    <section class="box">${person(p)}</section></div>`);
+  if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+  scrollTo(0, y);
+}
+function person(p) {
+  const self = p.user_id === access.user_id, act = (k, cls = '') => `<button class="b ${cls}" data-do="${k}" data-key="${k}">${t({ view: 'viewAs', pw: 'resetPw', code: 'resetCode', del: 'remove', toggle: p.active ? 'turnOff' : 'turnOn' }[k])}</button>`;
+  return `<div class="row"><div class="grow"><h2 style="font-size:26px">${esc(nameOf(p))}</h2><div class="mut">${esc([p.username, p.org || T('noOrg'), p.must_change && T('tempPw')].filter(Boolean).join(' · '))}</div></div>${team.sys ? `<button class="b" data-do="edit" data-key="edit">${t('edit')}</button>` : ''}</div>
+    ${team.sys ? `<div class="acts">${p.active ? act('view') : ''}${self ? '' : act('pw') + act('code') + act('toggle') + act('del', 'bad')}</div>
+    <label class="tip"><input type="checkbox" data-do="sys" data-key="sys" ${p.sys ? 'checked' : ''} ${self || (!p.active && !p.sys) ? 'disabled' : ''}><span><b>${t('sys')}</b><span>${t(self ? 'sysSelf' : 'sysNote')}</span></span></label>` : `<p class="tip">${t('moduleOnly')}</p>`}
+    ${Object.keys(T('modules')).filter(canAdmin).map(m => {
+      const level = p.levels[m] || 0, mine = items.filter(i => i.module === m);
+      return `<div class="mod"><div class="row"><h3>${esc(modName(m))}</h3><div class="lv" role="group" aria-label="${esc(modName(m))}">${LEVELS.map((name, l) => `<button data-do="level" data-m="${m}" data-l="${l}" data-key="l${m}${l}" aria-pressed="${l === level}" ${!team.sys && (l === 3 || level === 3) ? 'disabled' : ''}>${esc(name)}</button>`).join('')}</div></div>
+        ${mine.length && level < 3 ? `<div class="ex">${mine.map(i => { const v = p.exceptions[i.id]; return `<label>${esc(i.name)}<select class="f ${v === undefined ? '' : 'on'}" data-do="item" data-id="${esc(i.id)}" data-key="i${esc(i.id)}"><option value="">${t('asModule')}</option>${LEVELS.slice(0, 3).map((n, l) => `<option value="${l}" ${l === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}</div>`;
+    }).join('')}
+    <p class="mut" style="margin-top:14px">${t('instantly')}</p>`;
+}
+/* pakeitimas ir naujausių duomenų parodymas; nepavykus rodoma, kas iš tikrųjų galioja */
+async function change(run, text = T('saved')) {
+  try { await run(); toast(text); } catch (e) { console.warn(e); toast(errT(e)); }
+  await refresh();
+}
+async function refresh() {
+  try {
+    /* pasikeitus paties prisijungusiojo teisėms, atnaujinamas visas langas */
+    access = await api.access(); team = access.teams[0]; if (!team) return start();
+    if (page() === 'people') await drawPeople(); else route();
+  } catch (e) { console.error(e); toast(errT(e)); }
+}
+const current = () => people.find(p => p.user_id === picked);
+
+function setLevel(m, l) {
+  const p = current(), old = p.levels[m] || 0, run = () => change(() => api.admin.setRight(team.id, p.user_id, m, l)), v = { name: nameOf(p), module: modName(m), level: LEVELS[l] };
+  if (l === old) return;
+  if (l === 3) confirmed('modOn', v, run, true); else if (old === 3) confirmed('modOff', v, run, true); else run();
+}
+function setSys(on) { const p = current(); confirmed(on ? 'sysOn' : 'sysOff', { name: nameOf(p) }, () => change(() => api.admin.setSys(team.id, p.user_id, on)), true); }
+
+const newPassword = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint32Array(12)); return [...r].map((x, i) => (i && i % 4 === 0 ? '-' : '') + a[x % a.length]).join(''); };
+const plain = s => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '');
+
+function editPerson(p) {
+  const own = { user: false };
+  form(p ? T('edit') : T('newPerson'), field('name', T('fullName'), 'text', `autocomplete="off" maxlength="100" value="${esc(p?.name)}"`) + (p ? '' : userField()) + field('org', T('org'), 'text', `autocomplete="off" maxlength="120" value="${esc(p?.org)}"`), p ? T('save') : T('create'), async () => {
+    const name = $('name').value.trim(), org = $('org').value.trim(); if (!name) return T('errors.bad_name');
+    if (p) { await api.admin.setPerson(team.id, p.user_id, name, org); toast(T('saved')); return void await refresh(); }
+    const pw = newPassword(), r = await api.team('create', { team_id: team.id, name, org, username: $('user').value, password: pw });
+    picked = r.user_id; await refresh(); handOver(name, r.username, pw); return false;
+  });
+  if (!p) { $('user').autocomplete = 'off'; $('user').oninput = () => { own.user = true; }; $('name').oninput = () => { if (!own.user) $('user').value = plain($('name').value); }; }
+}
+/* laikinas slaptažodis rodomas vieną kartą, kad administratorius jį perduotų */
+function handOver(name, user, pw) {
+  const text = T('handBody', { url: location.origin + location.pathname, user, pw });
+  open(`<h2>${t('handTitle')}</h2><p>${t('handText', { name })}</p><pre>${esc(text)}</pre><div class="ft"><button class="b" id="copy">${t('copy')}</button><button class="b p" data-do="close">${t('done')}</button></div>`);
+  $('copy').onclick = () => navigator.clipboard.writeText(text).then(() => { $('copy').textContent = T('copied'); }, () => { $('copy').textContent = T('copyFail'); });
+}
+const view = p => {
+  const list = p.levels, see = items.map(i => ({ ...i, level: list[i.module] === 3 ? 3 : p.exceptions[i.id] ?? list[i.module] ?? 0 })).filter(i => i.level > 0), apps = APLIKACIJOS({ sys: p.sys, levels: list, items: see });
+  open(`<h2>${t('viewAsTitle', { name: nameOf(p) })}</h2><p class="mut">${t('viewAsText')}</p>${apps.length ? tiles(apps, false) : `<p>${t('noAppsHe')}</p>`}<div class="ft"><button class="b p" data-do="close">${t('done')}</button></div>`, true);
+};
+
+/* ---------- žurnalas ---------- */
+function logText(r) {
+  const d = r.detail, lv = l => l == null ? T('asModule').toLowerCase() : LEVELS[l], q = x => x || T('empty');
+  const change = [d.name_from !== d.name_to && T('logName', { from: q(d.name_from), to: q(d.name_to) }), d.org_from !== d.org_to && T('logOrg', { from: q(d.org_from), to: q(d.org_to) })].filter(Boolean).join(', ');
+  return T('log.' + (['sys', 'active'].includes(r.action) ? r.action + '_' + d.to : r.action), { target: r.target_name, module: modName(r.module), item: d.item, from: lv(d.from), to: lv(d.to), change });
+}
+async function drawLog(more) {
+  if (!more) { logRows = []; shell(T('admin'), tabs('log') + `<p class="mut">${t('loading')}</p>`); }
+  const rows = await api.admin.log(team.id, more ? logRows.at(-1)?.id : null);
+  if (page() !== 'log') return;
+  logRows.push(...rows); logMore = rows.length === 100;
+  shell(T('admin'), `${tabs('log')}<section class="box"><h2>${t('logTitle')}</h2><p class="mut" style="margin:4px 0 14px">${t('logText')}</p>${logRows.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b>: ${esc(logText(r))}${r.by_user && r.by_user === r.target && ['right', 'item_right'].includes(r.action) ? ` <span class="tag">${t('ownMark')}</span>` : ''}</span></div>`).join('') || `<p class="mut">${t('logNone')}</p>`}${logMore ? `<button class="b" data-do="older">${t('older')}</button>` : ''}</section>`);
+}
+
+/* ---------- dialogai ---------- */
+const dlg = $('dlg'); let onClose = null;
+function open(html, wide = false) { dlg.className = wide ? 'wide' : ''; dlg.innerHTML = `<div class="in">${html}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+dlg.addEventListener('close', () => { dlg.innerHTML = ''; const f = onClose; onClose = null; f?.(); });
+/* save grąžina klaidos tekstą, false (langas lieka) arba nieko (langas užsidaro) */
+function form(title, body, button, save) {
+  open(`<h2>${esc(title)}</h2><form id="dform" novalidate style="display:grid;gap:14px">${body}<p class="err" id="derr" role="alert" hidden></p><div class="ft"><button type="button" class="b" data-do="close">${t('cancel')}</button><button class="b p" id="dsend">${esc(button)}</button></div></form>`);
+  $('dform').querySelector('input').focus();
+  $('dform').onsubmit = async e => {
+    e.preventDefault(); const send = $('dsend'), err = $('derr'); send.disabled = true; err.hidden = true;
+    let r; try { r = await save(); } catch (x) { console.warn(x); r = errT(x); }
+    send.disabled = false; if (r) { err.textContent = r; err.hidden = false; } else if (r !== false) dlg.close();
+  };
+}
+/* svarbus veiksmas patvirtinamas vieną kartą, kritinis – du: antrą kartą įrašomas žodis */
+function confirmed(key, v, run, critical = false) {
+  const [title, text, yes] = T('ask.' + key).map((_, i) => T(`ask.${key}.${i}`, v)), step = n => critical ? `<div class="crit">${t('critical', { n })}</div>` : '';
+  let sure = false; onClose = () => { if (!sure && page() === 'people') drawPeople(false); };
+  const finish = () => { sure = true; dlg.close(); run(); };
+  open(`${step(1)}<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="ft"><button class="b" data-do="close" autofocus>${t('cancel')}</button><button class="b ${critical ? 'c' : 'p'}" id="yes">${critical ? t('go') : esc(yes)}</button></div>`);
+  $('yes').onclick = !critical ? finish : () => {
+    open(`${step(2)}<h2>${t('again')}</h2><p>${esc(text)}</p><form id="wform" style="display:grid;gap:14px"><label>${t('typeWord')} <b>${t('word')}</b><input class="f" id="word" autocomplete="off"></label><div class="ft"><button type="button" class="b" data-do="close">${t('cancel')}</button><button class="b c" id="yes" disabled>${esc(yes)}</button></div></form>`);
+    const good = () => $('word').value.trim().toUpperCase() === T('word');
+    $('word').focus(); $('word').oninput = () => { $('yes').disabled = !good(); };
+    $('wform').onsubmit = e => { e.preventDefault(); if (good()) finish(); };
+  };
+}
+
+/* ---------- veiksmai ---------- */
+function closeMenus(except) { for (const m of document.querySelectorAll('.menu')) if (m !== except) { m.lastElementChild.hidden = true; m.firstElementChild.setAttribute('aria-expanded', 'false'); } }
+const account = (action, done) => { const p = current(); return async () => { await api.team(action, { team_id: team.id, user_id: p.user_id }); if (done) done(); }; };
+const DO = {
+  start, out: () => api.signOut(), close: () => dlg.close(), work: () => { location.hash = 'darbai'; }, older: () => drawLog(true).catch(e => toast(errT(e))),
+  menu: b => { const m = b.parentElement, on = m.lastElementChild.hidden; closeMenus(m); m.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
+  password: () => form(T('changePw'), field('pw', T('newPassword'), 'password', 'autocomplete="new-password"') + field('pw2', T('repeat'), 'password', 'autocomplete="new-password"'), T('save'), async () => { const bad = badPassword(); if (bad) return bad; await api.password($('pw').value); toast(T('pwDone')); }),
+  read: async b => { b.disabled = true; try { await api.noticeRead(+b.dataset.id); notices = await api.notices(); drawWork(); } catch (e) { b.disabled = false; toast(errT(e)); } },
+  pick: b => { picked = b.dataset.id; drawPeople(false); }, invite: () => editPerson(), edit: () => editPerson(current()), view: () => view(current()),
+  level: b => setLevel(b.dataset.m, +b.dataset.l),
+  toggle: () => { const p = current(); confirmed(p.active ? 'off' : 'on', { name: nameOf(p) }, () => change(() => api.admin.setActive(team.id, p.user_id, !p.active)), p.active); },
+  code: () => confirmed('code', { name: nameOf(current()) }, () => change(account('code_reset')), true),
+  del: () => confirmed('del', { name: nameOf(current()) }, () => change(account('delete', () => { picked = ''; })), true),
+  pw: () => { const p = current(), pw = newPassword(); confirmed('pw', { name: nameOf(p) }, async () => { try { await api.team('reset', { team_id: team.id, user_id: p.user_id, password: pw }); } catch (e) { return toast(errT(e)); } await refresh(); handOver(nameOf(p), p.username, pw); }); },
+};
+addEventListener('click', e => {
+  const b = e.target.closest('[data-do]'), m = e.target.closest('.menu');
+  if (!m || e.target.closest('a')) closeMenus();
+  if (b && b.tagName === 'BUTTON') DO[b.dataset.do](b);
+});
+addEventListener('change', e => {
+  const x = e.target;
+  if (x.dataset.do === 'sys') setSys(x.checked);
+  if (x.dataset.do === 'item') { const p = current(); change(() => api.admin.setItem(x.dataset.id, p.user_id, x.value === '' ? null : +x.value)); }
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
+function route() { Promise.resolve(({ home: drawHome, work: drawWork, people: drawPeople, log: drawLog })[page()]()).catch(e => { console.error(e); toast(errT(e)); }); }
+addEventListener('hashchange', () => { if (!team) return start(); route(); scrollTo(0, 0); });
+start();
+})();
