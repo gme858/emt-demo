@@ -60,7 +60,7 @@ Savarankiškos registracijos nėra, el. paštas nenaudojamas: administratorius s
 
 ## Instrukcija
 
-Mygtukas „Instrukcija“ atidaro `instrukcija.pdf`. Atnaujinus PDF, `biudzetas.html` faile padidinkite `instrukcija.pdf?v=…` skaičių, kad naršyklės neberodytų senos versijos.
+Mygtukas „Instrukcija“ atidaro `instrukcija.pdf`. Atnaujinus PDF, `biudzetas.html` faile padidinkite `instrukcija.pdf?v=…` skaičių, kad naršyklės neberodytų senos versijos. PDF šaltinis: https://claude.ai/artifact/1BQ5bzLmy4NV6FKJfMuN7K.
 
 ## Apžvalga
 
