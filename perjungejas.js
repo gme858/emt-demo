@@ -1,7 +1,9 @@
 /* Aplikacijų perjungėjas: kokias aplikacijas mato žmogus. Naudoja pradžios langas ir kiekviena aplikacija. */
 (() => {
   /* aplikacijos, kurios jau veikia; kitos rodomos kaip dar kuriamos */
-  const PAGES = { proj: 'biudzetas.html' };
+  const PAGES = { proj: 'biudzetas.html', mis: 'misijos.html' };
+  /* atidaromos ir tuščios: Misijose pirmą įrašą sukuria pats administratorius */
+  const EMPTY = ['mis'];
 
   /* team – viena my_access() komanda: { sys, levels: {modulis: 0–3}, items: [{module, name, level}] } */
   window.APLIKACIJOS = team => {
@@ -17,7 +19,7 @@
         : edit.length ? T('canOnlyEdit', { edit: names(edit) })
         : T('canSome', { see: names(see) });
       /* jei išimtys paslepia visus projektus, atidaryti nėra ko */
-      out.push({ id, name, about, can, href: PAGES[id] && items.length ? PAGES[id] : null });
+      out.push({ id, name, about, can, href: PAGES[id] && (items.length || EMPTY.includes(id)) ? PAGES[id] : null });
     }
     const adm = Object.keys(T('modules')).filter(m => team.levels[m] === 3);
     if (team.sys || adm.length) out.push({ id: 'admin', name: T('admin'), about: T('adminAbout'), can: team.sys ? T('allModules') : T('onlyModules', { list: adm.map(m => T('modules')[m][0]).join(', ') }), href: './app#administravimas' });

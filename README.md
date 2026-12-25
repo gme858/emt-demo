@@ -42,6 +42,10 @@ Teises tikrina duomenų bazė, ne tik puslapis. Taisyklių bandymai: `supabase/t
 
 Savarankiškos registracijos nėra, el. paštas nenaudojamas: administratorius sukuria paskyrą ir perduoda laikiną slaptažodį, o žmogus prisijungęs susikuria savo.
 
+## Misijos
+
+`misijos.html` – misijų sąrašas ir misijos langas su etapų juosta. Misiją arba pratybas sukuria Misijų modulio administratorius, duomenis ir etapą keičia tie, kam suteikta teisė „Keičia“ (visame modulyje arba vienoje misijoje). Etapų eilė laikoma lentelėje `mission_stages`, pavadinimai – `tekstai.js`. Visi pakeitimai įrašomi į misijos žurnalą, jo įrašų ištrinti negalima. Taisyklių bandymai: `supabase/tests/misijos.sql`.
+
 ## Priežiūra
 
 - Nemokamas „Supabase“ projektas po savaitės be naudojimo sustabdomas (duomenys lieka). Paleidžiama „Supabase“ skydelyje: „Resume project“.
@@ -50,7 +54,7 @@ Savarankiškos registracijos nėra, el. paštas nenaudojamas: administratorius s
 
 ## Projekto eiga
 
-`/d4shboard` (`d4shboard.html`, `.css`, `.js`) rodo projekto darbus, planą ir maketus. Į jį nėra nuorodos iš perjungėjo, o turinį duomenų bazė atiduoda tik sistemos administratoriui su kodu iš telefono. Turinys yra lentelėje `project_board`, po vieną eilutę skilčiai (`wait`, `plan`, `modules`, `protos`, `docs`, `miles`, `works`, `gates`), maketų vaizdai – eilutėse `img:…`. **Turinio į šią viešą saugyklą nekelti.** Atnaujinama SQL užklausa, puslapio kodo keisti nereikia.
+`/d4shboard` (`d4shboard.html`, `.css`, `.js`, žemėlapis `d4zemelapis.js`) rodo projekto darbus, planą ir maketus. Į jį nėra nuorodos iš perjungėjo, o turinį duomenų bazė atiduoda tik sistemos administratoriui su kodu iš telefono. Turinys yra lentelėje `project_board`, po vieną eilutę skilčiai (`wait`, `plan`, `modules`, `protos`, `docs`, `miles`, `works`, `gates`, minčių žemėlapio medis `map`), maketų vaizdai – eilutėse `img:…`. **Turinio į šią viešą saugyklą nekelti.** Atnaujinama SQL užklausa, puslapio kodo keisti nereikia.
 
 ## Instrukcija
 
@@ -82,4 +86,4 @@ Prie kiekvieno tiekėjo žymima užklausos būsena (nereikia, reikia susisiekti,
 
 ## Repozitorijos failai
 
-`index.html`, `lemtis.css`, `lemtis.js` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).
+`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).
