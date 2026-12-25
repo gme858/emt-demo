@@ -1,7 +1,7 @@
-/* Visi LEMTIS lango tekstai. Kita kalba pridedama kaip dar vienas toks pat rinkinys (pvz., en), kodo keisti nereikia. */
+/* Visi LEMTis lango tekstai. Kita kalba pridedama kaip dar vienas toks pat rinkinys (pvz., en), kodo keisti nereikia. */
 window.TEKSTAI = {
   lt: {
-    system: 'LEMTIS', systemAbout: 'Lietuvos EMT komandos informacinė sistema',
+    system: 'LEMTis', systemAbout: 'Lietuvos EMT komandos informacinė sistema',
     modules: {
       proj: ['Projektai', 'Biudžetas, pirkimai, vykdymas'], inv: ['Inventorius', 'Sandėliai, išdavimas, normos'],
       kom: ['Komanda', 'Nariai ir kompetencijos'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],

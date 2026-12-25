@@ -1,4 +1,4 @@
-/* LEMTIS pradžios langas: prisijungimas, aplikacijos, „Mano darbai“, administravimas.
+/* LEMTis pradžios langas: prisijungimas, aplikacijos, „Mano darbai“, administravimas.
    Teises tikrina duomenų bazė; šis langas tik parodo, ką ji leidžia. */
 (() => {
 const $ = id => document.getElementById(id), api = window.EMT;
@@ -58,7 +58,7 @@ function drawCode() {
   card([`<h1 class="s">${t('codeTitle')}</h1><p>${t('codeText')}</p>`, codeField()], T('confirm'), async () => { await api.code.verify(readCode()); await start(); }, `<p>${t('codeLost')}</p>${outButton}`);
 }
 async function drawEnroll() {
-  const f = await api.code.enroll('LEMTIS' + (window.EMT_CONFIG.demo ? ' DEMO' : ''));
+  const f = await api.code.enroll('LEMTis' + (window.EMT_CONFIG.demo ? ' DEMO' : ''));
   card([`<h1 class="s">${t('enrollTitle')}</h1><p>${t('enrollText')}</p><ol><li>${t('enroll1')}</li><li>${t('enroll2')}<img src="${esc(f.qr)}" alt="${t('qrAlt')}"><br>${t('enrollKey')}<span class="key">${esc(f.key)}</span></li><li>${t('enroll3')}</li></ol>`, codeField()], T('confirm'),
     async () => { await api.code.verify(readCode(), f.id); await start(); }, outButton, false);
 }

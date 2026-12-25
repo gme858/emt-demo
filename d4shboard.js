@@ -15,7 +15,7 @@ const link = (u, text, cls = 'act') => href(u) ? `<a class="${cls}" href="${href
 
 let board = null, updated = '', images = null;
 const onMap = () => !!board.map && /^#zemelapis/.test(location.hash);
-const head = here => `<header class="top"><h1>Projekto eiga</h1><span class="mut">Atnaujinta ${esc(new Date(updated).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' }))}</span><nav aria-label="Langai"><a class="b" href="#"${here ? '' : ' aria-current="page"'}>Eiga</a>${board.map ? `<a class="b" href="#zemelapis"${here ? ' aria-current="page"' : ''}>Žemėlapis</a>` : ''}<a class="b" href="app">LEMTIS</a></nav></header>`;
+const head = here => `<header class="top"><h1>Projekto eiga</h1><span class="mut">Atnaujinta ${esc(new Date(updated).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' }))}</span><nav aria-label="Langai"><a class="b" href="#"${here ? '' : ' aria-current="page"'}>Eiga</a>${board.map ? `<a class="b" href="#zemelapis"${here ? ' aria-current="page"' : ''}>Žemėlapis</a>` : ''}<a class="b" href="app">LEMTis</a></nav></header>`;
 function show() {
   document.body.classList.toggle('map', onMap());
   if (!onMap()) { draw(board); if (images) pictures(images); return; }
