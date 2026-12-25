@@ -55,6 +55,16 @@ select bandymas.lygu((select count(*) from public.records), 0::bigint, 'be teisi
 select bandymas.lygu((select count(*) from public.members), 1::bigint, 'be teisiu matyti tik save');
 select bandymas.lygu(public.my_access() #>> '{teams,0,levels,proj}', '0', 'be teisiu lygis 0');
 
+-- 1a. Projekto eigą mato tik savo komandos sistemos administratorius su kodu
+reset role; insert into public.project_board (team_id, key, data) values ('lt-emt', 'bandymas', '{}'), ('kita', 'bandymas', '{}');
+select bandymas.kaip('b.ieva');
+select bandymas.lygu((select count(*) from public.project_board where key = 'bandymas'), 1::bigint, 'sistemos administratorius mato savo komandos eiga');
+select bandymas.draudziama('update public.project_board set data = ''[]''', 'permission denied', 'per puslapi eigos nekeicia');
+select bandymas.kaip('b.ieva', false);
+select bandymas.lygu((select count(*) from public.project_board), 0::bigint, 'be kodo eigos nemato');
+select bandymas.kaip('b.tomas');
+select bandymas.lygu((select count(*) from public.project_board), 0::bigint, 'modulio administratorius eigos nemato');
+
 -- 2. Lygiai: mato, keičia, išimtis
 select bandymas.kaip('b.lina', false);
 select bandymas.lygu((select count(*) from public.records where id in ('nor-1','mok-1','kitos-1')), 2::bigint, 'mato savo komandos projektus, kitos komandos ne');
