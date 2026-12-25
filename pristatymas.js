@@ -25,7 +25,7 @@ tabs.forEach((t,i)=>{t.onclick=()=>show(i);t.onkeydown=e=>{const d={ArrowRight:1
 $('mods').innerHTML=[
 ['Projects','Yearly budget, purchases, supplier quotes and progress. Deadlines, delivery evidence and several projects side by side come later.','on','Works today'],
 ['Sign-in and access','One account for all parts, with a menu that shows only what you may use. Administrators confirm with a code from their phone.','on','Works in the demo'],
-['Missions','Call-out, daily tasks, trips, announcements, documents and mission spending, from alert to final report.','de','In design'],
+['Missions','Creating a mission or exercise, its stages and a log already run in the demo. Call-out, daily tasks, trips, documents and spending are being designed.','de','First part in demo'],
 ['Stock','Boxes, quantities, expiry dates, issue and return.','','Prototype'],
 ['Team','Members, skills, certificates and availability.','','Planned'],
 ['Partners','Other teams, working contacts and shared history.','','Planned'],
