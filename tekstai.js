@@ -79,7 +79,7 @@ window.TEKSTAI = {
         mobilizacija: ['Mobilizacija', 'Iškvietimas, komandos sudėtis, dokumentai, įranga.'],
         vykimas: ['Vykimas', 'Kelionė, sienos kirtimas, muitinė, kroviniai.'],
         atvykimas: ['Atvykimas', 'Registracija, licencijos, užduoties vieta, bazės įrengimas.'],
-        veikla: ['Veikla vietoje', 'Klinika, išvykos, dienos užduotys, ataskaitos, saugumas.'],
+        veikla: ['Veikla vietoje', 'Klinika, dalies komandos išvykos į užduotis, dienos darbai, ataskaitos, saugumas.'],
         perdavimas: ['Perdavimas ir pasitraukimas', 'Perdavimas vietos tarnyboms, baigiamoji ataskaita.'],
         grizimas: ['Grįžimas', 'Kelionė namo, įrangos sutikrinimas, žmonių priežiūra.'],
         po: ['Po misijos', 'Išlaidos, kompensavimas, pamokos, atsargų papildymas.'],
@@ -87,7 +87,7 @@ window.TEKSTAI = {
       log: 'Misijos žurnalas', logNote: 'Kas ir kada pakeitė. Įrašų ištrinti negali niekas.',
       roles: { vadovas: 'Vadovas', gydytojas: 'Gydytojas', slaugytojas: 'Slaugytojas', logistas: 'Logistas', wash: 'WASH specialistas', rysiai: 'Ryšių pareigūnas' },
       ready: {
-        title: 'Parengtis', about: 'Ar galėtume išvykti šiandien. Tai galioja nuolat, ne vienai misijai.', people: 'Tvarkingi dokumentai', of: '{n} iš {all}', none: 'nėra įrašų',
+        title: 'Parengtis', about: 'Ar komanda galėtų šiandien išvykti iš Lietuvos į misiją. Tai galioja nuolat, ne vienai misijai.', people: 'Tvarkingi dokumentai', of: '{n} iš {all}', none: 'nėra įrašų',
         need: 'Trūksta: {n}', allOk: 'Viskas tvarkoje', byRole: 'Pagal roles', docs: 'Dokumentai ir skiepai', docsNote: 'Narys pateikia prisijungdamas prie komandos ir atnaujina kasmet. Kol eina sausis, dar galioja praėjusių metų patikra.', docsHidden: 'Vardus ir dokumentus mato tik turintys teisę moduliui „Komanda“.',
         stockNote: 'Žymima ranka, kol nėra Inventoriaus modulio.', iranga: 'Įranga', atsargos: 'Vaistai ir atsargos', add: 'Pridėti', addMember: 'Pridėti narį', member: 'Narys', role: 'Rolė', off: 'Nebe komandoje', offTag: 'nebe komandoje',
         kinds: { pasas: 'Pasas', skiepai: 'Skiepai', licencija: 'Medicinos licencija' }, until: 'Galioja iki', checked: 'Patikrinta {date}, {by}', never: 'Dar nepateikta', check: 'Patikrinau šiandien', docsLater: 'Dokumentus pažymėsite išsaugoję narį.', docsRole: 'Pakeitus rolę, dokumentų sąrašas pasikeis išsaugojus.',
