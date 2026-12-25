@@ -73,26 +73,76 @@ function drawMission(x) {
     ${x.kind === 'pratybos' ? `<p class="drill"><b>${m('drill')}.</b> ${m('drillNote')}</p>` : ''}
     <div class="row head"><h2 class="grow">${esc(x.name)}</h2>${edit ? `<button class="b" data-do="edit">${t('edit')}</button>` : ''}</div>
     <section class="box"><ol class="st">${stages.map((s, i) => `<li class="${state(x, i)}"${s === x.stage ? ' aria-current="step"' : ''}><span>${i + 1}</span>${esc(stageName(s))}</li>`).join('')}</ol>
-      <div class="row cur"><div class="grow"><span class="mut">${m('now')}</span><h3>${esc(stageName(x.stage))}</h3><p>${esc(T('mis.stages')[x.stage]?.[1])}</p><p class="mut">${m('building')}</p></div>${edit ? `<button class="b p" data-do="stage">${m('changeStage')}</button>` : ''}</div></section>
-    ${logOf === x.id ? pollBox(x) : ''}
+      <div class="row cur"><div class="grow"><span class="mut">${m('now')}</span><h3>${esc(stageName(x.stage))}</h3><p>${esc(T('mis.stages')[x.stage]?.[1])}</p>${deadline(x)}<p class="mut">${m('building')}</p></div>${edit ? `<button class="b p" data-do="stage">${m('changeStage')}</button>` : ''}</div></section>
+    ${logOf === x.id ? compBox(x) + pollBox(x) : ''}
     <section class="box"><h3>${m('about')}</h3><dl>${row(T('mis.country'), x.country)}${row(T('mis.place'), x.place, T('mis.noPlace'))}${row(T('mis.notified'), x.notified_on)}${row(T('mis.situation'), x.situation, T('mis.noSituation'))}</dl></section>
     <section class="box"><h3>${m('log')}</h3><p class="mut" style="margin:-6px 0 10px">${m('logNote')}</p>${logOf === x.id ? log.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b> ${esc(logText(r))}</span></div>`).join('') : `<p class="mut">${t('loading')}</p>`}</section>`);
 }
+/* terminas rodomas, kol pagalba dar nepradėta teikti */
+function deadline(x) {
+  if (logOf !== x.id || !poll.deadline || at(x) >= stages.indexOf('veikla')) return '';
+  const h = Math.floor((new Date(poll.deadline) - Date.now()) / 36e5);
+  return `<p class="tip${h < 24 ? ' warn' : ''}">${m('deadline', { date: when(poll.deadline) })} <b>${h < 0 ? m('late') : m('left', { n: h })}</b></p>`;
+}
+
+/* ---------- komandos sudėtis ---------- */
+const C = (key, v) => m('comp.' + key, v), sum = list => list.reduce((s, n) => s + n, 0);
+const compTotal = c => sum(Object.values(c.roles)) + sum(c.extra.map(e => e.n));
+const GROUPS = ['valdymo', 'klinikine', 'logistikos'];
+/* roles: pareigos iš eilės, groups: kuriai grupei jos priklauso */
+function compList(c, roles, groups) {
+  if (!compTotal(c)) return `<p class="mut">${C('none')}</p>`;
+  const block = (g, rows) => rows.length ? `<div class="cg"><h4>${esc(T('mis.groups')[g])}: ${sum(rows.map(r => r[1]))}</h4>${rows.map(([name, n]) => `<div><span>${esc(name)}</span><b>${n}</b></div>`).join('')}</div>` : '';
+  return `<div class="comp">${GROUPS.map(g => block(g, roles.filter(r => groups[r] === g && c.roles[r]).map(r => [roleName(r), c.roles[r]]))).join('')}${block('kita', c.extra.map(e => [e.name, e.n]))}</div>`;
+}
+function compBox(x) {
+  const c = poll.comp, least = poll.least || {}, size = g => g === 'total' ? compTotal(c) : sum(poll.roles.filter(r => poll.groups[r] === g).map(r => c.roles[r] || 0));
+  const low = Object.keys(least).filter(g => size(g) < least[g]).map(g => T('mis.comp.lowOne', { name: g === 'total' ? T('mis.comp.all') : T('mis.groups')[g].toLowerCase(), n: size(g), min: least[g] }));
+  return `<section class="box"><div class="row"><h3 class="grow">${C('title')}</h3>${x.level >= 2 ? `<button class="b" data-do="comp" aria-label="${t('edit')}: ${C('title')}">${t('edit')}</button>` : ''}</div><p class="mut">${C('note')}</p>
+    <p class="sum">${C('total', { n: compTotal(c) })}</p>${low.length ? `<p class="tip warn">${C('low', { list: low.join('; ') })}</p>` : ''}${compList(c, poll.roles, poll.groups)}</section>`;
+}
+const extraRow = e => `<div class="ex"><label class="grow">${C('name')}<input class="f" name="xname" maxlength="60" autocomplete="off" value="${esc(e?.name)}"></label><label>${C('n')}<input class="f" name="xn" type="number" inputmode="numeric" min="0" max="999" value="${e?.n ?? 1}"></label></div>`;
+function editComp(title, c, roles, groups, save) {
+  form(title, `<p class="sum" id="ctotal" role="status">${C('total', { n: compTotal(c) })}</p>
+    ${GROUPS.map(g => `<fieldset class="doc nums"><legend>${esc(T('mis.groups')[g])}</legend>${roles.filter(r => groups[r] === g).map(r => `<label><span>${esc(roleName(r))}</span><input class="f" name="r_${r}" type="number" inputmode="numeric" min="0" max="999" value="${c.roles[r] || 0}"></label>`).join('')}</fieldset>`).join('')}
+    <fieldset class="doc"><legend>${esc(T('mis.groups').kita)}</legend><div id="cextra">${c.extra.map(extraRow).join('')}</div><button type="button" class="b" data-do="extra">${C('add')}</button></fieldset>`, T('save'), async data => {
+    const next = readComp(data); if (!next) return T('errors.bad_comp');
+    await save(c, next); toast(T('saved')); await load();
+  });
+  $('dform').oninput = () => { const now = readComp(new FormData($('dform'))); if (now) $('ctotal').textContent = T('mis.comp.total', { n: compTotal(now) }); };
+}
+/* tuščias laukas reiškia 0; netinkamas skaičius – null */
+function readComp(data) {
+  const num = v => /^\d{0,3}$/.test(v.trim()) ? +v : NaN, names = data.getAll('xname'), ns = data.getAll('xn').map(num);
+  const roles = Object.fromEntries([...data].filter(([k]) => k.startsWith('r_')).map(([k, v]) => [k.slice(2), num(v)])), extra = names.map((name, i) => ({ name: name.trim(), n: ns[i] })).filter(e => e.name || e.n);
+  if ([...Object.values(roles), ...ns].some(Number.isNaN) || [...$('dform').querySelectorAll('[type=number]')].some(i => i.validity.badInput)) return null;
+  return extra.some(e => e.n && !e.name) ? null : { roles, extra };
+}
+const compDiff = ({ from, to }) => [...new Set([...Object.keys(from.roles), ...Object.keys(to.roles)])].map(r => [roleName(r), from.roles[r] || 0, to.roles[r] || 0])
+  .concat([...new Set([...from.extra, ...to.extra].map(e => e.name))].map(n => [n, ...[from, to].map(c => sum(c.extra.filter(e => e.name === n).map(e => e.n)))]))
+  .filter(([, a, b]) => a !== b).map(([n, a, b]) => `${n} ${a} → ${b}`).join(', ');
+
 /* ---------- kas gali vykti kurioje rotacijoje ---------- */
 const p = (key, v) => m('poll.' + key, v), roleName = r => T('mis.roles')[r] || r;
 function pollBox(x) {
   const edit = x.level >= 2, crew = poll.crew, last = poll.callouts?.[0];
   return `<section class="box"><div class="row"><h3 class="grow">${p('title')}</h3>${edit && poll.rotations.length < 9 ? `<button class="b" data-do="rotation">${p('add')}</button>` : ''}${edit && poll.demo && crew.length ? `<button class="b p" data-do="send">${p('send')}</button>` : ''}</div><p class="mut">${p('note')}</p>
     ${last ? `<p class="tip">${p('last', { date: when(last.at), by: last.by, ways: ways(last.channels), n: last.people })} ${p('sendDemo')}</p>` : ''}
-    ${rotCards(poll.rotations, poll.roles, poll.total, edit)}
+    ${rotCards(poll.rotations, poll.roles, poll.total, edit, poll.comp)}
     ${!crew ? `<p class="mut">${p('hidden')}</p>` : !crew.length ? `<p>${p('empty')}</p>` : crew.map(c => `<div class="li who"><span class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(roleName(c.role))}</span>${c.ok ? '' : ` <span class="tag">${p('noDocs')}</span>`}</span>
       ${poll.rotations.map(r => { const g = c.answers[r.no], a = g?.answer || ''; return `<label class="mut">${p('rot', { n: r.no })}<select class="f a-${a}" data-do="answer" data-id="${esc(c.id)}" data-no="${r.no}" data-key="a${esc(c.id)}${r.no}"><option value="">${p('wait')}</option>${Object.entries(T('mis.poll.answers')).map(([k, name]) => `<option value="${k}"${k === a ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>${g ? `<span>${esc(T('mis.poll.short')[g.channel])}</span>` : ''}</label>`; }).join('')}</div>`).join('')}</section>`;
 }
 const ways = list => list.map(c => T('mis.poll.short')[c]).join(', ');
-function rotCards(rotations, roles, total, edit) {
+function rotCards(rotations, roles, total, edit, comp) {
   return `<div class="rots">${rotations.map(r => { const a = r.answers, n = k => a[k] || 0;
       return `<div class="rot"><div class="row"><b class="grow">${p('rot', { n: r.no })}</b>${edit ? `<button class="b t" data-do="rotation" data-no="${r.no}" aria-label="${p('rot', { n: r.no })}: ${p('dates')}">${p('dates')}</button>` : ''}</div><span class="mut">${r.from || r.to ? esc(`${r.from || '…'} – ${r.to || '…'}`) : p('noDates')}</span>
-        <strong>${p('can', { n: n('gali') })}</strong><span>${roles.filter(k => r.roles[k]).map(k => `${esc(roleName(k))}: ${r.roles[k]}`).join(', ')}</span><span class="mut">${p('rest', { no: n('negali'), maybe: n('nezino'), wait: total - n('gali') - n('negali') - n('nezino') })}</span></div>`; }).join('')}</div>`;
+        <strong>${p('can', { n: n('gali') })}</strong>${needs(r.roles, roles, comp)}<span class="mut">${p('rest', { no: n('negali'), maybe: n('nezino'), wait: total - n('gali') - n('negali') - n('nezino') })}</span></div>`; }).join('')}</div>`;
+}
+/* kiek kurioms pareigoms gali vykti ir kiek reikia */
+function needs(can, roles, comp) {
+  const need = k => comp.roles[k] || 0, line = k => `<li${can[k] < need(k) ? ' class="lack"' : ''}>${need(k) ? p('canOf', { name: roleName(k), n: can[k], all: need(k) }) : p('canExtra', { name: roleName(k), n: can[k] })}</li>`;
+  const lack = roles.filter(k => can[k] < need(k)), rest = roles.filter(k => can[k] >= need(k) && can[k]), some = roles.some(need);
+  return `${lack.length ? `<span class="lt">${p('lack')}</span><ul>${lack.map(line).join('')}</ul>` : some ? `<span>${p('full')}</span>` : ''}${rest.length ? `<ul>${rest.map(line).join('')}</ul>` : ''}`;
 }
 function editRotation(x, no) {
   const r = poll.rotations.find(r => r.no === no), f = (name, label, v) => `<label>${p(label)}<input class="f" type="date" name="${name}" value="${esc(v)}"></label>`;
@@ -119,12 +169,14 @@ function drawReady() {
   const order = c => c.active ? c.ok ? c.docs.some(d => d.state === 'baigiasi') ? 1 : 2 : 0 : 3, crew = ready.crew && [...ready.crew].sort((a, b) => order(a) - order(b));
   shell(`${tabs()}<div class="head"><h2>${R('title')}</h2><p class="mut">${R('about')}</p></div>
     <div class="rots">${card(T('mis.ready.people'), good, all)}${areas.map(([a, s]) => card(T('mis.ready.' + a), s.filter(x => x.ok).length, s.length)).join('')}</div>
-    <section class="box"><h3>${p('now')}</h3><p class="mut">${p(ready.polls.length ? 'nowNote' : 'nowNone')}</p>${ready.polls.map(x => `<div class="pollnow"><h4>${x.kind === 'pratybos' ? `<span class="tag">${m('drill')}</span> ` : ''}<a href="#${esc(x.id)}">${esc(x.name)}</a></h4>${rotCards(x.rotations, ready.roles.map(r => r.id), ready.total, false)}</div>`).join('')}</section>
+    <section class="box"><h3>${p('now')}</h3><p class="mut">${p(ready.polls.length ? 'nowNote' : 'nowNone')}</p>${ready.polls.map(x => `<div class="pollnow"><h4>${x.kind === 'pratybos' ? `<span class="tag">${m('drill')}</span> ` : ''}<a href="#${esc(x.id)}">${esc(x.name)}</a></h4>${rotCards(x.rotations, ready.roles.map(r => r.id), ready.total, false, x.comp)}</div>`).join('')}</section>
     <section class="box"><h3>${R('byRole')}</h3><dl>${ready.roles.map(r => `<dt>${esc(roleName(r.id))}</dt><dd>${R('of', { n: r.ok, all: r.all })}</dd>`).join('')}</dl></section>
+    <section class="box"><div class="row"><h3 class="grow">${C('team')}</h3>${isAdmin() ? `<button class="b" data-do="teamComp" aria-label="${t('edit')}: ${C('team')}">${t('edit')}</button>` : ''}</div><p class="mut">${C('teamNote')}</p><p class="sum">${C('total', { n: compTotal(ready.comp) })}</p>${compList(ready.comp, ready.roles.map(r => r.id), readyGroups())}</section>
     ${areas.map(([a, s]) => `<section class="box"><div class="row"><h3 class="grow">${R(a)}</h3>${edit ? `<button class="b" data-do="stock" data-area="${a}">${R('add')}</button>` : ''}</div><p class="mut">${R('stockNote')}</p>${s.map(x => `<div class="li"><label class="tick grow"><input type="checkbox" data-do="tick" data-id="${esc(x.id)}" data-key="s${esc(x.id)}" ${x.ok ? 'checked' : ''} ${edit ? '' : 'disabled'}><span><b>${esc(x.name)}</b><span class="mut">${esc([x.note, T('mis.ready.by', { by: x.by, date: when(x.at) })].filter(Boolean).join('. '))}</span></span></label>${edit ? `<button class="b t" data-do="stock" data-id="${esc(x.id)}" aria-label="${t('edit')}: ${esc(x.name)}">${t('edit')}</button>` : ''}</div>`).join('')}</section>`).join('')}
     <section class="box"><div class="row"><h3 class="grow">${R('docs')}</h3>${crew && editCrew ? `<button class="b" data-do="member">${R('addMember')}</button>` : ''}</div><p class="mut">${crew ? R('docsNote') : R('docsHidden')}</p>
       ${(crew || []).map(c => `<div class="li"><span class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(roleName(c.role))}${c.active ? '' : ', ' + R('offTag')}</span></span><span class="docs">${c.active ? c.docs.map(d => `<span class="tag ${badDoc(d) ? '' : d.state === 'baigiasi' ? 'soon' : 'good'}">${esc(T('mis.ready.kinds')[d.kind])}: ${esc(T('mis.ready.states')[d.state])}</span>`).join(' ') : ''}</span>${editCrew ? `<button class="b t" data-do="member" data-id="${esc(c.id)}" aria-label="${t('edit')}: ${esc(c.name)}">${t('edit')}</button>` : ''}</div>`).join('')}</section>`);
 }
+const readyGroups = () => Object.fromEntries(ready.roles.map(r => [r.id, r.grp]));
 function editMember(c) {
   form(c ? c.name : T('mis.ready.addMember'), `<label>${t('fullName')}<input class="f" name="name" maxlength="100" autocomplete="off" value="${esc(c?.name)}"></label>
     <label>${R('role')}<select class="f" name="role">${ready.roles.map(r => `<option value="${r.id}"${r.id === c?.role ? ' selected' : ''}>${esc(roleName(r.id))}</option>`).join('')}</select></label>
@@ -151,6 +203,8 @@ function logText({ action, detail: d }) {
   if (action === 'callout') return T('mis.logs.callout', { what: ways(d.channels), n: d.people });
   if (action === 'rotation') return T('mis.logs.' + (d.new ? 'rotationNew' : 'rotation'), { n: d.no, from: d.from || '…', to: d.to || '…' });
   return T('mis.logs.' + action, { from: stageName(d.from), to: stageName(d.to), what: action === 'edited' ? Object.keys(d).map(k => {
+    if (k === 'comp') return `${T('mis.fields.comp')} (${compDiff(d.comp)})`;
+    if (k === 'requested_at') return `${T('mis.fields.requested_at')} „${d[k].from ? when(d[k].from) : T('empty')}“ → „${d[k].to ? when(d[k].to) : T('empty')}“`;
     const change = k === 'situation' ? '' : ` „${d[k].from || T('empty')}“ → „${d[k].to || T('empty')}“`; return T('mis.fields')[k] + change;
   }).join(', ') : '' });
 }
@@ -171,15 +225,19 @@ function form(title, body, button, go) {
   };
 }
 const today = () => new Date().toLocaleDateString('sv-SE');
+const local = v => v ? new Date(v).toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T') : '';
 function editMission(x) {
+  const asked = x ? local(poll?.requested) : '';
   const f = (name, label, type, more = '') => `<label>${esc(label)}<input class="f" name="${name}" type="${type}" ${more} value="${esc(x ? x[name] : name === 'notified_on' ? today() : '')}"></label>`;
   form(x ? T('edit') : T('mis.create'), `${x ? '' : `<fieldset class="pick"><legend>${m('kind')} <span class="mut">${m('kindNote')}</span></legend>${Object.entries(T('mis.kinds')).map(([k, name], i) => `<label><input type="radio" name="kind" value="${k}" ${i ? '' : 'checked'}>${esc(name)}</label>`).join('')}</fieldset>`}
     ${f('name', T('mis.name'), 'text', 'maxlength="120" autocomplete="off"')}${f('country', T('mis.country'), 'text', 'maxlength="100" autocomplete="off"')}${f('place', T('mis.place'), 'text', 'maxlength="200" autocomplete="off"')}${f('notified_on', T('mis.notified'), 'date')}
+    <label>${m('requested')}<input class="f" name="requested" type="datetime-local" value="${esc(asked)}"><span class="mut">${m('requestedNote')}</span></label>
     <label>${m('situation')}<textarea class="f" name="situation" maxlength="4000" rows="4">${esc(x?.situation)}</textarea></label>`, x ? T('save') : T('create'), async data => {
     const v = Object.fromEntries(data);
     if (!v.name.trim() || !v.country.trim() || !v.notified_on) return T('errors.bad_mission');
-    if (x) await api.missions.edit(x.id, x.version, v);
-    else { const id = await api.missions.create(team.id, v); history.pushState(null, '', '#' + id); scrollTo(0, 0); }
+    const ask = id => v.requested === asked ? null : api.missions.request(id, v.requested ? new Date(v.requested).toISOString() : null);
+    if (x) { await api.missions.edit(x.id, x.version, v); await ask(x.id); }
+    else { const id = await api.missions.create(team.id, v); await ask(id); history.pushState(null, '', '#' + id); scrollTo(0, 0); }
     toast(T('saved')); await load();
   });
 }
@@ -199,6 +257,9 @@ function changeStage(x) {
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
   start, out: () => api.signOut(), close: () => dlg.close(), create: () => editMission(), edit: () => editMission(open1()), stage: () => changeStage(open1()),
+  comp: () => { const x = open1(); editComp(T('mis.comp.title'), poll.comp, poll.roles, poll.groups, (from, to) => api.missions.comp(x.id, from, to)); },
+  teamComp: () => editComp(T('mis.comp.team'), ready.comp, ready.roles.map(r => r.id), readyGroups(), (from, to) => api.missions.teamComp(team.id, from, to)),
+  extra: () => { $('cextra').insertAdjacentHTML('beforeend', extraRow()); $('cextra').lastElementChild.querySelector('input').focus(); $('dform').oninput(); },
   send: () => sendPoll(open1()), rotation: b => editRotation(open1(), +b.dataset.no), member: b => editMember(ready.crew.find(c => c.id === b.dataset.id)), stock: b => editStock(stockOf(b.dataset.id), b.dataset.area), unstock: b => removeStock(stockOf(b.dataset.id)),
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };

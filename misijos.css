@@ -36,3 +36,11 @@ main>.rots .rot.lack{background:#ffe3a8}
 .doc{display:grid;gap:6px;margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px}.doc legend{font-weight:800;padding:0 6px;margin-left:-6px}
 @media(max-width:620px){.who label{flex:1 1 120px}.docs{flex-basis:100%}}
 .rot .grow{flex:1 1 auto}.who label span{display:block;min-height:18px}.pollnow h4{margin:16px 0 0;font-size:19px}.pollnow a{color:var(--green)}
+
+/* komandos sudėtis */
+.sum{font-size:22px;font-weight:800;margin:0 0 10px}
+.comp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}.cg{padding:14px 18px;border-radius:14px;background:var(--bg)}.cg h4{margin:0 0 6px;font-size:17px}
+.cg div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.nums label{display:flex;gap:12px;align-items:center;justify-content:space-between}.nums .f,.ex label:last-child .f{width:92px;flex:none}
+#cextra{display:grid;gap:12px}#cextra .ex{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:12px;align-items:end}.ex label{display:block}
+.rot ul{margin:0;padding:0;list-style:none}.rot li.lack,.rot .lt{font-weight:700}
