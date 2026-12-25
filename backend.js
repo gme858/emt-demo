@@ -151,6 +151,8 @@ window.EMT = (() => {
       edit: async (id, version, m) => ok(await sb.rpc('edit_mission', { p_id: id, p_version: version, p_name: m.name, p_country: m.country, p_place: m.place, p_notified: m.notified_on, p_situation: m.situation })),
       stage: async (id, from, to) => ok(await sb.rpc('set_mission_stage', { p_id: id, p_from: from, p_to: to })),
     },
+    /* projekto eiga: skiltys iškart, maketų vaizdai atskirai, nes jie didesni */
+    board: async (team, images) => { const q = sb.from('project_board').select('key,data,updated_at').eq('team_id', team); return ok(await (images ? q.like('key', 'img:%') : q.not('key', 'like', 'img:%'))); },
     notices: async () => ok(await sb.from('notices').select('id,audit_log(*)').is('read_at', null).order('id', { ascending: false })),
     noticeRead: async id => ok(await sb.rpc('notice_read', { p_id: id })),
     history: async before => { let q = sb.from('history').select('*').order('id', { ascending: false }).limit(100); if (before) q = q.lt('id', before); return ok(await q); },
