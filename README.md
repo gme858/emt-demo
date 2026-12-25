@@ -46,6 +46,10 @@ Savarankiškos registracijos nėra, el. paštas nenaudojamas: administratorius s
 - Nemokamame plane automatinių atsarginių kopijų nėra. Bent kartą per savaitę: „Failai“ → „Atsisiųsti atsarginę kopiją (JSON)“.
 - Pamirštas slaptažodis: „Administravimas“ → žmogus → „Naujas slaptažodis“.
 
+## Projekto eiga
+
+`/d4shboard` (`d4shboard.html`, `.css`, `.js`) rodo projekto darbus, planą ir maketus. Į jį nėra nuorodos iš perjungėjo, o turinį duomenų bazė atiduoda tik sistemos administratoriui su kodu iš telefono. Turinys yra lentelėje `project_board`, po vieną eilutę skilčiai (`wait`, `plan`, `modules`, `protos`, `docs`, `miles`, `works`, `gates`), maketų vaizdai – eilutėse `img:…`. **Turinio į šią viešą saugyklą nekelti.** Atnaujinama SQL užklausa, puslapio kodo keisti nereikia.
+
 ## Instrukcija
 
 Mygtukas „Instrukcija“ atidaro `instrukcija.pdf`. Atnaujinus PDF, `biudzetas.html` faile padidinkite `instrukcija.pdf?v=…` skaičių, kad naršyklės neberodytų senos versijos.

@@ -77,6 +77,8 @@ async function start() {
     if (access.need_code) return await drawEnroll();
     team = access.teams[0]; if (!team) return drawOff();
     if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
+    /* prisijungus iš projekto eigos lango, grįžtama į jį */
+    if (location.hash === '#d4shboard' && team.sys) return location.replace('d4shboard');
     notices = await api.notices(); route();
   } catch (e) {
     console.error(e);
