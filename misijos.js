@@ -160,7 +160,7 @@ function sendPoll(x) {
 }
 
 /* ---------- parengtis ---------- */
-const R = (key, v) => m('ready.' + key, v), badDoc = d => ['nera', 'pasibaiges', 'atnaujinti'].includes(d.state);
+const R = (key, v) => m('ready.' + key, v), badDoc = d => !['gerai', 'baigiasi'].includes(d.state);
 function drawReady() {
   if (!ready) return shell(`${tabs()}<p class="mut">${t('loading')}</p>`);
   const all = ready.roles.reduce((s, r) => s + r.all, 0), good = ready.roles.reduce((s, r) => s + r.ok, 0), edit = team.levels[M] >= 2, editCrew = ready.crew_level >= 2;
@@ -174,7 +174,7 @@ function drawReady() {
     <section class="box"><div class="row"><h3 class="grow">${C('team')}</h3>${isAdmin() ? `<button class="b" data-do="teamComp" aria-label="${t('edit')}: ${C('team')}">${t('edit')}</button>` : ''}</div><p class="mut">${C('teamNote')}</p><p class="sum">${C('total', { n: compTotal(ready.comp) })}</p>${compList(ready.comp, ready.roles.map(r => r.id), readyGroups())}</section>
     ${areas.map(([a, s]) => `<section class="box"><div class="row"><h3 class="grow">${R(a)}</h3>${edit ? `<button class="b" data-do="stock" data-area="${a}">${R('add')}</button>` : ''}</div><p class="mut">${R('stockNote')}</p>${s.map(x => `<div class="li"><label class="tick grow"><input type="checkbox" data-do="tick" data-id="${esc(x.id)}" data-key="s${esc(x.id)}" ${x.ok ? 'checked' : ''} ${edit ? '' : 'disabled'}><span><b>${esc(x.name)}</b><span class="mut">${esc([x.note, T('mis.ready.by', { by: x.by, date: when(x.at) })].filter(Boolean).join('. '))}</span></span></label>${edit ? `<button class="b t" data-do="stock" data-id="${esc(x.id)}" aria-label="${t('edit')}: ${esc(x.name)}">${t('edit')}</button>` : ''}</div>`).join('')}</section>`).join('')}
     <section class="box"><div class="row"><h3 class="grow">${R('docs')}</h3>${crew && editCrew ? `<button class="b" data-do="member">${R('addMember')}</button>` : ''}</div><p class="mut">${crew ? R('docsNote') : R('docsHidden')}</p>
-      ${(crew || []).map(c => `<div class="li"><span class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(roleName(c.role))}${c.active ? '' : ', ' + R('offTag')}</span></span><span class="docs">${c.active ? c.docs.map(d => `<span class="tag ${badDoc(d) ? '' : d.state === 'baigiasi' ? 'soon' : 'good'}">${esc(T('mis.ready.kinds')[d.kind])}: ${esc(T('mis.ready.states')[d.state])}</span>`).join(' ') : ''}</span>${editCrew ? `<button class="b t" data-do="member" data-id="${esc(c.id)}" aria-label="${t('edit')}: ${esc(c.name)}">${t('edit')}</button>` : ''}</div>`).join('')}</section>`);
+      ${(crew || []).map(c => `<div class="li"><span class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(roleName(c.role))}${c.active ? '' : ', ' + R('offTag')}</span></span><span class="docs">${c.active ? c.docs.map(d => `<span class="tag ${badDoc(d) ? '' : d.state === 'baigiasi' ? 'soon' : 'good'}">${esc(T('mis.ready.kinds')[d.kind])}: ${R('states.' + d.state, { date: d.until })}</span>`).join(' ') : ''}</span>${editCrew ? `<button class="b t" data-do="member" data-id="${esc(c.id)}" aria-label="${t('edit')}: ${esc(c.name)}">${t('edit')}</button>` : ''}</div>`).join('')}</section>`);
 }
 const readyGroups = () => Object.fromEntries(ready.roles.map(r => [r.id, r.grp]));
 function editMember(c) {
