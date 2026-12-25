@@ -153,6 +153,18 @@ window.EMT = (() => {
     },
     /* projekto eiga: skiltys iškart, maketų vaizdai atskirai, nes jie didesni */
     board: async (team, images) => { const q = sb.from('project_board').select('key,data,updated_at').eq('team_id', team); return ok(await (images ? q.like('key', 'img:%') : q.not('key', 'like', 'img:%'))); },
+    /* parengtis: nariai, dokumentai, įranga, rotacijų apklausa */
+    ready: {
+      load: async team => ok(await sb.rpc('readiness', { p_team: team })),
+      member: async (team, id, m) => ok(await sb.rpc('save_member', { p_team: team, p_id: id, p_name: m.name, p_role: m.role, p_active: m.active })),
+      doc: async (member, kind, until) => ok(await sb.rpc('check_doc', { p_member: member, p_kind: kind, p_until: until || null })),
+      stock: async (team, s) => ok(await sb.rpc('save_stock', { p_team: team, p_id: s.id || null, p_area: s.area, p_name: s.name, p_ok: s.ok, p_note: s.note })),
+      stockDelete: async (team, id) => ok(await sb.rpc('delete_stock', { p_team: team, p_id: id })),
+      poll: async id => ok(await sb.rpc('mission_poll', { p_id: id })),
+      rotation: async (id, no, from, to) => ok(await sb.rpc('save_rotation', { p_id: id, p_no: no, p_from: from || null, p_to: to || null })),
+      demoCallout: async (id, channels, message) => ok(await sb.rpc('demo_callout', { p_id: id, p_channels: channels, p_message: message })),
+      answer: async (id, no, member, answer) => ok(await sb.rpc('set_answer', { p_id: id, p_no: no, p_member: member, p_answer: answer || null })),
+    },
     notices: async () => ok(await sb.from('notices').select('id,audit_log(*)').is('read_at', null).order('id', { ascending: false })),
     noticeRead: async id => ok(await sb.rpc('notice_read', { p_id: id })),
     history: async before => { let q = sb.from('history').select('*').order('id', { ascending: false }).limit(100); if (before) q = q.lt('id', before); return ok(await q); },

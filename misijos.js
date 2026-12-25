@@ -8,8 +8,10 @@ const errT = e => T('errors.' + e?.code) || T('errors.other');
 const when = x => new Date(x).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' });
 const stageName = s => T('mis.stages')[s]?.[0] || s;
 
-let access = null, team = null, stages = [], list = [], log = [], logOf = '';
+let access = null, team = null, stages = [], list = [], log = [], poll = null, logOf = '', ready = null;
 const isAdmin = () => team.levels[M] === 3, open1 = () => list.find(x => x.id === location.hash.slice(1));
+/* parengtis yra visos komandos, todėl jos nemato žmogus, kuriam atverta tik viena misija */
+const seesReady = () => team.levels[M] >= 1, onReady = () => location.hash === '#parengtis' && seesReady();
 
 let toastTimer = 0;
 function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
@@ -30,9 +32,10 @@ async function start() {
 }
 async function load() {
   list = await api.missions.list(team.id);
-  const x = open1(), rows = x ? await api.missions.log(x.id) : [];
-  if (open1() !== x) return;
-  log = rows; logOf = x?.id || ''; draw();
+  const x = open1(), here = location.hash;
+  const [rows, answers, state] = await Promise.all([x ? api.missions.log(x.id) : [], x ? api.ready.poll(x.id) : null, onReady() ? api.ready.load(team.id) : null]);
+  if (location.hash !== here) return;
+  log = rows; poll = answers; logOf = x?.id || ''; ready = state; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
 const quiet = () => { if (team && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
@@ -50,10 +53,15 @@ function shell(body) {
 const at = x => stages.indexOf(x.stage), state = (x, i) => i < at(x) ? 'was' : i === at(x) ? 'now' : '';
 const stageOf = x => m('stageOf', { n: at(x) + 1, all: stages.length, name: stageName(x.stage) });
 
+const tabs = () => seesReady() ? `<nav class="tabs">${[['#', T('mis.title'), !onReady()], ['#parengtis', T('mis.ready.title'), onReady()]].map(([h, n, on]) => `<a href="${h}"${on ? ' aria-current="page"' : ''}>${esc(n)}</a>`).join('')}</nav>` : '';
 function draw() {
-  const x = open1();
-  if (x) return drawMission(x);
-  shell(`<div class="row head"><h2 class="grow">${m('all')}</h2>${isAdmin() ? `<button class="b p" data-do="create">${m('create')}</button>` : ''}</div>
+  /* perpiešus grąžinamas klaviatūros žymeklis į tą pačią vietą */
+  const focus = document.activeElement?.dataset?.key, x = open1();
+  if (x) drawMission(x); else if (onReady()) drawReady(); else drawList();
+  if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+}
+function drawList() {
+  shell(`${tabs()}<div class="row head"><h2 class="grow">${m('all')}</h2>${isAdmin() ? `<button class="b p" data-do="create">${m('create')}</button>` : ''}</div>
     ${location.hash.length > 1 ? `<p class="tip warn">${m('gone')}</p>` : ''}
     ${list.length ? `<div class="ms">${list.map(x => `<a class="m" href="#${esc(x.id)}"><span>${x.kind === 'pratybos' ? `<span class="tag">${m('drill')}</span> ` : ''}<b>${esc(x.name)}</b><span class="mut">${esc([x.country, x.place, x.notified_on].filter(Boolean).join(' · '))}</span></span>
       <span>${stageOf(x)}<span class="bar" aria-hidden="true">${stages.map((_, i) => `<i class="${state(x, i)}"></i>`).join('')}</span></span></a>`).join('')}</div>`
@@ -66,10 +74,82 @@ function drawMission(x) {
     <div class="row head"><h2 class="grow">${esc(x.name)}</h2>${edit ? `<button class="b" data-do="edit">${t('edit')}</button>` : ''}</div>
     <section class="box"><ol class="st">${stages.map((s, i) => `<li class="${state(x, i)}"${s === x.stage ? ' aria-current="step"' : ''}><span>${i + 1}</span>${esc(stageName(s))}</li>`).join('')}</ol>
       <div class="row cur"><div class="grow"><span class="mut">${m('now')}</span><h3>${esc(stageName(x.stage))}</h3><p>${esc(T('mis.stages')[x.stage]?.[1])}</p><p class="mut">${m('building')}</p></div>${edit ? `<button class="b p" data-do="stage">${m('changeStage')}</button>` : ''}</div></section>
+    ${logOf === x.id ? pollBox(x) : ''}
     <section class="box"><h3>${m('about')}</h3><dl>${row(T('mis.country'), x.country)}${row(T('mis.place'), x.place, T('mis.noPlace'))}${row(T('mis.notified'), x.notified_on)}${row(T('mis.situation'), x.situation, T('mis.noSituation'))}</dl></section>
     <section class="box"><h3>${m('log')}</h3><p class="mut" style="margin:-6px 0 10px">${m('logNote')}</p>${logOf === x.id ? log.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b> ${esc(logText(r))}</span></div>`).join('') : `<p class="mut">${t('loading')}</p>`}</section>`);
 }
+/* ---------- kas gali vykti kurioje rotacijoje ---------- */
+const p = (key, v) => m('poll.' + key, v), roleName = r => T('mis.roles')[r] || r;
+function pollBox(x) {
+  const edit = x.level >= 2, crew = poll.crew, last = poll.callouts?.[0];
+  return `<section class="box"><div class="row"><h3 class="grow">${p('title')}</h3>${edit && poll.rotations.length < 9 ? `<button class="b" data-do="rotation">${p('add')}</button>` : ''}${edit && poll.demo && crew.length ? `<button class="b p" data-do="send">${p('send')}</button>` : ''}</div><p class="mut">${p('note')}</p>
+    ${last ? `<p class="tip">${p('last', { date: when(last.at), by: last.by, ways: ways(last.channels), n: last.people })} ${p('sendDemo')}</p>` : ''}
+    ${rotCards(poll.rotations, poll.roles, poll.total, edit)}
+    ${!crew ? `<p class="mut">${p('hidden')}</p>` : !crew.length ? `<p>${p('empty')}</p>` : crew.map(c => `<div class="li who"><span class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(roleName(c.role))}</span>${c.ok ? '' : ` <span class="tag">${p('noDocs')}</span>`}</span>
+      ${poll.rotations.map(r => { const g = c.answers[r.no], a = g?.answer || ''; return `<label class="mut">${p('rot', { n: r.no })}<select class="f a-${a}" data-do="answer" data-id="${esc(c.id)}" data-no="${r.no}" data-key="a${esc(c.id)}${r.no}"><option value="">${p('wait')}</option>${Object.entries(T('mis.poll.answers')).map(([k, name]) => `<option value="${k}"${k === a ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>${g ? `<span>${esc(T('mis.poll.short')[g.channel])}</span>` : ''}</label>`; }).join('')}</div>`).join('')}</section>`;
+}
+const ways = list => list.map(c => T('mis.poll.short')[c]).join(', ');
+function rotCards(rotations, roles, total, edit) {
+  return `<div class="rots">${rotations.map(r => { const a = r.answers, n = k => a[k] || 0;
+      return `<div class="rot"><div class="row"><b class="grow">${p('rot', { n: r.no })}</b>${edit ? `<button class="b t" data-do="rotation" data-no="${r.no}" aria-label="${p('rot', { n: r.no })}: ${p('dates')}">${p('dates')}</button>` : ''}</div><span class="mut">${r.from || r.to ? esc(`${r.from || '…'} – ${r.to || '…'}`) : p('noDates')}</span>
+        <strong>${p('can', { n: n('gali') })}</strong><span>${roles.filter(k => r.roles[k]).map(k => `${esc(roleName(k))}: ${r.roles[k]}`).join(', ')}</span><span class="mut">${p('rest', { no: n('negali'), maybe: n('nezino'), wait: total - n('gali') - n('negali') - n('nezino') })}</span></div>`; }).join('')}</div>`;
+}
+function editRotation(x, no) {
+  const r = poll.rotations.find(r => r.no === no), f = (name, label, v) => `<label>${p(label)}<input class="f" type="date" name="${name}" value="${esc(v)}"></label>`;
+  form(r ? T('mis.poll.rot', { n: no }) : T('mis.poll.add'), f('from', 'from', r?.from) + f('to', 'to', r?.to), T('save'), async data => { await api.ready.rotation(x.id, r ? no : null, data.get('from'), data.get('to')); toast(T('saved')); await load(); });
+}
+
+function sendPoll(x) {
+  const rots = poll.rotations.map(r => T('mis.poll.rot', { n: r.no }) + (r.from || r.to ? ` (${r.from || '…'} – ${r.to || '…'})` : '')).join(', ');
+  const text = T('mis.poll.text', { drill: x.kind === 'pratybos' ? T('mis.drill') + '. ' : '', name: x.name, country: x.country, rots });
+  form(T('mis.poll.send'), `<p class="tip warn">${p('sendDemo')}</p><fieldset class="pick"><legend>${p('ways')}</legend>${Object.entries(T('mis.poll.channels')).map(([k, name]) => `<label><input type="checkbox" name="ch" value="${k}" ${k === 'whatsapp' ? '' : 'checked'}>${esc(name)}</label>`).join('')}</fieldset>
+    <label>${p('message')}<textarea class="f" name="message" maxlength="600" rows="5">${esc(text)}</textarea></label>`, T('mis.poll.sendGo'), async data => {
+    const ch = data.getAll('ch'), message = data.get('message').trim(); if (!ch.length || !message) return T('mis.poll.pickWay');
+    await api.ready.demoCallout(x.id, ch, message); toast(T('mis.poll.sent')); await load();
+  });
+}
+
+/* ---------- parengtis ---------- */
+const R = (key, v) => m('ready.' + key, v), badDoc = d => ['nera', 'pasibaiges', 'atnaujinti'].includes(d.state);
+function drawReady() {
+  if (!ready) return shell(`${tabs()}<p class="mut">${t('loading')}</p>`);
+  const all = ready.roles.reduce((s, r) => s + r.all, 0), good = ready.roles.reduce((s, r) => s + r.ok, 0), edit = team.levels[M] >= 2, editCrew = ready.crew_level >= 2;
+  const card = (name, n, of) => `<div class="rot${n < of || !of ? ' lack' : ''}"><span>${esc(name)}</span><strong>${R('of', { n, all: of })}</strong><span>${!of ? R('none') : n < of ? R('need', { n: of - n }) : R('allOk')}</span></div>`;
+  const areas = ['iranga', 'atsargos'].map(a => [a, ready.stock.filter(s => s.area === a)]);
+  const order = c => c.active ? c.ok ? c.docs.some(d => d.state === 'baigiasi') ? 1 : 2 : 0 : 3, crew = ready.crew && [...ready.crew].sort((a, b) => order(a) - order(b));
+  shell(`${tabs()}<div class="head"><h2>${R('title')}</h2><p class="mut">${R('about')}</p></div>
+    <div class="rots">${card(T('mis.ready.people'), good, all)}${areas.map(([a, s]) => card(T('mis.ready.' + a), s.filter(x => x.ok).length, s.length)).join('')}</div>
+    <section class="box"><h3>${p('now')}</h3><p class="mut">${p(ready.polls.length ? 'nowNote' : 'nowNone')}</p>${ready.polls.map(x => `<div class="pollnow"><h4>${x.kind === 'pratybos' ? `<span class="tag">${m('drill')}</span> ` : ''}<a href="#${esc(x.id)}">${esc(x.name)}</a></h4>${rotCards(x.rotations, ready.roles.map(r => r.id), ready.total, false)}</div>`).join('')}</section>
+    <section class="box"><h3>${R('byRole')}</h3><dl>${ready.roles.map(r => `<dt>${esc(roleName(r.id))}</dt><dd>${R('of', { n: r.ok, all: r.all })}</dd>`).join('')}</dl></section>
+    ${areas.map(([a, s]) => `<section class="box"><div class="row"><h3 class="grow">${R(a)}</h3>${edit ? `<button class="b" data-do="stock" data-area="${a}">${R('add')}</button>` : ''}</div><p class="mut">${R('stockNote')}</p>${s.map(x => `<div class="li"><label class="tick grow"><input type="checkbox" data-do="tick" data-id="${esc(x.id)}" data-key="s${esc(x.id)}" ${x.ok ? 'checked' : ''} ${edit ? '' : 'disabled'}><span><b>${esc(x.name)}</b><span class="mut">${esc([x.note, T('mis.ready.by', { by: x.by, date: when(x.at) })].filter(Boolean).join('. '))}</span></span></label>${edit ? `<button class="b t" data-do="stock" data-id="${esc(x.id)}" aria-label="${t('edit')}: ${esc(x.name)}">${t('edit')}</button>` : ''}</div>`).join('')}</section>`).join('')}
+    <section class="box"><div class="row"><h3 class="grow">${R('docs')}</h3>${crew && editCrew ? `<button class="b" data-do="member">${R('addMember')}</button>` : ''}</div><p class="mut">${crew ? R('docsNote') : R('docsHidden')}</p>
+      ${(crew || []).map(c => `<div class="li"><span class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(roleName(c.role))}${c.active ? '' : ', ' + R('offTag')}</span></span><span class="docs">${c.active ? c.docs.map(d => `<span class="tag ${badDoc(d) ? '' : d.state === 'baigiasi' ? 'soon' : 'good'}">${esc(T('mis.ready.kinds')[d.kind])}: ${esc(T('mis.ready.states')[d.state])}</span>`).join(' ') : ''}</span>${editCrew ? `<button class="b t" data-do="member" data-id="${esc(c.id)}" aria-label="${t('edit')}: ${esc(c.name)}">${t('edit')}</button>` : ''}</div>`).join('')}</section>`);
+}
+function editMember(c) {
+  form(c ? c.name : T('mis.ready.addMember'), `<label>${t('fullName')}<input class="f" name="name" maxlength="100" autocomplete="off" value="${esc(c?.name)}"></label>
+    <label>${R('role')}<select class="f" name="role">${ready.roles.map(r => `<option value="${r.id}"${r.id === c?.role ? ' selected' : ''}>${esc(roleName(r.id))}</option>`).join('')}</select></label>
+    ${c ? c.docs.map(d => `<fieldset class="doc"><legend>${esc(T('mis.ready.kinds')[d.kind])}</legend><span class="mut">${d.checked ? R('checked', { date: d.checked, by: d.by }) : R('never')}</span><label>${R('until')}<input class="f" type="date" name="until_${d.kind}" value="${esc(d.until)}"></label><label class="tick"><input type="checkbox" name="check_${d.kind}"><span>${R('check')}</span></label></fieldset>`).join('') + `<p class="mut">${R('docsRole')}</p><label class="tick"><input type="checkbox" name="off" ${c.active ? '' : 'checked'}><span>${R('off')}</span></label>` : `<p class="mut">${R('docsLater')}</p>`}`, T('save'), async data => {
+    const name = data.get('name').trim(); if (!name) return T('errors.bad_name');
+    await api.ready.member(team.id, c?.id || null, { name, role: data.get('role'), active: !data.get('off') });
+    /* pakeista data taip pat reiškia, kad dokumentas ką tik peržiūrėtas */
+    for (const d of c?.docs || []) { const until = data.get('until_' + d.kind); if (data.get('check_' + d.kind) || until !== (d.until || '')) await api.ready.doc(c.id, d.kind, until); }
+    toast(T('saved')); await load();
+  });
+}
+function editStock(s, area) {
+  form(T('mis.ready.' + (s?.area || area)), `<label>${R('item')}<input class="f" name="name" maxlength="160" autocomplete="off" value="${esc(s?.name)}"></label><label>${R('note')}<input class="f" name="note" maxlength="300" autocomplete="off" value="${esc(s?.note)}"></label>${s ? `<button type="button" class="b t bad" data-do="unstock" data-id="${esc(s.id)}">${R('remove')}</button>` : ''}`, T('save'), async data => {
+    if (!data.get('name').trim()) return T('errors.bad_stock');
+    await api.ready.stock(team.id, { id: s?.id, area: s?.area || area, ok: s?.ok || false, name: data.get('name'), note: data.get('note') }); toast(T('saved')); await load();
+  });
+}
+const stockOf = id => ready.stock.find(s => s.id === id);
+const removeStock = s => form(T('mis.ready.removeSure', { name: s.name }), '', T('mis.ready.remove'), async () => { await api.ready.stockDelete(team.id, s.id); await load(); });
+/* pakeitimas sąraše įrašomas iškart; nepavykus parodoma, kas iš tikrųjų įrašyta */
+async function change(run) { try { await run(); toast(T('saved')); } catch (e) { console.warn(e); toast(errT(e)); } await load().catch(e => toast(errT(e))); }
+
 function logText({ action, detail: d }) {
+  if (action === 'callout') return T('mis.logs.callout', { what: ways(d.channels), n: d.people });
+  if (action === 'rotation') return T('mis.logs.' + (d.new ? 'rotationNew' : 'rotation'), { n: d.no, from: d.from || '…', to: d.to || '…' });
   return T('mis.logs.' + action, { from: stageName(d.from), to: stageName(d.to), what: action === 'edited' ? Object.keys(d).map(k => {
     const change = k === 'situation' ? '' : ` „${d[k].from || T('empty')}“ → „${d[k].to || T('empty')}“`; return T('mis.fields')[k] + change;
   }).join(', ') : '' });
@@ -119,11 +199,17 @@ function changeStage(x) {
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
   start, out: () => api.signOut(), close: () => dlg.close(), create: () => editMission(), edit: () => editMission(open1()), stage: () => changeStage(open1()),
+  send: () => sendPoll(open1()), rotation: b => editRotation(open1(), +b.dataset.no), member: b => editMember(ready.crew.find(c => c.id === b.dataset.id)), stock: b => editStock(stockOf(b.dataset.id), b.dataset.area), unstock: b => removeStock(stockOf(b.dataset.id)),
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });
+addEventListener('change', e => {
+  const x = e.target, d = x.dataset;
+  if (d.do === 'answer') { const id = open1().id; change(() => api.ready.answer(id, +d.no, d.id, x.value)); }
+  if (d.do === 'tick') change(() => api.ready.stock(team.id, { ...stockOf(d.id), ok: x.checked }));
+});
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-addEventListener('hashchange', () => { if (!team) return; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
+addEventListener('hashchange', () => { if (!team) return; ready = null; logOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
 addEventListener('focus', quiet); addEventListener('online', quiet);
 start();
 })();

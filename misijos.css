@@ -23,3 +23,16 @@ dl{margin:0;display:grid;grid-template-columns:180px minmax(0,1fr);gap:10px 20px
   .st{grid-template-columns:minmax(0,1fr)}.st li{display:flex;gap:12px;align-items:center;padding:8px 14px;font-size:17px}.st li span{margin:0;min-width:18px}
 }
 @media(max-width:620px){.m{grid-template-columns:minmax(0,1fr);padding:18px 16px}dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:10px}.head .b,.cur .b{width:100%}}
+
+/* parengtis ir rotacijos */
+.rots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:14px 0}
+main>.rots{margin:0}.rot{display:grid;gap:4px;align-content:start;padding:16px 18px;border-radius:14px;background:var(--pale)}.rot b{font-size:19px}.rot strong{font-size:28px;line-height:1.15}.rot .b{min-height:32px}
+main>.rots .rot.lack{background:#ffe3a8}
+.box>.row h3{font-size:22px}.box>.row+.mut{margin:4px 0 8px}
+.who label{flex:0 1 160px;font-size:14px}.who .f{height:44px;margin-top:2px;padding:0 8px;font-size:16px;color:var(--ink)}
+.f.a-gali{background:var(--pale);border-color:var(--green);font-weight:800}.f.a-negali{background:#fbe9df;border-color:#a83a00}.f.a-nezino{background:#fff3d6}
+.tick{display:flex;gap:14px;align-items:center;min-height:44px}.tick input{flex:none;width:24px;height:24px;accent-color:var(--green)}.tick .mut{display:block;font-size:15px}
+.docs{display:flex;flex-wrap:wrap;gap:6px;flex:2 1 320px}.tag.good{background:var(--pale);color:var(--ink)}.tag.soon{background:#ffe3a8;color:var(--ink)}
+.doc{display:grid;gap:6px;margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px}.doc legend{font-weight:800;padding:0 6px;margin-left:-6px}
+@media(max-width:620px){.who label{flex:1 1 120px}.docs{flex-basis:100%}}
+.rot .grow{flex:1 1 auto}.who label span{display:block;min-height:18px}.pollnow h4{margin:16px 0 0;font-size:19px}.pollnow a{color:var(--green)}
