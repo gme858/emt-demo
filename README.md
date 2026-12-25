@@ -2,7 +2,7 @@
 
 **Tai bandomoji versija: https://demo.emtmanager.com.** Čia kuriamos ir bandomos naujos funkcijos. Visi duomenys pramanyti. Tikroji programa ir jos duomenų bazė yra atskirai, DEMO prie jų nesijungia.
 
-- **Nesujunkite šios šakos su tikrosios programos `main` ištisai.** Tarp jų visada skiriasi: `config.js`, `index.html` ir `biudzetas.html` eilutė su `connect-src` (leidžia jungtis tik prie DEMO bazės), `CNAME` (domenas) ir leidžiamas adresas faile `supabase/functions/team/index.ts`. Perkeliant patvirtintą funkciją, šių vietų nekeisti.
+- **Nesujunkite šios šakos su tikrosios programos `main` ištisai.** Tarp jų visada skiriasi: `config.js`, `app.html` ir `biudzetas.html` eilutė su `connect-src` (leidžia jungtis tik prie DEMO bazės), `CNAME` (domenas) ir leidžiamas adresas faile `supabase/functions/team/index.ts`. Perkeliant patvirtintą funkciją, šių vietų nekeisti.
 - **Pradinius pramanytus duomenis** įrašo `demo/pradiniai-duomenys.sql`. Paleidus dar kartą, visi DEMO įrašai ir istorija ištrinami ir įrašomi iš naujo, paskyros lieka.
 - **Juosta „DEMO“** rodoma, kai `config.js` faile yra `demo: true` (`demo.js`).
 
@@ -22,11 +22,13 @@ Metų plano, detalizacijos ir tiekėjų pasiūlymų aplikacija. Puslapis veikia 
 2. **Paskyrų funkcija.** Įdiekite `supabase/functions/team` pavadinimu `team`, išjungę „Verify JWT“ (funkcija prieigą tikrina pati).
 3. **Raktai.** Į `config.js` įrašykite projekto adresą ir „publishable“ raktą. „secret“ ir „service_role“ raktų niekur nekelkite.
 4. **Puslapis.** GitHub: „Settings“ → „Pages“ → „Deploy from a branch“ → `main`, `/ (root)`.
-5. **Pirmasis administratorius.** Sugalvokite ilgą atsitiktinį kodą ir „SQL Editor“ įrašykite jo maišą: `insert into public.setup_codes values (encode(sha256('KODAS'), 'hex'));`. Tada atidarykite puslapį su `#pradzia` gale ir sukurkite paskyrą. Kodas veikia vieną kartą.
+5. **Pirmasis administratorius.** Sugalvokite ilgą atsitiktinį kodą ir „SQL Editor“ įrašykite jo maišą: `insert into public.setup_codes values (encode(sha256('KODAS'), 'hex'));`. Tada atidarykite `/app#pradzia` ir sukurkite paskyrą. Kodas veikia vieną kartą.
 
 ## Prisijungimas ir teisės
 
-Pradžios langas (`index.html`) – prisijungimas, aplikacijų perjungėjas, „Mano darbai“ ir administravimas. Biudžetas yra viena iš aplikacijų (`biudzetas.html`).
+Svetainės pradžia (`index.html`, `pristatymas.css`, `pristatymas.js`) yra viešas pristatymo puslapis anglų kalba. Prie duomenų bazės jis nesijungia, o mygtukas „Sign in“ veda į `/app`. Pasikeitus modulio būsenai, atnaujinkite sąrašą faile `pristatymas.js`.
+
+Pradžios langas (`app.html`, adresas `/app`) – prisijungimas, aplikacijų perjungėjas, „Mano darbai“ ir administravimas. Biudžetas yra viena iš aplikacijų (`biudzetas.html`).
 
 - Kiekvienas įrašas priklauso vienai komandai, teisės galioja tik jos viduje.
 - Teisė suteikiama moduliui: nemato, mato, keičia, administruoja. Konkrečiam projektui ar sandėliui galima išimtis.

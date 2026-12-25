@@ -18,12 +18,12 @@ const button = (id, text) => `<button class="b p" id="${id}">${esc(text)}</butto
 
 async function start() {
   try {
-    const signIn = () => { message('Projekto eiga', 'Šį langą mato tik sistemos administratorius.', button('in', 'Prisijungti')); $('in').onclick = () => { location.href = './#d4shboard'; }; };
+    const signIn = () => { message('Projekto eiga', 'Šį langą mato tik sistemos administratorius.', button('in', 'Prisijungti')); $('in').onclick = () => { location.href = 'app#d4shboard'; }; };
     if (!await api.session() || await api.code.state() === 'ask') return signIn();
     const a = await api.access();
     if (!a || a.must_change || a.need_code) return signIn();
     const team = a.teams.find(t => t.sys);
-    if (!team) { message('Neturite teisės', 'Projekto eigą mato tik sistemos administratorius.', button('home', 'Į pradžią')); $('home').onclick = () => { location.href = './'; }; return; }
+    if (!team) { message('Neturite teisės', 'Projekto eigą mato tik sistemos administratorius.', button('home', 'Į pradžią')); $('home').onclick = () => { location.href = 'app'; }; return; }
     const rows = await api.board(team.id), d = Object.fromEntries(rows.map(r => [r.key, r.data]));
     draw(d, rows.map(r => r.updated_at).sort().at(-1));
     pictures(await api.board(team.id, true));
@@ -52,7 +52,7 @@ function gantt(p) {
 const section = (id, title, note, body, cls = 'box') => `<section class="${cls}" id="${id}"><div class="sec"><h2>${esc(title)}</h2>${note ? `<span class="mut">${esc(note)}</span>` : ''}</div>${body}</section>`;
 function draw(d, updated) {
   const groups = Object.keys(STATUS).map(s => [s, (d.works || []).filter(w => w.status === s)]).filter(([, w]) => w.length);
-  $('app').innerHTML = `<header class="top"><h1>Projekto eiga</h1><span class="mut">Atnaujinta ${esc(new Date(updated).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' }))}</span><a class="b" href="./">LEMTIS</a></header>
+  $('app').innerHTML = `<header class="top"><h1>Projekto eiga</h1><span class="mut">Atnaujinta ${esc(new Date(updated).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' }))}</span><a class="b" href="app">LEMTIS</a></header>
   <main>
     <section class="box sum"><p class="lead">${esc(d.lead)}</p>
       <nav class="links" aria-label="Skiltys"><a href="#reikia">Reikia Jūsų</a><a href="#planas">Planas</a><a href="#moduliai">Moduliai</a><a href="#maketai">Maketai</a><a href="#etapai">Svarbiausi etapai</a></nav>

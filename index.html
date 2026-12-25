@@ -1,24 +1,128 @@
 <!DOCTYPE html>
-<html lang="lt">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://hialllayyvpsrcofcaos.supabase.co wss://hialllayyvpsrcofcaos.supabase.co; base-uri 'none'; form-action 'none'">
+<title>EMT Manager</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>LEMTIS</title>
-<link rel="stylesheet" href="lemtis.css?v=1">
+<meta name="description" content="One platform for emergency medical teams: projects, stock, people and missions behind one sign-in. In development.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="pristatymas.css?v=1">
 </head>
 <body>
-<div id="app"></div>
-<dialog id="dlg"></dialog>
-<div id="toast" role="status" hidden></div>
-<script src="lib/supabase.js"></script>
-<script src="config.js?v=d1"></script>
-<script src="demo.js?v=d1"></script>
-<script src="backend.js?v=15"></script>
-<script src="tekstai.js?v=1"></script>
-<script src="perjungejas.js?v=1"></script>
-<script src="lemtis.js?v=2"></script>
+<header class="hero">
+<nav aria-label="Main"><b data-n>EMT Manager</b><a href="#screens">Screens</a><a href="#cycle">Mission cycle</a><a class="k" href="#status">What works today</a><a class="in1" href="app" data-in>Sign in</a></nav>
+<div class="top">
+<h1>Run your emergency medical team from one place</h1>
+<div><p class="lead" style="margin:0">Projects, stock, people and missions behind one sign-in, so the team spends its hours on patients and preparation instead of chasing spreadsheets.</p>
+<div class="acts"><a class="btn" href="#screens">See the screens</a><a href="#status">What works today</a></div></div>
+</div>
+<svg class="scene" viewBox="0 0 1440 460" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A field camp of white tents at sunrise. Labels show what the platform knows: 23 people at base and 9 out, one group 25 minutes overdue, and three items missing from box 14.">
+<defs>
+<linearGradient id="roof" x1="0" x2="1"><stop offset="0" stop-color="#b9cdc4"/><stop offset="1" stop-color="#e9f0ea"/></linearGradient>
+<linearGradient id="gnd" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0f6b56"/><stop offset="1" stop-color="#0b4a3c"/></linearGradient>
+<g id="tent"><path d="M-14 134H330L250 146H-60Z" fill="#083a2f"/><path d="M0 134V74Q0 14 60 14H260Q200 14 200 74V134Z" fill="url(#roof)"/><path d="M50 134V74Q50 14 110 14M100 134V74Q100 14 160 14M150 134V74Q150 14 210 14" fill="none" stroke="#96b0a5" stroke-width="5"/><path d="M200 134V74Q200 14 260 14T320 74V134Z" fill="#fffdf5"/><path d="M230 134V84Q230 50 260 50T290 84V134Z" fill="#14211c"/><path d="M230 134V84Q230 50 260 50V134Z" fill="#e2611b"/><path d="M18 84h20v20H18zM68 84h20v20H68zM118 84h20v20h-20z" fill="#5f8176"/></g>
+<g id="man"><ellipse cx="-16" cy="70" rx="30" ry="4" fill="#083a2f"/><path d="M-9 36h18l1 34H2L0 46l-2 24h-8z" fill="#14211c"/><path d="M-13 14Q-13 4 0 4T13 14L11 40H-11Z" fill="#e2611b"/><path d="M3 4Q13 6 13 14L11 40H4Z" fill="#ff8a45"/><path d="M-12 26H12v5H-12z" fill="#fff3c9"/><circle cy="-6" r="8" fill="#7a4a2c"/><path d="M-9-7Q-8-16 0-16T9-7Z" fill="#fffdf5"/></g>
+<g id="box"><path d="M0 0H78V44H0Z" fill="#2f7d68"/><path d="M78 0l22-12V32L78 44Z" fill="#8fc2a9"/><path d="M0 0L22-12H100L78 0Z" fill="#c4e0cd"/><path d="M12 12h30v18H12z" fill="#fffdf5"/><path d="M56 14h12v8H56z" fill="#14211c"/></g>
+</defs>
+<circle cx="1010" cy="190" r="120" fill="#ffe09a"/>
+<path d="M0 230Q160 150 330 200T640 170T960 215T1240 160T1440 200V460H0Z" fill="#eaa443"/>
+<path d="M0 270Q200 205 420 255T840 225T1180 250T1440 220V460H0Z" fill="#8a9a4e"/>
+<path d="M0 312Q260 262 560 296T1080 282T1440 300V460H0Z" fill="#3f7d58"/>
+<path d="M0 346Q360 312 720 334T1440 330V460H0Z" fill="url(#gnd)"/>
+<!-- mast -->
+<path d="M352 346L368 120L384 346M357 290L379 260M361 240L375 215M379 290L357 260M375 240L361 215" stroke="#14211c" stroke-width="4" fill="none"/><path d="M368 92V126" stroke="#14211c" stroke-width="3"/><path d="M372 150Q396 138 402 166Q384 176 372 150Z" fill="#fffdf5"/>
+<use href="#tent" transform="translate(70 212) scale(.95)"/>
+<use href="#tent" transform="translate(1000 222) scale(.86)"/>
+<use href="#tent" transform="translate(500 190) scale(1.2)"/>
+<!-- truck -->
+<path d="M1160 408H1424L1390 424H1120Z" fill="#083a2f"/><path d="M1176 292H1318V396H1176Z" fill="#d5e2da"/><path d="M1176 292H1318V304H1176Z" fill="#fffdf5"/><path d="M1324 326H1372L1400 360V396H1324Z" fill="#e2611b"/><path d="M1340 336H1367L1386 361H1340Z" fill="#14211c"/><g fill="#14211c"><circle cx="1214" cy="398" r="19"/><circle cx="1358" cy="398" r="19"/></g><g fill="#c4e0cd"><circle cx="1214" cy="398" r="8"/><circle cx="1358" cy="398" r="8"/></g>
+<path d="M0 420Q400 398 800 414T1440 408V460H0Z" fill="#14211c"/>
+<use href="#man" transform="translate(466 330) scale(1.1)"/><use href="#man" transform="translate(436 338) scale(1.1)"/><use href="#man" transform="translate(958 322)"/><use href="#man" transform="translate(180 340) scale(1.1)"/>
+<path d="M560 436H790L750 448H530Z" fill="#0a1310"/>
+<use href="#box" x="572" y="392"/><use href="#box" x="676" y="392"/><use href="#box" x="618" y="348"/>
+<!-- labels -->
+<g font-family="Sofia Sans,sans-serif" font-size="17" font-weight="700">
+<path d="M690 206V130" stroke="#14211c" stroke-width="2.5"/><rect x="574" y="92" width="232" height="40" rx="6" fill="#fffdf5"/><text x="690" y="118" text-anchor="middle" fill="#14211c">23 at base, 9 out</text>
+<rect x="738" y="354" width="164" height="54" rx="6" fill="#fffdf5"/><path d="M738 372L700 372" stroke="#fffdf5" stroke-width="2.5"/><text x="752" y="376" fill="#14211c">Box 14</text><text x="752" y="397" fill="#b83c00">3 items missing</text>
+<g class="late2"><path d="M958 306V252" stroke="#14211c" stroke-width="2.5"/><rect x="872" y="200" width="196" height="54" rx="6" fill="#b83c00"/><text x="886" y="222" fill="#fff">Group 2</text><text x="886" y="243" fill="#fff">25 minutes overdue</text></g>
+</g>
+</svg>
+<div class="state"><div class="in"><span><b>In development.</b> The budget and purchase planning part works today. The rest is being designed.</span><span>All figures in the pictures are invented.</span></div></div>
+</header>
+
+<main>
+<section class="band"><div class="in">
+<h2>Questions a team lead should not have to phone around for</h2>
+<p class="lead">The answers usually exist already. They sit in different files, chats and heads. <span data-n>EMT Manager</span> is being built to keep them together and connected. This is how each part should answer once it is ready.</p>
+<div class="qs">
+<div><h3>Who can leave tomorrow?</h3><p>Members answer a text or an automated call with one key. You see the replies by role: how many you need, how many can go, who has not replied.</p></div>
+<div><h3>Who is outside the camp right now?</h3><p>Each trip has a destination, a reason, a headcount and a return time. A late group stands out before anyone has to ask.</p></div>
+<div><h3>What is in the box, and is it still in date?</h3><p>Stock is kept by box, with quantities and expiry dates. What you take on a mission is checked against what comes back.</p></div>
+<div><h3>Where did the money go?</h3><p>From the first supplier quote to the last receipt in the field, each amount stays tied to its project or mission.</p></div>
+</div></div></section>
+
+<section class="band prev" id="screens"><div class="in">
+<h2>Look at the screens</h2>
+<p class="lead">Four simplified views. Each one says whether it works today or is still a design.</p>
+<div class="tabs" role="tablist" aria-label="Screens">
+<button role="tab" id="t0" aria-controls="p0" aria-selected="true">Movements</button><button role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1">Call-out</button><button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Stock</button><button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Budget</button></div>
+<div class="win">
+<div class="bar"><b id="wt">Sample mission</b><span id="ws">Local time 14:25</span></div>
+<div class="pane" id="p0" role="tabpanel" aria-labelledby="t0"><div class="main" id="moves" aria-live="polite"></div>
+<div class="side"><span class="st de">In design</span><h3>One log for every trip</h3><ul><li>Where, why, how many people and when they are due back</li><li>A late return alerts the person on duty, who decides what to do</li><li>Satellite trackers can later add the last known position to the same card</li></ul></div></div>
+<div class="pane" id="p1" role="tabpanel" aria-labelledby="t1" hidden><div class="main"><div class="big"><div><b>27</b>can go</div><div><b>19</b>cannot</div><div><b>14</b>no reply yet</div></div><div id="call"></div></div>
+<div class="side"><span class="st de">In design</span><h3>Replies by role, as they arrive</h3><ul><li>Text messages and automated calls, answered with one key</li><li>A person starts the call-out and watches it. The system never starts one by itself</li><li>Short roles are easy to spot, so you know whom to ring next</li></ul></div></div>
+<div class="pane" id="p2" role="tabpanel" aria-labelledby="t2" hidden><div class="main"><div id="stock"></div></div>
+<div class="side"><span class="st">Prototype</span><h3>Box by box</h3><ul><li>Base store and a separate store for each mission</li><li>Assign a box, issue to a member, write off, take back in parts</li><li>Still to come: target quantities, so the list shows what to refill</li></ul></div></div>
+<div class="pane" id="p3" role="tabpanel" aria-labelledby="t3" hidden><div class="main"><div class="big"><div><b>€400,000</b>sample project budget</div></div><div id="budget"></div></div>
+<div class="side"><span class="st on">Works today</span><h3>Every purchase, from plan to delivery</h3><ul><li>Yearly plan, itemised purchases and supplier quotes</li><li>A list of what is waiting for someone to act</li><li>Excel import and export, change history and three access levels</li></ul></div></div>
+</div>
+<p class="note">Teams, people, quantities and amounts are invented.</p>
+</div></section>
+
+<section class="band" id="cycle"><div class="in">
+<h2>Built around the whole mission, including the way home</h2>
+<p class="lead">The mission part follows nine stages. Exercises are meant to use the same screens, clearly marked as an exercise, so the team already knows them when a real alert comes.</p>
+<div class="cyc">
+<section><h3>Before</h3><dl><dt>Readiness</dt><dd>Training, equipment, paperwork and transport plans kept current.</dd><dt>Alert and offer</dt><dd>Who is asking, where, and who approved the offer.</dd><dt>Mobilisation</dt><dd>Call-out, team list, documents and packed boxes.</dd></dl></section>
+<section><h3>Away</h3><dl><dt>Travel</dt><dd>Borders, customs and dangerous goods papers.</dd><dt>Arrival</dt><dd>Registration, medical licences and the assigned site.</dd><dt>Operations</dt><dd>Daily tasks, trips, announcements, reports and spending.</dd></dl></section>
+<section><h3>Home</h3><dl><dt>Handover</dt><dd>Passing the work to local services and the exit report.</dd><dt>Return</dt><dd>Equipment checked in and people looked after.</dd><dt>After the mission</dt><dd>Costs, reimbursement, lessons with an owner, and restocking.</dd></dl></section>
+</div>
+<p class="small">The stages are our working draft, written with WHO guidance for emergency medical teams and the EU Civil Protection Mechanism in mind. Neither organisation has reviewed or endorsed this product.</p>
+</div></section>
+
+<section class="band" id="status" style="padding-top:0"><div class="in">
+<h2>What works today, and what comes next</h2>
+<ul class="mods" id="mods"></ul>
+</div></section>
+
+<section class="band rules"><div class="in">
+<h2>What we hold to</h2>
+<div class="g3">
+<div><h3>People decide</h3><p>The system collects, reminds and warns. Sending a call-out or acting on a late group stays with a named person.</p></div>
+<div><h3>Everyone sees their part</h3><p>Access is set for each module and inside it. Someone can view all projects and edit only one. A mission role is separate from a system role.</p></div>
+<div><h3>No patient records</h3><p>The platform is for running the team. Clinical data stays in the systems made for it.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in faq">
+<h2>Fair questions</h2>
+<div>
+<details open><summary>Can our team use it now?</summary><p>Not as a complete product. The budget part is in use, and a demo with invented data runs on this site for people who have an account. The other parts will open one at a time.</p></details>
+<details><summary>Will it work without internet?</summary><p>That is not decided yet. It affects the design more than anything else, so we would like to hear what your team really had in the field.</p></details>
+<details><summary>Does it replace official reporting and coordination systems?</summary><p>No. It helps a team prepare its own information. Official reporting to the host country and coordination bodies stays where it is.</p></details>
+<details><summary>How will member data be protected?</summary><p>Until the member part has had an independent security review and the responsible organisation has approved it, it will be tested with invented people only.</p></details>
+<details><summary>What does it cost?</summary><p>There is no price yet.</p></details>
+</div></div></section>
+
+<section class="band end" id="demo"><div class="in">
+<div><h2>Have a demo account?</h2><p class="lead">Sign in to try the parts that already work. Everything inside is invented, so you can change things freely.</p></div>
+<div><p>Accounts are created by the demo administrator. The demo itself is in Lithuanian for now.</p><a class="btn" href="app" data-in>Sign in</a></div>
+</div></section>
+</main>
+<footer><div class="in"><b data-n>EMT Manager</b><span>An independent product in development. Sample screens use invented data.</span></div></footer>
+
+<script src="pristatymas.js?v=1"></script>
 </body>
 </html>
