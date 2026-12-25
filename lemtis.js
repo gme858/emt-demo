@@ -96,7 +96,7 @@ function shell(title, body) {
   const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
   $('app').innerHTML = `<header class="top">
     <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
-      <div hidden><nav aria-label="${t('apps')}">${link('./#', T('home'), here === 'home')}${link('./#darbai', T('work'), here === 'work')}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log'].includes(here))).join('')}</nav></div></div>
+      <div hidden><nav aria-label="${t('apps')}">${link('#', T('home'), here === 'home')}${link('#darbai', T('work'), here === 'work')}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log'].includes(here))).join('')}</nav></div></div>
     <h1>${esc(title)}</h1>
     <button class="b" data-do="work">${t('work')} <span class="n ${n ? 'on' : ''}">${n}</span></button>
     <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>

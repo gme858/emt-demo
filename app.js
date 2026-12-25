@@ -421,7 +421,7 @@ async function boot(){
   if(!api)return msg('Aplikacija dar neprijungta prie duomenų bazės: užpildykite config.js pagal README instrukciją.');
   try{
     /* prisijungiama, slaptažodis ir telefono kodas įvedami pradžios lange */
-    me=await api.me();if(!me?.role)return location.replace('./');
+    me=await api.me();if(!me?.role)return location.replace('app');
     if(on)return;on=true;
     db=api.db;canW=['editor','admin'].includes(me.role);msg('Kraunami duomenys…');
     await db.load();

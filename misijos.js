@@ -18,9 +18,9 @@ function toast(text) { $('toast').textContent = text; $('toast').hidden = false;
 async function start() {
   try {
     /* prisijungiama, slaptažodis ir telefono kodas tvarkomi pradžios lange */
-    if (!await api.session() || await api.code.state() === 'ask') return location.replace('./');
+    if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
-    if (!team || access.must_change || access.need_code || !APLIKACIJOS(team).some(a => a.id === M)) return location.replace('./');
+    if (!team || access.must_change || access.need_code || !APLIKACIJOS(team).some(a => a.id === M)) return location.replace('app');
     if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
     stages = await api.missions.stages(); await load();
   } catch (e) {
@@ -42,7 +42,7 @@ function shell(body) {
   const link = (href, name, on) => `<a href="${esc(href)}"${on ? ' aria-current="page"' : ''}>${esc(name)}</a>`;
   $('app').innerHTML = `<header class="top">
     <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
-      <div hidden><nav aria-label="${t('apps')}">${link('./', T('home'))}${link('./#darbai', T('work'))}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === M)).join('')}</nav></div></div>
+      <div hidden><nav aria-label="${t('apps')}">${link('app', T('home'))}${link('app#darbai', T('work'))}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === M)).join('')}</nav></div></div>
     <h1>${m('title')}</h1>
     <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden><button data-do="out">${t('signOut')}</button></div></div>
   </header><main>${body}</main>`;

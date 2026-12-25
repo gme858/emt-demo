@@ -22,7 +22,7 @@
       out.push({ id, name, about, can, href: PAGES[id] && (items.length || EMPTY.includes(id)) ? PAGES[id] : null });
     }
     const adm = Object.keys(T('modules')).filter(m => team.levels[m] === 3);
-    if (team.sys || adm.length) out.push({ id: 'admin', name: T('admin'), about: T('adminAbout'), can: team.sys ? T('allModules') : T('onlyModules', { list: adm.map(m => T('modules')[m][0]).join(', ') }), href: './#administravimas' });
+    if (team.sys || adm.length) out.push({ id: 'admin', name: T('admin'), about: T('adminAbout'), can: team.sys ? T('allModules') : T('onlyModules', { list: adm.map(m => T('modules')[m][0]).join(', ') }), href: './app#administravimas' });
     return out;
   };
 
@@ -32,7 +32,7 @@
     const show = on => { menu.hidden = !on; btn.setAttribute('aria-expanded', on); };
     const link = (text, href, current) => { const a = document.createElement('a'); a.href = href; a.textContent = text; if (current) a.setAttribute('aria-current', 'page'); menu.append(a); };
     menu.replaceChildren();
-    link(T('home'), './');
+    link(T('home'), 'app');
     for (const a of APLIKACIJOS(access.teams[0])) if (a.href) link(a.name, a.href, a.id === 'proj');
     box.hidden = false;
     btn.onclick = () => show(menu.hidden);

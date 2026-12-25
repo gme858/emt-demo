@@ -15,7 +15,7 @@ const link = (u, text, cls = 'act') => href(u) ? `<a class="${cls}" href="${href
 
 let board = null, updated = '', images = null;
 const onMap = () => !!board.map && /^#zemelapis/.test(location.hash);
-const head = here => `<header class="top"><h1>Projekto eiga</h1><span class="mut">Atnaujinta ${esc(new Date(updated).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' }))}</span><nav aria-label="Langai"><a class="b" href="#"${here ? '' : ' aria-current="page"'}>Eiga</a>${board.map ? `<a class="b" href="#zemelapis"${here ? ' aria-current="page"' : ''}>Žemėlapis</a>` : ''}<a class="b" href="./">LEMTIS</a></nav></header>`;
+const head = here => `<header class="top"><h1>Projekto eiga</h1><span class="mut">Atnaujinta ${esc(new Date(updated).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' }))}</span><nav aria-label="Langai"><a class="b" href="#"${here ? '' : ' aria-current="page"'}>Eiga</a>${board.map ? `<a class="b" href="#zemelapis"${here ? ' aria-current="page"' : ''}>Žemėlapis</a>` : ''}<a class="b" href="app">LEMTIS</a></nav></header>`;
 function show() {
   document.body.classList.toggle('map', onMap());
   if (!onMap()) { draw(board); if (images) pictures(images); return; }
@@ -30,12 +30,12 @@ const button = (id, text) => `<button class="b p" id="${id}">${esc(text)}</butto
 
 async function start() {
   try {
-    const signIn = () => { message('Projekto eiga', 'Šį langą mato tik sistemos administratorius.', button('in', 'Prisijungti')); $('in').onclick = () => { location.href = './#d4shboard'; }; };
+    const signIn = () => { message('Projekto eiga', 'Šį langą mato tik sistemos administratorius.', button('in', 'Prisijungti')); $('in').onclick = () => { location.href = 'app#d4shboard'; }; };
     if (!await api.session() || await api.code.state() === 'ask') return signIn();
     const a = await api.access();
     if (!a || a.must_change || a.need_code) return signIn();
     const team = a.teams.find(t => t.sys);
-    if (!team) { message('Neturite teisės', 'Projekto eigą mato tik sistemos administratorius.', button('home', 'Į pradžią')); $('home').onclick = () => { location.href = './'; }; return; }
+    if (!team) { message('Neturite teisės', 'Projekto eigą mato tik sistemos administratorius.', button('home', 'Į pradžią')); $('home').onclick = () => { location.href = 'app'; }; return; }
     const rows = await api.board(team.id), d = Object.fromEntries(rows.map(r => [r.key, r.data]));
     board = d; updated = rows.map(r => r.updated_at).sort().at(-1); show();
     images = await api.board(team.id, true); if (!onMap()) pictures(images);
