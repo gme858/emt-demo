@@ -41,12 +41,19 @@ insert into public.teams (id, name) values ('kita', 'Kita komanda');
 select bandymas.zmogus('b.adm', '{"mis":3,"kom":2}'), bandymas.zmogus('b.keicia', '{"mis":2}'), bandymas.zmogus('b.mato', '{"mis":1}'), bandymas.zmogus('b.kom', '{"kom":2}'), bandymas.zmogus('b.kitas', '{"mis":3,"kom":3}', false, 'kita');
 
 -- 1. Dokumento būsena
-select bandymas.lygu(private.doc_state(null, null, '2027-03-01'), 'nera', 'nepateiktas');
-select bandymas.lygu(private.doc_state('2027-02-28', '2027-02-01', '2027-03-01'), 'pasibaiges', 'pasibaiges');
-select bandymas.lygu(private.doc_state(null, '2026-12-31', '2027-01-31'), 'gerai', 'sausi galioja praejusiu metu patikra');
-select bandymas.lygu(private.doc_state(null, '2025-12-31', '2027-01-31'), 'atnaujinti', 'senesne patikra sausi nebegalioja');
-select bandymas.lygu(private.doc_state(null, '2026-12-31', '2027-02-01'), 'atnaujinti', 'nuo vasario reikia siu metu patikros');
-select bandymas.lygu(private.doc_state('2027-04-01', '2027-02-01', '2027-03-01'), 'baigiasi', 'greit baigsis');
+create function bandymas.b(until date, checked date, d date, rusis text, kasmet boolean default false) returns text language plpgsql security definer as $$
+declare k public.doc_kinds; begin select * into k from public.doc_kinds where id = rusis; k.yearly := kasmet; return private.doc_state(until, checked, d, k); end $$;
+select bandymas.lygu(bandymas.b(null, null, '2027-03-01', 'skiepai'), 'nera', 'nepateiktas');
+select bandymas.lygu(bandymas.b('2027-02-28', '2027-02-01', '2027-03-01', 'skiepai'), 'pasibaiges', 'pasibaiges');
+select bandymas.lygu(bandymas.b('2030-01-01', '2020-01-01', '2027-03-01', 'licencija'), 'gerai', 'licencija kasmet netikrinama');
+select bandymas.lygu(bandymas.b('2027-04-01', '2027-02-01', '2027-03-01', 'skiepai'), 'baigiasi', 'greit baigsis');
+select bandymas.lygu(bandymas.b('2027-08-31', '2027-02-01', '2027-03-01', 'pasas'), 'trumpas', 'pasas trumpiau nei 6 men.');
+select bandymas.lygu(bandymas.b('2027-09-01', '2020-02-01', '2027-03-01', 'pasas'), 'baigiasi', 'pasas lygiai 6 men. tinka, perspejama');
+select bandymas.lygu(bandymas.b('2028-02-28', '2020-02-01', '2027-03-01', 'pasas'), 'baigiasi', 'apie pasa perspejama likus maziau nei 12 men.');
+select bandymas.lygu(bandymas.b('2028-03-01', '2020-02-01', '2027-03-01', 'pasas'), 'gerai', 'pasas metus galioja');
+select bandymas.lygu(bandymas.b(null, '2027-02-01', '2027-03-01', 'pasas'), 'be_datos', 'pasui butina galiojimo data');
+select bandymas.lygu(bandymas.b(null, '2026-12-31', '2027-01-31', 'skiepai', true), 'gerai', 'kasmetinis: sausi galioja praejusiu metu patikra');
+select bandymas.lygu(bandymas.b(null, '2026-12-31', '2027-02-01', 'skiepai', true), 'atnaujinti', 'kasmetinis: nuo vasario reikia siu metu patikros');
 
 -- 2. Nariai ir dokumentai
 select bandymas.kaip('b.keicia', false);
@@ -56,8 +63,8 @@ select bandymas.draudziama('select * from public.rotation_answers', 'permission 
 select bandymas.kaip('b.adm');
 insert into bandymas.k select 'med', public.save_member('lt-emt', null, 'B Medikas', 'gydytojas', true);
 insert into bandymas.k select 'log', public.save_member('lt-emt', null, 'B Logistas', 'logistas', true);
-select public.check_doc(bandymas.g('log'), k, null) from unnest(array['pasas', 'skiepai']) k;
-select public.check_doc(bandymas.g('med'), k, null) from unnest(array['pasas', 'skiepai']) k;
+select public.check_doc(bandymas.g('log'), k, '2099-01-01') from unnest(array['pasas', 'skiepai']) k;
+select public.check_doc(bandymas.g('med'), k, '2099-01-01') from unnest(array['pasas', 'skiepai']) k;
 select bandymas.lygu((select string_agg(x ->> 'ok', ',' order by x ->> 'name') from jsonb_array_elements(public.readiness('lt-emt') -> 'crew') x where x ->> 'name' like 'B %'), 'true,false', 'medikui dar reikia licencijos, logistui ne');
 select public.check_doc(bandymas.g('med'), 'licencija', '2099-01-01');
 select bandymas.lygu((select x ->> 'ok' from jsonb_array_elements(public.readiness('lt-emt') -> 'crew') x where x ->> 'name' = 'B Medikas'), 'true', 'medikas tvarkingas');
