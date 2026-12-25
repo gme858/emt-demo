@@ -67,7 +67,29 @@ window.TEKSTAI = {
       del: ['Ar tikrai ištrinti paskyrą?', '{name} nebegalės prisijungti. Įrašai ir žurnalas liks, bet paskyros atkurti nebus galima. Jei žmogus gali grįžti, geriau išjunkite prieigą.', 'Taip, ištrinti paskyrą'],
     },
 
+    /* misijos */
+    mis: {
+      title: 'Misijos', create: 'Nauja misija', none: 'Misijų dar nėra.', noneAdmin: 'Misijų dar nėra. Pirmą sukursite mygtuku „Nauja misija“.', noneSee: 'Naują misiją sukuria Misijų modulio administratorius.', all: 'Visos misijos', gone: 'Šios misijos nebėra arba jos nematote.',
+      kind: 'Kas tai', kinds: { misija: 'Misija', pratybos: 'Pratybos' }, kindNote: 'Vėliau pakeisti negalėsite.', drill: 'PRATYBOS', drillNote: 'Tai ne tikra misija.',
+      name: 'Pavadinimas', country: 'Šalis', place: 'Vieta (jei žinoma)', notified: 'Kada gauta žinia', situation: 'Kas įvyko (trumpai)', about: 'Apie misiją', noPlace: 'dar nežinoma', noSituation: 'Neaprašyta',
+      stage: 'Etapas', stageOf: '{n} etapas iš {all}: {name}', now: 'Dabar', changeStage: 'Keisti etapą', pickStage: 'Į kurį etapą pereinama?', next: 'kitas', next2: 'Toliau', building: 'Šio etapo darbai ir sąrašai dar kuriami.',
+      sure: 'Ar tikrai keisti etapą?', sureText: '„{name}“: iš etapo „{from}“ į „{to}“. Tai matys visi, kas mato šią misiją.', sureSkip: 'Praleidžiami etapai: {list}.', sureBack: 'Grįžtama į ankstesnį etapą.', yes: 'Taip, keisti etapą', stageDone: 'Etapas pakeistas',
+      stages: {
+        pranesimas: ['Pranešimas ir sprendimas', 'Gauta žinia, tikslinama padėtis, sprendžiama, ar vykti.'],
+        mobilizacija: ['Mobilizacija', 'Iškvietimas, komandos sudėtis, dokumentai, įranga.'],
+        vykimas: ['Vykimas', 'Kelionė, sienos kirtimas, muitinė, kroviniai.'],
+        atvykimas: ['Atvykimas', 'Registracija, licencijos, užduoties vieta, bazės įrengimas.'],
+        veikla: ['Veikla vietoje', 'Klinika, išvykos, dienos užduotys, ataskaitos, saugumas.'],
+        perdavimas: ['Perdavimas ir pasitraukimas', 'Perdavimas vietos tarnyboms, baigiamoji ataskaita.'],
+        grizimas: ['Grįžimas', 'Kelionė namo, įrangos sutikrinimas, žmonių priežiūra.'],
+        po: ['Po misijos', 'Išlaidos, kompensavimas, pamokos, atsargų papildymas.'],
+      },
+      log: 'Misijos žurnalas', logNote: 'Kas ir kada pakeitė. Įrašų ištrinti negali niekas.',
+      logs: { created: 'sukūrė misiją', edited: 'pakeitė: {what}', stage: 'pakeitė etapą: „{from}“ → „{to}“' }, fields: { name: 'pavadinimą', country: 'šalį', place: 'vietą', notified_on: 'žinios datą', situation: 'aprašymą' },
+    },
+
     errors: {
+      bad_mission: 'Įrašykite pavadinimą, šalį ir datą.', conflict: 'Ką tik pakeitė kitas žmogus. Peržiūrėkite naujausius duomenis ir bandykite dar kartą.', mission_not_found: 'Šios misijos nebėra arba jos nematote.',
       invalid_credentials: 'Neteisingas vartotojo vardas arba slaptažodis.', weak_password: 'Slaptažodis per silpnas. Sugalvokite ilgesnį.', same_password: 'Naujas slaptažodis turi skirtis nuo dabartinio.',
       over_request_rate_limit: 'Per daug bandymų. Palaukite kelias minutes.', rejected: 'Serveris užklausą atmetė. Perkraukite puslapį ir bandykite dar kartą.', mfa_verification_failed: 'Kodas netinka. Įrašykite naujausią programėlės rodomą kodą.', mfa_challenge_expired: 'Kodas nebegalioja. Įrašykite naują.',
       bad_username: 'Vartotojo vardas: 3–40 mažųjų lotyniškų raidžių, skaičių, taškų ar brūkšnelių.', bad_name: 'Įrašykite vardą ir pavardę.', bad_password: 'Slaptažodis turi būti 10–72 simbolių ir sunkiau atspėjamas.', taken: 'Toks vartotojo vardas jau yra.',

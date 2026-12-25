@@ -142,6 +142,15 @@ window.EMT = (() => {
       setActive: async (team, user, on) => ok(await sb.rpc('set_active', { p_team: team, p_user: user, p_on: on })),
       setPerson: async (team, user, name, org) => ok(await sb.rpc('set_person', { p_team: team, p_user: user, p_name: name, p_org: org })),
     },
+    /* misijos: mission_stages laiko etapų eilę, keičiama tik duomenų bazės funkcijomis */
+    missions: {
+      stages: async () => ok(await sb.from('mission_stages').select('id').order('sort')).map(s => s.id),
+      list: async team => ok(await sb.rpc('my_missions', { p_team: team })),
+      log: async id => ok(await sb.from('mission_log').select('*').eq('mission_id', id).order('id', { ascending: false }).limit(200)),
+      create: async (team, m) => ok(await sb.rpc('create_mission', { p_team: team, p_kind: m.kind, p_name: m.name, p_country: m.country, p_place: m.place, p_notified: m.notified_on, p_situation: m.situation })),
+      edit: async (id, version, m) => ok(await sb.rpc('edit_mission', { p_id: id, p_version: version, p_name: m.name, p_country: m.country, p_place: m.place, p_notified: m.notified_on, p_situation: m.situation })),
+      stage: async (id, from, to) => ok(await sb.rpc('set_mission_stage', { p_id: id, p_from: from, p_to: to })),
+    },
     notices: async () => ok(await sb.from('notices').select('id,audit_log(*)').is('read_at', null).order('id', { ascending: false })),
     noticeRead: async id => ok(await sb.rpc('notice_read', { p_id: id })),
     history: async before => { let q = sb.from('history').select('*').order('id', { ascending: false }).limit(100); if (before) q = q.lt('id', before); return ok(await q); },
