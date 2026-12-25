@@ -149,6 +149,9 @@ window.EMT = (() => {
       log: async id => ok(await sb.from('mission_log').select('*').eq('mission_id', id).order('id', { ascending: false }).limit(200)),
       create: async (team, m) => ok(await sb.rpc('create_mission', { p_team: team, p_kind: m.kind, p_name: m.name, p_country: m.country, p_place: m.place, p_notified: m.notified_on, p_situation: m.situation })),
       edit: async (id, version, m) => ok(await sb.rpc('edit_mission', { p_id: id, p_version: version, p_name: m.name, p_country: m.country, p_place: m.place, p_notified: m.notified_on, p_situation: m.situation })),
+      comp: async (id, from, comp) => ok(await sb.rpc('save_mission_comp', { p_id: id, p_from: from, p_comp: comp })),
+      teamComp: async (team, from, comp) => ok(await sb.rpc('save_team_comp', { p_team: team, p_from: from, p_comp: comp })),
+      request: async (id, at) => ok(await sb.rpc('set_mission_request', { p_id: id, p_at: at })),
       stage: async (id, from, to) => ok(await sb.rpc('set_mission_stage', { p_id: id, p_from: from, p_to: to })),
     },
     /* projekto eiga: skiltys iškart, maketų vaizdai atskirai, nes jie didesni */

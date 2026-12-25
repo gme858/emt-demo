@@ -48,6 +48,8 @@ Savarankiškos registracijos nėra, el. paštas nenaudojamas: administratorius s
 
 „Parengtis“ – visos komandos dokumentai (atnaujinami kasmet), įranga ir atsargos. Narių vardus ir dokumentus mato tik turintys teisę moduliui „Komanda“, kiti – skaičius. Misijoje „Kas gali vykti“ įrašomi atsakymai pirmai, antrai ir kitoms rotacijoms; „Siųsti apklausą“ yra tik parodomasis siuntimas (`demo_callout`, veikia tik DEMO bazėje): niekas neišsiunčiama, atsakymai sugalvojami. Pramanyti DEMO nariai: `demo/komanda.sql`. Bandymai: `supabase/tests/parengtis.sql`.
 
+Komandos sudėtis: standartinė laikoma `team_comp` (keičia modulio administratorius lange „Parengtis“), nauja misija gauna jos kopiją (`missions.comp`), kurią laisvai keičia galintys keisti misiją. Skaičius neribojamas; `team_comp.least` tik įspėja misijose. Įrašius pagalbos prašymo laiką, rodomas 72 val. terminas.
+
 ## Priežiūra
 
 - Nemokamas „Supabase“ projektas po savaitės be naudojimo sustabdomas (duomenys lieka). Paleidžiama „Supabase“ skydelyje: „Resume project“.

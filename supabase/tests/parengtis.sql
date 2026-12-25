@@ -113,4 +113,35 @@ select bandymas.lygu(public.mission_poll(bandymas.g('mis')) -> 'crew', 'null'::j
 select bandymas.draudziama($$select public.set_answer(bandymas.g('mis'), 1, bandymas.g('med'), 'gali')$$, 'denied', 'matantis atsakymu nepildo');
 select bandymas.kaip('b.kitas');
 select bandymas.draudziama($$select public.mission_poll(bandymas.g('mis'))$$, 'mission_not_found', 'kita komanda apklausos nemato');
+
+-- 5. Komandos sudėtis ir terminas
+select bandymas.kaip('b.adm');
+select bandymas.lygu((public.mission_poll(bandymas.g('mis')) #>> '{comp,roles,slaugytojas}'), '6', 'nauja misija gauna standartine sudeti');
+select bandymas.lygu(public.mission_poll(bandymas.g('mis')) -> 'least', 'null'::jsonb, 'pratyboms maziausi skaiciai netaikomi');
+insert into bandymas.k select 'tikra', public.create_mission('lt-emt', 'misija', 'B2', 'LT', '', '2027-01-01', '');
+select bandymas.lygu(public.mission_poll(bandymas.g('tikra')) #>> '{least,total}', '18', 'misijai rodomas maziausias skaicius');
+select bandymas.kaip('b.keicia', false);
+select public.save_mission_comp(bandymas.g('mis'), public.mission_poll(bandymas.g('mis')) -> 'comp', '{"roles": {"gydytojas": 12, "slaugytojas": 30, "wash": 0}, "extra": [{"name": " Stebėtojas ", "n": 4}, {"name": "x", "n": 0}]}');
+select bandymas.lygu(public.mission_poll(bandymas.g('mis')) -> 'comp', '{"roles": {"gydytojas": 12, "slaugytojas": 30}, "extra": [{"name": "Stebėtojas", "n": 4}]}'::jsonb, 'galima daugiau nei 24 ir savos pareigos');
+select bandymas.lygu(public.mission_poll(bandymas.g('tikra')) #>> '{comp,roles,gydytojas}', '3', 'kita misija nepasikeite');
+select bandymas.lygu((select count(*) from public.mission_log where mission_id = bandymas.g('mis') and detail ? 'comp'), 1::bigint, 'sudeties keitimas zurnale');
+select bandymas.draudziama($$select public.save_mission_comp(bandymas.g('mis'), '{"roles": {}, "extra": []}', '{"roles": {}, "extra": []}')$$, 'conflict', 'kito zmogaus sudetis neperrasoma');
+select bandymas.draudziama($$select public.save_mission_comp(bandymas.g('mis'), public.mission_poll(bandymas.g('mis')) -> 'comp', '{"roles": {"kosmonautas": 1}, "extra": []}')$$, 'bad_comp', 'nezinomos pareigos atmetamos');
+select bandymas.draudziama($$select public.save_mission_comp(bandymas.g('mis'), public.mission_poll(bandymas.g('mis')) -> 'comp', '{"roles": {"gydytojas": -1}, "extra": []}')$$, 'bad_comp', 'neigiamas skaicius atmetamas');
+select bandymas.draudziama($$select public.save_mission_comp(bandymas.g('mis'), public.mission_poll(bandymas.g('mis')) -> 'comp', '{}')$$, 'bad_comp', 'tuscias prasymas atmetamas');
+select bandymas.draudziama($$select public.save_team_comp('lt-emt', public.readiness('lt-emt') -> 'comp', '{"roles": {}, "extra": []}')$$, 'denied', 'standartine keicia tik modulio administratorius');
+select public.set_mission_request(bandymas.g('mis'), '2027-01-01 10:00+02');
+select bandymas.lygu((public.mission_poll(bandymas.g('mis')) ->> 'deadline')::timestamptz, '2027-01-04 10:00+02'::timestamptz, 'terminas po 72 val.');
+select bandymas.draudziama('select * from public.team_comp', 'permission denied', 'standartine sudetis tiesiogiai neskaitoma');
+select bandymas.kaip('b.adm');
+select public.save_team_comp('lt-emt', public.readiness('lt-emt') -> 'comp', '{"roles": {"vadovas": 1}, "extra": []}');
+select bandymas.lygu(public.mission_poll(bandymas.g('tikra')) #>> '{comp,roles,gydytojas}', '3', 'pakeista standartine nekeicia esamu misiju');
+select bandymas.kaip('b.kitas');
+select public.save_team_comp('kita', public.readiness('kita') -> 'comp', '{"roles": {"vadovas": 2}, "extra": []}');
+insert into bandymas.k select 'kitoje', public.create_mission('kita', 'misija', 'K', 'LT', '', '2027-01-01', '');
+select bandymas.lygu(public.mission_poll(bandymas.g('kitoje')) -> 'comp' -> 'roles', '{"vadovas": 2}'::jsonb, 'kita komanda turi savo standartine sudeti');
+select bandymas.draudziama($$select public.save_mission_comp(bandymas.g('mis'), '{"roles": {}, "extra": []}', '{"roles": {}, "extra": []}')$$, 'denied', 'kita komanda sudeties nekeicia');
+select bandymas.kaip('b.mato', false);
+select bandymas.draudziama($$select public.save_mission_comp(bandymas.g('mis'), '{"roles": {}, "extra": []}', '{"roles": {}, "extra": []}')$$, 'denied', 'matantis sudeties nekeicia');
+select bandymas.draudziama($$select public.set_mission_request(bandymas.g('mis'), now())$$, 'denied', 'matantis termino nekeicia');
 rollback;
