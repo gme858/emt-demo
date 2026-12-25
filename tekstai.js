@@ -84,6 +84,7 @@ window.TEKSTAI = {
         grizimas: ['Grįžimas', 'Kelionė namo, įrangos sutikrinimas, žmonių priežiūra.'],
         po: ['Po misijos', 'Išlaidos, kompensavimas, pamokos, atsargų papildymas.'],
       },
+      parts: 'Misijos dalys', partsNote: 'Kiekviena dalis atidaroma atskirame lange.', partList: { klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, kortelės laukai'] },
       log: 'Misijos žurnalas', logNote: 'Kas ir kada pakeitė. Įrašų ištrinti negali niekas.',
       roles: { vadovas: 'Komandos vadovas', pavaduotojas: 'Vadovo pavaduotojas', med_vadovas: 'Medicinos vadovas', log_vadovas: 'Logistikos vadovas', rysiai: 'Ryšių karininkas', saugumas: 'Saugumo karininkas', gydytojas: 'Gydytojas', slaugytojas: 'Slaugytojas', paramedikas: 'Paramedikas', logistas: 'Logistas', wash: 'Logistas (WASH)', med_logistas: 'Medicinos logistas' },
       groups: { valdymo: 'Valdymo grupė', klinikine: 'Klinikinė grupė', logistikos: 'Logistikos grupė', kita: 'Kitos pareigos' },

@@ -44,3 +44,6 @@ main>.rots .rot.lack{background:#ffe3a8}
 .nums label{display:flex;gap:12px;align-items:center;justify-content:space-between}.nums .f,.ex label:last-child .f{width:92px;flex:none}
 #cextra{display:grid;gap:12px}#cextra .ex{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:12px;align-items:end}.ex label{display:block}
 .rot ul{margin:0;padding:0;list-style:none}.rot li.lack,.rot .lt{font-weight:700}
+
+/* misijos dalys */
+.part{display:grid;gap:4px;padding:18px 20px;border-radius:14px;background:var(--pale);color:inherit;text-decoration:none}.part b{font-size:22px;line-height:1.15}.part:hover{box-shadow:0 0 0 2.5px var(--green)}

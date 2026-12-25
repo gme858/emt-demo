@@ -1,0 +1,31 @@
+/* Klinika: papildo lemtis.css ir misijos.css */
+.cnt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.cnt div{background:#fff;border-radius:14px;padding:14px 18px}.cnt b{display:block;font-size:34px;line-height:1.1;font-weight:800}
+.box>h3 .mut{font-weight:400;font-size:18px}
+.q{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:4px 18px;align-items:center;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit;text-decoration:none}
+.q:hover b{text-decoration:underline}.q b{font-size:19px;overflow-wrap:anywhere}.q .mut{display:block}.q .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.q .w{text-align:right;white-space:nowrap}
+.col{display:inline-block;padding:6px 10px;border-radius:8px;font-weight:800;text-align:center;background:var(--bg);color:var(--ink)}
+.q .col{font-size:15px;padding:8px 6px}
+.c-raudona{background:#a3231b;color:#fff}.c-geltona{background:#ffc24b;color:#17201c}.c-zalia{background:#1c6b45;color:#fff}
+.set{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0}.set legend{padding:0;margin-bottom:6px}
+.set label{position:relative;display:flex;align-items:center;min-height:48px;padding:6px 16px;border:1.5px solid var(--edge);border-radius:10px;background:#fff;font-weight:600;cursor:pointer}
+.set input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.set label:hover{background:var(--bg)}.set label:has(:checked){background:var(--green);border-color:var(--green);color:#fff}.set label:has(:focus-visible){outline:3px solid #2f8f78;outline-offset:2px}
+.set .hue{flex:1 1 150px;display:block;border-width:3px;padding:10px 16px}.set .hue b{display:block;font-size:20px}.set .hue span{font-weight:400}
+.set .hue.r{border-color:#a3231b}.set .hue.y{border-color:#d99a14}.set .hue.g{border-color:#1c6b45}
+.set .hue.r:has(:checked){background:#a3231b;color:#fff}.set .hue.y:has(:checked){background:#ffc24b;color:#17201c}.set .hue.g:has(:checked){background:#1c6b45;color:#fff}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;align-items:end}.two .all{grid-column:1/-1}
+.must{font-size:14px;color:#6e2600;background:#fbe9df;border-radius:5px;padding:0 6px;font-weight:600}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.trio .mut{font-size:14px}
+dialog.wide .in{background:#fff}dialog.wide .ft{position:sticky;bottom:0;background:#fff;padding:10px 0;margin:0}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px 18px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.fl.off b{color:var(--mut);font-weight:600}.fl .mv{display:flex;gap:6px}.fl .mv .b{min-width:46px;padding:0}.fl .own{justify-self:start}
+.savebar{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 18px;border-radius:14px;background:#ffe3a8}
+.act{display:flex;flex-wrap:wrap;gap:10px}
+.staff select{flex:0 1 220px}
+@media(max-width:620px){
+  .head,.box>.row:first-child{flex-wrap:nowrap}.head .grow,.box>.row:first-child .grow{flex:1 1 0}.head .b,.box>.row:first-child>.b{width:auto;flex:none}.box.row{flex-wrap:wrap}
+  dialog.wide .ft{flex-wrap:nowrap}dialog.wide .ft .b{flex:1 1 0;padding-inline:8px}
+  .cnt{grid-template-columns:1fr 1fr}.q{grid-template-columns:minmax(0,1fr) auto}.q .col{grid-column:1/-1;justify-self:start;padding:3px 12px}.act,.act .b{width:100%}
+  .fl{grid-template-columns:1fr 1fr}.fl>:first-child{grid-column:1/-1}.staff select{flex:1 1 100%}.set label{flex:1 1 auto}
+}

@@ -168,6 +168,21 @@ window.EMT = (() => {
       demoCallout: async (id, channels, message) => ok(await sb.rpc('demo_callout', { p_id: id, p_channels: channels, p_message: message })),
       answer: async (id, no, member, answer) => ok(await sb.rpc('set_answer', { p_id: id, p_no: no, p_member: member, p_answer: answer || null })),
     },
+    /* klinika: lentelės tiesiogiai neskaitomos, duomenų bazė atiduoda tik tai, ką žmogui leidžia jo pareigos klinikoje */
+    clinic: {
+      state: async id => ok(await sb.rpc('clinic_state', { p_id: id })),
+      card: async visit => ok(await sb.rpc('clinic_card', { p_visit: visit })),
+      history: async id => ok(await sb.rpc('clinic_history', { p_id: id })),
+      open: async (id, code, lead) => ok(await sb.rpc('clinic_open', { p_id: id, p_code: code, p_lead: lead })),
+      staff: async (id, user, from, to) => ok(await sb.rpc('set_clinic_staff', { p_id: id, p_user: user, p_from: from, p_role: to })),
+      fields: async (id, from, fields) => ok(await sb.rpc('save_clinic_fields', { p_id: id, p_from: from, p_fields: fields })),
+      /* key sugalvojamas prieš siunčiant, todėl pakartota užklausa antro paciento nesukuria */
+      register: async (id, key, template, p) => ok(await sb.rpc('clinic_register', { p_id: id, p_key: key, p_template: template, p })),
+      urgent: async (id, key) => ok(await sb.rpc('clinic_urgent', { p_id: id, p_key: key })),
+      saveReg: async (visit, version, p) => ok(await sb.rpc('clinic_save_reg', { p_visit: visit, p_version: version, p })),
+      saveTriage: async (visit, version, p) => ok(await sb.rpc('clinic_save_triage', { p_visit: visit, p_version: version, p })),
+      move: async (visit, version, to) => ok(await sb.rpc('clinic_move', { p_visit: visit, p_version: version, p_to: to })),
+    },
     notices: async () => ok(await sb.from('notices').select('id,audit_log(*)').is('read_at', null).order('id', { ascending: false })),
     noticeRead: async id => ok(await sb.rpc('notice_read', { p_id: id })),
     history: async before => { let q = sb.from('history').select('*').order('id', { ascending: false }).limit(100); if (before) q = q.lt('id', before); return ok(await q); },
