@@ -177,6 +177,7 @@ select bandymas.lygu(public.badge_cards('lt-emt') ->> 'emergency', '+370', 'nela
 select bandymas.lygu((select string_agg(a ->> 'username', ',') from jsonb_array_elements(public.crew_badge(bandymas.g('n')) -> 'accounts') a where a ->> 'username' in ('b.narys', 'b.kandidatas')), 'b.narys', 'kandidato paskyros sarase nera');
 select bandymas.draudziama($$select public.link_crew_account(bandymas.g('n'), null, bandymas.id('b.kandidatas'))$$, 'account_taken', 'kandidato susieti negalima');
 select bandymas.draudziama($$select public.link_crew_account(bandymas.g('n'), null, bandymas.id('b.kitas'))$$, 'bad_request', 'kitos komandos paskyros susieti negalima');
+select bandymas.lygu((select (b ->> 'has_photo') || ' ' || (b ->> 'valid') || ' ' || (b ->> 'emergency') from jsonb_array_elements(public.team_badges('lt-emt')) b where b ->> 'id' = bandymas.g('n')), 'true true +370', 'spausdinimo sarasas');
 select public.link_crew_account(bandymas.g('n'), null, bandymas.id('b.narys'));
 select bandymas.draudziama($$select public.link_crew_account(bandymas.g('n'), null, null)$$, 'conflict', 'pasenes langas neatsieja');
 select bandymas.kaip('b.narys', false);
@@ -186,12 +187,14 @@ select bandymas.draudziama('select * from public.crew_badges', 'permission denie
 select bandymas.kaip('b.kandidatas', false);
 select bandymas.lygu(public.my_badge(true), null, 'kandidatas pazymejimo neturi');
 select bandymas.kaip('b.mato');
+select bandymas.draudziama($$select public.team_badges('lt-emt')$$, 'denied', 'matantis visu pazymejimu nespausdina');
 select bandymas.lygu(public.badge_cards('lt-emt') ->> 'contact', E'a\nb\nc', 'matantis mato korteliu nustatymus');
 select bandymas.lygu(public.crew_badge(bandymas.g('n')) ? 'accounts', false, 'matantis paskyru nemato');
 select bandymas.draudziama($$select public.issue_badge(bandymas.g('n'), 2, current_date + 700)$$, 'denied', 'matantis neisduoda');
 select bandymas.draudziama($$select public.link_crew_account(bandymas.g('n'), null, null)$$, 'denied', 'matantis nesusieja');
 select bandymas.kaip('b.kitas');
 select bandymas.draudziama($$select public.crew_badge(bandymas.g('n'))$$, 'denied', 'kita komanda pazymejimo nemato');
+select bandymas.draudziama($$select public.team_badges('lt-emt')$$, 'denied', 'kita komanda pazymejimu nespausdina');
 select bandymas.draudziama($$select public.badge_cards('lt-emt')$$, 'denied', 'kita komanda korteliu nemato');
 reset role;
 update public.crew set active = false where id = (select v from bandymas.k where k = 'n');

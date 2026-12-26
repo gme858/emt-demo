@@ -7,7 +7,7 @@ const t = (key, v = {}) => esc(T(key, v)), k = (key, v) => t('kom.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, roleName = r => T('mis.roles')[r] || r, kindName = d => T('kom.kinds')[d.kind] || d.kind;
 
-let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, cards = null, cardOf = '', find = '', role = '';
+let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, cards = null, badges = null, cardOf = '', find = '', role = '';
 const open1 = () => state?.crew.find(c => c.id === location.hash.slice(1)), canEdit = () => state.level >= 2;
 
 let toastTimer = 0;
@@ -30,8 +30,8 @@ async function load() {
   const next = await api.crew.list(team.id), id = location.hash.slice(1), c = next.level >= 2 && next.crew.some(c => c.id === id) ? await api.crew.card(id) : null;
   const has = next.crew.some(c => c.id === id), old = photo?.id === id ? photo : null;
   const [f, ph, fs, bg] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id), api.crew.badge(id)]) : [];
-  const cs = await api.crew.badgeCards(team.id); await PAZYMEJIMAS.ready();
-  state = next; cards = cs; if (location.hash.slice(1) !== id) return;
+  const cs = await api.crew.badgeCards(team.id), bs = id === PRINT && cs && next.level >= 2 ? await api.crew.badges(team.id) : null; await PAZYMEJIMAS.ready();
+  state = next; cards = cs; badges = bs; if (location.hash.slice(1) !== id) return;
   sheet = f || null; files = fs || null; badge = bg || null; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
@@ -56,13 +56,13 @@ const roles = c => `${esc(roleName(c.role))}${c.also.length ? `, ${k('alsoShort'
 
 function draw() {
   const focus = document.activeElement?.dataset?.key, x = open1();
-  if (x) drawCard(x); else if (onRoles()) drawRoles(); else drawList();
+  if (x) drawCard(x); else if (onRoles()) drawRoles(); else if (onPrint()) drawPrint(); else drawList();
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 function drawList() {
   const on = state.crew.filter(c => c.active), good = on.filter(c => c.ok), rest = on.reduce((s, c) => s + todo(c).filter(d => !blocks(c).includes(d)).length, 0);
   const num = (name, n, note = '', bad) => `<div class="rot${bad ? ' lack' : ''}"><span>${name}</span><strong>${n}</strong>${note ? `<span>${note}</span>` : ''}</div>`;
-  shell(`<div class="row head"><h2 class="grow">${k('all')}</h2>${cards ? `<a class="b go" href="#${ROLES}">${k('roles.title')}</a>` : ''}${canEdit() ? `<button class="b p" data-do="add">${k('add')}</button>` : ''}</div>
+  shell(`<div class="row head"><h2 class="grow">${k('all')}</h2>${cards ? `<a class="b go" href="#${ROLES}">${k('roles.title')}</a>${canEdit() ? `<a class="b go" href="#${PRINT}">${k('print.title')}</a>` : ''}` : ''}${canEdit() ? `<button class="b p" data-do="add">${k('add')}</button>` : ''}</div>
     ${location.hash.length > 1 ? `<p class="tip warn">${k('gone')}</p>` : ''}
     <div class="rots">${num(k('members'), on.length)}${num(k('ready'), k('of', { n: good.length, all: on.length }), '', good.length < on.length)}${num(k('attention'), rest, k('attentionNote'))}</div>
     ${state.crew.length ? `<section class="box"><div class="filter"><label>${k('search')}<input class="f" type="search" id="find" autocomplete="off" value="${esc(find)}"></label>
@@ -118,9 +118,41 @@ function badgeSettings() {
     await api.crew.badgeContact(team.id, b.version, v('contact'), v('emergency')); toast(T('saved')); await load();
   });
 }
-/* kiekviena pusė spausdinama atskirame 54 × 85,6 mm lape: priekinė, po jos nugarinė */
-function printCards(html) { $('print').innerHTML = html; document.body.classList.add('printing'); setTimeout(() => print(), 300); }
-function printBadge() { const b = { ...badge, photo: photo.data }; printCards(PAZYMEJIMAS.front(b) + PAZYMEJIMAS.back(b)); }
+/* kiekviena pusė spausdinama atskirame lape: priekinė, po jos nugarinė. make(wide) grąžina visų lapų vaizdą */
+let wide = false;
+async function printCards(make) {
+  const box = $('print'); box.innerHTML = await make(wide);
+  const loaded = [...box.querySelectorAll('image')].map(x => new Promise(yes => { x.onload = x.onerror = yes; }));
+  await Promise.race([Promise.all(loaded), new Promise(yes => setTimeout(yes, 3000))]);
+  document.body.classList.add('printing'); setTimeout(() => print(), 300);
+}
+/* prieš spausdinant pasirenkama kryptis; sample(wide) – pavyzdys lange */
+function askPrint(title, count, sample, make) {
+  form(title, `<fieldset class="doc"><legend>${k('print.way')}</legend><div class="ways">${[false, true].map(w => `<label><input type="radio" name="wide" value="${w ? 1 : ''}"${w === wide ? ' checked' : ''}><span>${k(w ? 'print.wide' : 'print.tall')}</span>${sample(w)}</label>`).join('')}</div></fieldset><p class="mut">${k('print.sheets', { n: count * 2 })}</p>`, T('kom.badge.print'), async data => { wide = !!data.get('wide'); await printCards(make); });
+}
+const bothSides = (b, w) => PAZYMEJIMAS.front(b, w) + PAZYMEJIMAS.back(b, w), roleSides = (r, w) => PAZYMEJIMAS.roleFront(r, cards, w) + PAZYMEJIMAS.roleBack(cards, w);
+function printBadge() { const b = { ...badge, photo: photo.data }; askPrint(T('kom.badge.title'), 1, w => PAZYMEJIMAS.front(b, w), w => bothSides(b, w)); }
+
+/* visų narių pažymėjimų spausdinimas; off – nuimti varnele, withRole – kartu ir rolės kortelė pagal pagrindines pareigas */
+const PRINT = 'spausdinti', onPrint = () => location.hash === '#' + PRINT && cards && canEdit(), off = new Set(); let withRole = false;
+const canPrint = b => b.valid && b.has_photo, chosen = () => badges.filter(b => canPrint(b) && !off.has(b.id));
+function drawPrint() {
+  const why = b => !b.has_photo ? 'print.noPhoto' : !b.code ? 'badge.none' : 'badge.over', list = badges && [...badges].sort((a, b) => canPrint(b) - canPrint(a) || a.name.localeCompare(b.name, 'lt')), can = badges?.filter(canPrint).length, n = badges && chosen().length;
+  shell(`<a class="back" href="#">← ${k('all')}</a><div class="row head"><h2 class="grow">${k('print.title')}</h2></div>
+    ${!badges ? `<p class="mut">${t('loading')}</p>` : `<section class="box"><p>${k('print.text')}</p>
+      <label class="tick" style="margin:14px 0"><input type="checkbox" id="withRole"${withRole ? ' checked' : ''}><span>${k('print.withRole')}</span></label>
+      <div class="row"><button class="b p" data-do="printAll" data-key="printAll"${n ? '' : ' disabled'}>${k('print.go', { n, all: can })}</button>${can ? `<button class="b" data-do="printPick" data-key="printPick">${k(n ? 'print.nobody' : 'print.everybody')}</button>` : ''}</div></section>
+    <section class="box">${list.map(b => canPrint(b) ? `<label class="li pick"><input type="checkbox" data-print="${esc(b.id)}" data-key="k${esc(b.id)}"${off.has(b.id) ? '' : ' checked'}><span class="grow"><b>${esc(b.name)}</b><span class="mut sub">${esc(roleName(b.role))} · ${esc(b.code)}</span></span><span class="tag good">${k('badge.valid', { date: b.until })}</span></label>`
+      : `<div class="li"><span class="grow"><b>${esc(b.name)}</b><span class="mut sub">${esc(roleName(b.role))}</span></span><span class="tag">${k(why(b), { date: b.until })}</span><a class="b go" href="#${esc(b.id)}" aria-label="${k('print.open')}: ${esc(b.name)}">${k('print.open')}</a></div>`).join('') || `<p class="mut">${k('none')}</p>`}</section>`}`);
+}
+function printAll() {
+  const list = chosen(), first = list[0], role = withRole; let got = null;
+  askPrint(T('kom.print.title'), list.length * (role ? 2 : 1), w => PAZYMEJIMAS.front({ ...first, photo: '' }, w), async w => {
+    /* nuotraukos siunčiamos po kelias, kad didelės komandos kortelės neapkrautų ryšio viena užklausa */
+    if (!got) { const all = []; for (let i = 0; i < list.length; i += 4) all.push(...await Promise.all(list.slice(i, i + 4).map(async b => ({ ...b, photo: (await api.crew.photo(b.id, 0)).data })))); got = all; }
+    return got.map(b => bothSides(b, w) + (role ? roleSides(b.role, w) : '')).join('');
+  });
+}
 /* misijos rolių kortelės: bendros visai komandai, asmens duomenų jose nėra */
 const ROLES = 'roliu-korteles', onRoles = () => location.hash === '#' + ROLES && cards;
 function drawRoles() {
@@ -129,7 +161,7 @@ function drawRoles() {
     <section class="box"><div class="row"><h3 class="grow" style="margin:0">${k('roles.back')}</h3><button class="b p" data-do="rolePrint" data-key="rolePrint">${k('roles.printAll', { n: state.roles.length })}</button></div><div class="badges"><figure>${PAZYMEJIMAS.roleBack(cards)}</figure></div></section>
     <section class="box"><h3>${k('roles.front')}</h3><div class="badges many">${state.roles.map(r => `<figure>${PAZYMEJIMAS.roleFront(r, cards)}<figcaption>${esc(roleName(r))}</figcaption><button class="b" data-do="rolePrint" data-role="${esc(r)}" data-key="p${esc(r)}" aria-label="${k('badge.print')}: ${esc(roleName(r))}">${k('badge.print')}</button></figure>`).join('')}</div></section>`);
 }
-const printRoles = b => printCards((b.dataset.role ? [b.dataset.role] : state.roles).map(r => PAZYMEJIMAS.roleFront(r, cards) + PAZYMEJIMAS.roleBack(cards)).join(''));
+function printRoles(b) { const list = b.dataset.role ? [b.dataset.role] : state.roles; askPrint(T('kom.roles.title'), list.length, w => PAZYMEJIMAS.roleFront(list[0], cards, w), w => list.map(r => roleSides(r, w)).join('')); }
 addEventListener('afterprint', () => { document.body.classList.remove('printing'); $('print').innerHTML = ''; });
 function drawCard(c) {
   const edit = canEdit(), bad = blocks(c), soon = todo(c).filter(d => !bad.includes(d) && d.state === 'baigiasi'), v = cardOf === c.id ? card.data.card : null;
@@ -293,13 +325,14 @@ async function showSheet(b) {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => e.code === 'cancelled' || toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, rolePrint: printRoles, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
+  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => e.code === 'cancelled' || toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, rolePrint: printRoles, printAll, printPick: () => { const n = chosen().length; off.clear(); if (n) for (const b of badges) off.add(b.id); draw(); }, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });
+addEventListener('change', e => { const id = e.target.dataset.print; if (id) off[e.target.checked ? 'delete' : 'add'](id); else if (e.target.id === 'withRole') withRole = e.target.checked; else return; draw(); });
 addEventListener('input', e => { if (e.target.id === 'find') find = e.target.value; else if (e.target.id === 'role') role = e.target.value; else return; $('rows').innerHTML = rows(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; photo = null; files = null; badge = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
+addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; photo = null; files = null; badge = null; badges = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
 addEventListener('focus', () => { if (document.activeElement?.id !== 'find') quiet(); }); addEventListener('online', quiet);
 start();
 })();
