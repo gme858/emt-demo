@@ -9,3 +9,9 @@ window.MOKYMAI = (list, always) => {
   const line = c => T('train.' + (back(c) ? 'back' : dead(c) ? 'renew' : c.due < c.today ? 'late' : 'due'), { name: c.title, date: dead(c) ? c.pass.until : c.due }) + (c.reminded ? '. ' + T('train.reminded') : '');
   return `<a class="wait" href="mokymai"><b>${esc(T('train.title'))}</b><span>${todo.map(c => esc(line(c))).join('<br>') || esc(T(list.some(c => c.must) ? 'train.fine' : 'train.free'))}</span></a>`;
 };
+/* Kvietimai į mokymus, į kuriuos dar neatsakyta arba kuriuose žmogus atrinktas; list – api.calls.mine() */
+window.KVIETIMAS = list => {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ask = c => c.can && (!c.answer || c.stale), go = c => c.state === 'open' && c.picked && c.from >= c.today, rows = list.filter(c => ask(c) || go(c)); if (!rows.length) return '';
+  return `<a class="wait" href="mokymai${rows.length === 1 ? '#i/' + encodeURIComponent(rows[0].id) : '#mano'}"><b>${esc(T('train.calls'))}</b><span>${rows.map(c => esc(T('train.' + (ask(c) ? c.stale ? 'callMoved' : 'callAsk' : 'callGo'), { name: c.title, date: ask(c) ? c.by : c.from }))).join('<br>')}</span></a>`;
+};
