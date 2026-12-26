@@ -189,34 +189,23 @@ function sendPoll(x) {
 }
 
 /* ---------- parengtis ---------- */
-const R = (key, v) => m('ready.' + key, v), badDoc = d => !['gerai', 'baigiasi'].includes(d.state);
+const R = (key, v) => m('ready.' + key, v), must = c => c.docs.filter(d => d.travel), badDoc = d => !['gerai', 'baigiasi'].includes(d.state);
 function drawReady() {
   if (!ready) return shell(`${tabs()}<p class="mut">${t('loading')}</p>`);
-  const all = ready.roles.reduce((s, r) => s + r.all, 0), good = ready.roles.reduce((s, r) => s + r.ok, 0), edit = team.levels[M] >= 2, editCrew = ready.crew_level >= 2;
+  const all = ready.roles.reduce((s, r) => s + r.all, 0), good = ready.roles.reduce((s, r) => s + r.ok, 0), edit = team.levels[M] >= 2;
   const card = (name, n, of) => `<div class="rot${n < of || !of ? ' lack' : ''}"><span>${esc(name)}</span><strong>${R('of', { n, all: of })}</strong><span>${!of ? R('none') : n < of ? R('need', { n: of - n }) : R('allOk')}</span></div>`;
   const areas = ['iranga', 'atsargos'].map(a => [a, ready.stock.filter(s => s.area === a)]);
-  const order = c => c.active ? c.ok ? c.docs.some(d => d.state === 'baigiasi') ? 1 : 2 : 0 : 3, crew = ready.crew && [...ready.crew].sort((a, b) => order(a) - order(b));
+  const order = c => c.active ? c.ok ? must(c).some(d => d.state === 'baigiasi') ? 1 : 2 : 0 : 3, crew = ready.crew && [...ready.crew].sort((a, b) => order(a) - order(b));
   shell(`${tabs()}<div class="head"><h2>${R('title')}</h2><p class="mut">${R('about')}</p></div>
     <div class="rots">${card(T('mis.ready.people'), good, all)}${areas.map(([a, s]) => card(T('mis.ready.' + a), s.filter(x => x.ok).length, s.length)).join('')}</div>
     <section class="box"><h3>${p('now')}</h3><p class="mut">${p(ready.polls.length ? 'nowNote' : 'nowNone')}</p>${ready.polls.map(x => `<div class="pollnow"><h4>${x.kind === 'pratybos' ? `<span class="tag">${m('drill')}</span> ` : ''}<a href="#${esc(x.id)}">${esc(x.name)}</a></h4>${rotCards(x.rotations, ready.roles.map(r => r.id), ready.total, false, x.comp)}</div>`).join('')}</section>
     <section class="box"><h3>${R('byRole')}</h3><dl>${ready.roles.map(r => `<dt>${esc(roleName(r.id))}</dt><dd>${R('of', { n: r.ok, all: r.all })}</dd>`).join('')}</dl></section>
     <section class="box"><div class="row"><h3 class="grow">${C('team')}</h3>${isAdmin() ? `<button class="b" data-do="teamComp" aria-label="${t('edit')}: ${C('team')}">${t('edit')}</button>` : ''}</div><p class="mut">${C('teamNote')}</p><p class="sum">${C('total', { n: compTotal(ready.comp) })}</p>${compList(ready.comp, ready.roles.map(r => r.id), readyGroups())}</section>
     ${areas.map(([a, s]) => `<section class="box"><div class="row"><h3 class="grow">${R(a)}</h3>${edit ? `<button class="b" data-do="stock" data-area="${a}">${R('add')}</button>` : ''}</div><p class="mut">${R('stockNote')}</p>${s.map(x => `<div class="li"><label class="tick grow"><input type="checkbox" data-do="tick" data-id="${esc(x.id)}" data-key="s${esc(x.id)}" ${x.ok ? 'checked' : ''} ${edit ? '' : 'disabled'}><span><b>${esc(x.name)}</b><span class="mut">${esc([x.note, T('mis.ready.by', { by: x.by, date: when(x.at) })].filter(Boolean).join('. '))}</span></span></label>${edit ? `<button class="b t" data-do="stock" data-id="${esc(x.id)}" aria-label="${t('edit')}: ${esc(x.name)}">${t('edit')}</button>` : ''}</div>`).join('')}</section>`).join('')}
-    <section class="box"><div class="row"><h3 class="grow">${R('docs')}</h3>${crew && editCrew ? `<button class="b" data-do="member">${R('addMember')}</button>` : ''}</div><p class="mut">${crew ? R('docsNote') : R('docsHidden')}</p>
-      ${(crew || []).map(c => `<div class="li"><span class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(roleName(c.role))}${c.active ? '' : ', ' + R('offTag')}</span></span><span class="docs">${c.active ? c.docs.map(d => `<span class="tag ${badDoc(d) ? '' : d.state === 'baigiasi' ? 'soon' : 'good'}">${esc(T('mis.ready.kinds')[d.kind])}: ${R('states.' + d.state, { date: d.until })}</span>`).join(' ') : ''}</span>${editCrew ? `<button class="b t" data-do="member" data-id="${esc(c.id)}" aria-label="${t('edit')}: ${esc(c.name)}">${t('edit')}</button>` : ''}</div>`).join('')}</section>`);
+    <section class="box"><div class="row"><h3 class="grow">${R('docs')}</h3>${crew ? `<a class="b go" href="personalas.html">${R('openCrew')}</a>` : ''}</div><p class="mut">${crew ? R('docsNote') : R('docsHidden')}</p>
+      ${(crew || []).map(c => `<div class="li"><span class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(roleName(c.role))}${c.active ? '' : ', ' + R('offTag')}</span></span><span class="docs">${c.active ? must(c).map(d => `<span class="tag ${badDoc(d) ? '' : d.state === 'baigiasi' ? 'soon' : 'good'}">${esc(T('mis.ready.kinds')[d.kind])}: ${R('states.' + d.state, { date: d.until })}</span>`).join(' ') : ''}</span><a class="b t go" href="personalas.html#${esc(c.id)}" aria-label="${R('openCard')}: ${esc(c.name)}">${R('openCard')}</a></div>`).join('')}</section>`);
 }
 const readyGroups = () => Object.fromEntries(ready.roles.map(r => [r.id, r.grp]));
-function editMember(c) {
-  form(c ? c.name : T('mis.ready.addMember'), `<label>${t('fullName')}<input class="f" name="name" maxlength="100" autocomplete="off" value="${esc(c?.name)}"></label>
-    <label>${R('role')}<select class="f" name="role">${ready.roles.map(r => `<option value="${r.id}"${r.id === c?.role ? ' selected' : ''}>${esc(roleName(r.id))}</option>`).join('')}</select></label>
-    ${c ? c.docs.map(d => `<fieldset class="doc"><legend>${esc(T('mis.ready.kinds')[d.kind])}</legend><span class="mut">${d.checked ? R('checked', { date: d.checked, by: d.by }) : R('never')}</span><label>${R('until')}<input class="f" type="date" name="until_${d.kind}" value="${esc(d.until)}"></label><label class="tick"><input type="checkbox" name="check_${d.kind}"><span>${R('check')}</span></label></fieldset>`).join('') + `<p class="mut">${R('docsRole')}</p><label class="tick"><input type="checkbox" name="off" ${c.active ? '' : 'checked'}><span>${R('off')}</span></label>` : `<p class="mut">${R('docsLater')}</p>`}`, T('save'), async data => {
-    const name = data.get('name').trim(); if (!name) return T('errors.bad_name');
-    await api.ready.member(team.id, c?.id || null, { name, role: data.get('role'), active: !data.get('off') });
-    /* pakeista data taip pat reiškia, kad dokumentas ką tik peržiūrėtas */
-    for (const d of c?.docs || []) { const until = data.get('until_' + d.kind); if (data.get('check_' + d.kind) || until !== (d.until || '')) await api.ready.doc(c.id, d.kind, until); }
-    toast(T('saved')); await load();
-  });
-}
 function editStock(s, area) {
   form(T('mis.ready.' + (s?.area || area)), `<label>${R('item')}<input class="f" name="name" maxlength="160" autocomplete="off" value="${esc(s?.name)}"></label><label>${R('note')}<input class="f" name="note" maxlength="300" autocomplete="off" value="${esc(s?.note)}"></label>${s ? `<button type="button" class="b t bad" data-do="unstock" data-id="${esc(s.id)}">${R('remove')}</button>` : ''}`, T('save'), async data => {
     if (!data.get('name').trim()) return T('errors.bad_stock');
@@ -294,7 +283,7 @@ const DO = {
   teamComp: () => editComp(T('mis.comp.team'), ready.comp, ready.roles.map(r => r.id), readyGroups(), (from, to) => api.missions.teamComp(team.id, from, to)),
   extra: () => { $('cextra').insertAdjacentHTML('beforeend', extraRow()); $('cextra').lastElementChild.querySelector('input').focus(); $('dform').oninput(); },
   clocks: () => editClocks(open1()), addClock: () => { $('clist').insertAdjacentHTML('beforeend', clockRow('')); $('clist').lastElementChild.querySelector('select').focus(); }, unclock: b => b.parentElement.remove(),
-  send: () => sendPoll(open1()), rotation: b => editRotation(open1(), +b.dataset.no), member: b => editMember(ready.crew.find(c => c.id === b.dataset.id)), stock: b => editStock(stockOf(b.dataset.id), b.dataset.area), unstock: b => removeStock(stockOf(b.dataset.id)),
+  send: () => sendPoll(open1()), rotation: b => editRotation(open1(), +b.dataset.no), stock: b => editStock(stockOf(b.dataset.id), b.dataset.area), unstock: b => removeStock(stockOf(b.dataset.id)),
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });

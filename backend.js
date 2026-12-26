@@ -160,7 +160,6 @@ window.EMT = (() => {
     /* parengtis: nariai, dokumentai, įranga, rotacijų apklausa */
     ready: {
       load: async team => ok(await sb.rpc('readiness', { p_team: team })),
-      member: async (team, id, m) => ok(await sb.rpc('save_member', { p_team: team, p_id: id, p_name: m.name, p_role: m.role, p_active: m.active })),
       doc: async (member, kind, until) => ok(await sb.rpc('check_doc', { p_member: member, p_kind: kind, p_until: until || null })),
       stock: async (team, s) => ok(await sb.rpc('save_stock', { p_team: team, p_id: s.id || null, p_area: s.area, p_name: s.name, p_ok: s.ok, p_note: s.note })),
       stockDelete: async (team, id) => ok(await sb.rpc('delete_stock', { p_team: team, p_id: id })),
@@ -168,6 +167,12 @@ window.EMT = (() => {
       rotation: async (id, no, from, to) => ok(await sb.rpc('save_rotation', { p_id: id, p_no: no, p_from: from || null, p_to: to || null })),
       demoCallout: async (id, channels, message) => ok(await sb.rpc('demo_callout', { p_id: id, p_channels: channels, p_message: message })),
       answer: async (id, no, member, answer) => ok(await sb.rpc('set_answer', { p_id: id, p_no: no, p_member: member, p_answer: answer || null })),
+    },
+    /* personalas: narių sąrašas matantiems, kortelė su kontaktais – tik galintiems keisti */
+    crew: {
+      list: async team => ok(await sb.rpc('crew_list', { p_team: team })),
+      card: async id => ok(await sb.rpc('crew_card', { p_id: id })),
+      save: async (team, id, from, p) => ok(await sb.rpc('save_crew', { p_team: team, p_id: id, p_from: from, p })),
     },
     /* klinika: lentelės tiesiogiai neskaitomos, duomenų bazė atiduoda tik tai, ką žmogui leidžia jo pareigos klinikoje */
     clinic: {

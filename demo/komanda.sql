@@ -12,7 +12,7 @@ c as (insert into public.crew (team_id, name, role) select 'lt-emt', name, role 
 insert into public.crew_docs (crew_id, kind, valid_until, checked_on, checked_by)
 select c.id, k.id, case k.id when 'pasas' then current_date + n.until when 'licencija' then current_date + 1000 end, current_date - n.ago, 'DEMO'
 from c join n using (name) join public.crew_roles r on r.id = c.role join public.doc_kinds k on r.medic or not k.medic
-where n.ago is not null;
+where n.ago is not null and k.id in ('pasas', 'skiepai', 'licencija');
 insert into public.stock_checks (team_id, area, name, ok, note, changed_by) values
   ('lt-emt', 'iranga', 'Palapinės supakuotos', true, '', 'DEMO'), ('lt-emt', 'iranga', 'Generatorius patikrintas', true, '', 'DEMO'), ('lt-emt', 'iranga', 'Medicinos įrangos dėžės supakuotos', false, 'Pramanyta: 6 iš 9', 'DEMO'), ('lt-emt', 'iranga', 'Dėžių sąrašai ir svoriai muitinei', false, '', 'DEMO'),
   ('lt-emt', 'atsargos', 'Tvarsliava', true, '', 'DEMO'), ('lt-emt', 'atsargos', 'Vaistai: patikrintas galiojimas', false, '', 'DEMO'), ('lt-emt', 'atsargos', 'Vandens valymo priemonės', true, '', 'DEMO');
