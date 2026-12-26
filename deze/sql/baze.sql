@@ -1,4 +1,4 @@
--- „LEMTis dėžė“, bazės serverio pusė. Paleidžiama vieną kartą po bendra.sql.
+-- „Misijos serveris“, bazės serverio pusė. Paleidžiama vieną kartą po bendra.sql.
 create table deze.me (
   one boolean primary key default true check (one),
   box integer not null, name text not null, mission_id text not null, team_id text not null, patients boolean not null,

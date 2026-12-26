@@ -70,7 +70,7 @@ Bandymai: `supabase/tests/pradzia.sql`.
 - Visi žurnalai užrakinti `private.log_locked`. Jei užraktas dingsta, langas tai parodo (`private.logs_unlocked`). **Duomenų bazės savininkas užraktą gali išjungti**, nuo to apsaugotų tik nepriklausoma kopija kitur; jos dar nėra.
 - Automatinio trynimo nėra. Saugojimo terminą asmens duomenims turi nustatyti įstaiga. Vienas įrašas užima apie 320 baitų.
 - Naujas modulis: žurnalui uždėti abu užrakto trigerius, įrašyti jį į `private.logs_unlocked` ir `private.all_log`, veiksmų pavadinimus – į `zurnalas.tekstai.js`.
-- „LEMTis dėžėje“ užregistruoti prisijungimai lieka dėžėje.
+- Misijos serveryje užregistruoti prisijungimai lieka serveryje.
 
 Bandymai: `supabase/tests/zurnalas.sql`.
 
@@ -114,7 +114,7 @@ Dokumentų kopijos (`crew_files`, `candidate_docs`), misijos aplankų failai (`m
 - **Nuo ko saugo:** nuo pavogtos bazės, jos atsarginės kopijos ar skaitymo prieigos. **Nuo ko nesaugo:** nuo perimtos „Supabase“ paskyros (ten ir raktas) arba įsilaužėlio, kuris bazę gali ir keisti: jis galėtų susikurti sau teises.
 - Nešifruojama: vardai, pareigos, kontaktai, galiojimo datos, failų pavadinimai, nuotraukos, pasirašyti komandos sudėties lapai.
 - Keičiant raktą, senas laikinai įrašomas `LEMTIS_RAKTAS_SENAS`. Senų įrašų peršifravimo dar nėra.
-- „LEMTis dėžėje“ funkcijos nėra, narių dokumentai į dėžę nekeliauja.
+- Misijos serveryje funkcijos nėra, narių dokumentai į serverį nekeliauja.
 
 ### Atranka
 
@@ -171,7 +171,7 @@ Misijos dalis `vykimas.html#<misija>/<rotacija>/<skirtukas>[/<narys>]`. Lentelė
 - Vardus, krepšius ir atsakingus mato tik galintys keisti misiją, kiti mato skaičius.
 - Krovinio svoris imamas iš Inventoriaus siuntų, priskirtų misijai (`private.box_weight`), prie jo pridedami narių krepšiai.
 - Siūlomi sąrašai („Ką pasiimti“, dokumentai, atvykimo darbai) yra tekstuose `vykimas.tekstai.js` ir į bazę patenka tik žmogui pažymėjus.
-- Bazės serveryje („LEMTis dėžėje“) šios dalies dar nėra.
+- Misijos serveryje šios dalies dar nėra.
 
 Bandymai: `supabase/tests/vykimas.sql`.
 
@@ -217,7 +217,7 @@ Bandymai: `supabase/tests/inventorius.sql`.
 
 Bandymai: `supabase/tests/klinika.sql`.
 
-## „LEMTis dėžė“ (bazėje be interneto)
+## Misijos serveris (bazėje be interneto)
 
 Įdiegimo rinkinys ir duomenų perdavimas tarp bazės serverio ir debesies: [`deze/README.md`](deze/README.md). DEMO bazėje įjungta 2026-12-26.
 

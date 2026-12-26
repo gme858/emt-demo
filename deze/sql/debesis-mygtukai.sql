@@ -1,4 +1,4 @@
--- „LEMTis dėžė“, debesies pusė: misija perduodama dėžei ir grąžinama mygtukais. Paleidžiama vieną kartą po debesis-istorija-visa.sql.
+-- „Misijos serveris“, debesies pusė: misija perduodama dėžei ir grąžinama mygtukais. Paleidžiama vieną kartą po debesis-istorija-visa.sql.
 -- Mygtukas tik įrašo prašymą (want). Jį įvykdo pati dėžė, kai kitą kartą susisiekia, nes iš interneto prie jos prisijungti negalima.
 -- can_ask: dėžė įdiegta su versija, kuri prašymus supranta.
 alter table deze.boxes add column can_ask boolean not null default false,

@@ -115,7 +115,7 @@ async function workTick(id, on) {
 /* ---------- langai ---------- */
 const canAdmin = id => team.sys || team.levels[id] === 3;
 const isAdmin = () => team.sys || Object.values(team.levels).includes(3);
-/* dėžes tvarko sistemos administratorius ir tik debesyje */
+/* serverius tvarko sistemos administratorius ir tik debesyje */
 const hasBoxes = () => team.sys && !window.EMT_CONFIG?.base;
 const page = () => { const h = location.hash.slice(1); return h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : 'home'; };
 
@@ -293,8 +293,8 @@ async function drawLog(more) {
   shell(T('admin'), `${tabs('log')}<section class="box"><h2>${t('logTitle')}</h2><p class="mut" style="margin:4px 0 14px">${t('logText')}</p>${logRows.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b>: ${esc(logText(r))}${r.by_user && r.by_user === r.target && ['right', 'item_right'].includes(r.action) ? ` <span class="tag">${t('ownMark')}</span>` : ''}</span></div>`).join('') || `<p class="mut">${t('logNone')}</p>`}${logMore ? `<button class="b" data-do="older">${t('older')}</button>` : ''}</section>`);
 }
 
-/* ---------- „LEMTis dėžės“ ---------- */
-let boxes = null, oldSyncs = {};   /* oldSyncs: dėžė → { rows, more } – senesni įrašai, atverti paspaudus „Rodyti daugiau“ */
+/* ---------- „Misijos serveriai“ ---------- */
+let boxes = null, oldSyncs = {};   /* oldSyncs: serveris → { rows, more } – senesni įrašai, atverti paspaudus „Rodyti daugiau“ */
 async function drawBoxes() {
   if (!boxes) shell(T('admin'), tabs('boxes') + `<p class="mut">${t('loading')}</p>`);
   const [list, syncs] = await Promise.all([api.admin.boxes(team.id), api.admin.boxSyncs(team.id)]); boxes = list;
@@ -335,7 +335,7 @@ function boxAsk(id, act) {
   if (act === 'undo') return send(null);
   confirmed(act === 'take' ? 'boxTake' : 'boxGive', { name: x.name, mission: x.mission_name }, () => send(act === 'take' ? 'perimti' : 'grazinti'), true);
 }
-/* kol dėžė prašymo neįvykdė, sąrašas pats atsinaujina */
+/* kol serveris prašymo neįvykdė, sąrašas pats atsinaujina */
 setInterval(() => { if (!document.hidden && page() === 'boxes' && !dlg.open && boxes?.boxes.some(x => x.want)) drawBoxes().catch(e => console.warn(e)); }, 1e4);
 async function syncsOlder(id, before) {
   const rows = await api.admin.boxSyncsOlder(team.id, id, before);

@@ -1,5 +1,5 @@
-/* Juosta misijos languose, kai misija yra „LEMTis dėžėje“: iš kur ir kurio laiko duomenys rodomi.
-   Bazėje sako, kada gauta iš debesies ir kada išsiųsta, debesyje – kada paskutinį kartą atsiliepė bazė. Kai dėžės nėra, nerodoma. */
+/* Juosta misijos languose, kai misija yra misijos serveryje: iš kur ir kurio laiko duomenys rodomi.
+   Bazėje sako, kada gauta iš debesies ir kada išsiųsta, debesyje – kada paskutinį kartą atsiliepė bazė. Kai serverio nėra, nerodoma. */
 (() => {
   const OLD = 5 * 6e4, api = window.EMT, bar = document.createElement('div'), b = (k, v) => T('baze.' + k, v);
   const say = document.createElement('span'), press = document.createElement('button'), ask = document.createElement('dialog');
@@ -62,7 +62,7 @@
     try {
       if (!await api.session()) return;
       const next = await api.base(id); if (id !== mission()) return;
-      if (next === undefined) { off = true; return; }   /* šioje aplinkoje dėžių nėra */
+      if (next === undefined) { off = true; return; }   /* šioje aplinkoje serverių nėra */
       s = next; at = Date.now();
     } catch (e) { if (s === null || e.code === 'mission_not_found') s = null; console.warn(e); }   /* dingus ryšiui paskutinė žinoma būsena sensta toliau */
     draw();

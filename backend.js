@@ -148,7 +148,7 @@ window.EMT = (() => {
           })),
         };
       },
-      /* „LEMTis dėžės“; null – šioje aplinkoje dar neįjungtos */
+      /* „Misijos serveriai“; null – šioje aplinkoje dar neįjungti */
       boxes: async team => { const r = await sb.rpc('base_boxes', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
       boxSyncs: async team => { const r = await sb.rpc('base_syncs', { p_team: team }); return r.error?.code === 'PGRST202' ? {} : ok(r); },
       boxSyncsOlder: async (team, box, before) => ok(await sb.rpc('base_syncs_older', { p_team: team, p_box: box, p_before: before })),
@@ -170,9 +170,9 @@ window.EMT = (() => {
       tick: async (id, ver, done) => ok(await sb.rpc('home_tick', { p_task: id, p_version: ver, p_done: done })),
       save: async (team, l) => ok(await sb.rpc('save_home', { p_team: team, p_order: l.order, p_hidden: l.hidden, p_first: l.first || 'sit' })),
     },
-    /* „LEMTis dėžė“: kurio laiko duomenis žmogus mato; null – dėžės nėra arba jos čia neįjungtos */
+    /* Misijos serveris: kurio laiko duomenis žmogus mato; null – serverio nėra arba jie čia neįjungti */
     base: async id => { const r = await sb.rpc('base_state', { p_id: id }); return r.error?.code === 'PGRST202' ? undefined : ok(r); },
-    /* prašymas perduoti misiją dėžei („perimti“), grąžinti („grazinti“) arba atšaukti (null) */
+    /* prašymas perduoti misiją misijos serveriui („perimti“), grąžinti („grazinti“) arba atšaukti (null) */
     baseAsk: async (id, want) => ok(await sb.rpc('base_ask', { p_id: id, p_want: want })),
     /* misijos: mission_stages laiko etapų eilę, keičiama tik duomenų bazės funkcijomis */
     missions: {

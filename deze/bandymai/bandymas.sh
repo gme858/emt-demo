@@ -45,7 +45,7 @@ yra "$(v debesis reg "select base_prepare('$M', 'Dėžė 1', true)")" denied 'd�
 yra "$(q deze1 -c "insert into missions (id) values ('x')")" not_started 'tuščioje dėžėje nieko įrašyti negalima'
 K=$(v debesis vadovas "select base_prepare('$M', 'Dėžė 1', true)")
 yra "$(paimti deze1 "$(printf 'a%.0s' $(seq 64))")" bad_box 'su neteisingu kodu misija neatiduodama'
-yra "$(paimti deze1 "$K")" 'Dėžė parengta' 'misija paimta'
+yra "$(paimti deze1 "$K")" 'Serveris parengtas' 'misija paimta'
 
 echo '== Parengtis: misija dar keičiama debesyje, dėžė pati atsinaujina'
 yra "$(v deze1 vadovas "select save_rotation('$M', 1, '2026-12-20', '2027-01-03')")" ERROR 'parengties būsenoje dėžėje keisti negalima'
