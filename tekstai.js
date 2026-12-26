@@ -4,7 +4,7 @@ window.TEKSTAI = {
     system: 'LEMTis', systemAbout: 'Lietuvos EMT komandos informacinė sistema',
     modules: {
       proj: ['Projektai', 'Biudžetas, pirkimai, vykdymas'], inv: ['Inventorius', 'Sandėliai, išdavimas, normos'],
-      kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
+      kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], atr: ['Atranka', 'Kandidatai, jų dokumentai, kelias iki nario'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
     },
     levels: ['Nemato', 'Mato', 'Keičia', 'Administruoja'],
 
@@ -16,7 +16,7 @@ window.TEKSTAI = {
     newPassword: 'Naujas slaptažodis (bent 10 simbolių)', repeat: 'Pakartokite', pwShort: 'Slaptažodis turi būti bent 10 simbolių.', pwDiffer: 'Slaptažodžiai nesutampa.', pwDone: 'Slaptažodis pakeistas',
     codeTitle: 'Patvirtinkite, kad tai Jūs', codeText: 'Įveskite 6 skaitmenų kodą iš telefono programėlės.', code: '6 skaitmenų kodas', confirm: 'Patvirtinti',
     codeLost: 'Neturite telefono? Kitas sistemos administratorius gali atstatyti Jūsų kodą.',
-    enrollTitle: 'Susiekite savo telefoną', enrollText: 'Galite keisti kitų žmonių teises, todėl prisijungiant reikės ir kodo iš telefono. Tai padaroma vieną kartą.',
+    enrollTitle: 'Susiekite savo telefoną', enrollText: 'Galite keisti kitų žmonių teises arba matyti jų dokumentus, todėl prisijungiant reikės ir kodo iš telefono. Tai padaroma vieną kartą.',
     enroll1: 'Telefone įsidiekite kodų programėlę, pvz., „Google Authenticator“ arba „Microsoft Authenticator“.',
     enroll2: 'Programėlėje pasirinkite „Pridėti paskyrą“ ir nuskaitykite šį kodą.', enrollKey: 'Negalite nuskaityti? Įrašykite raktą ranka:',
     enroll3: 'Įrašykite 6 skaitmenis, kuriuos rodo programėlė.', qrAlt: 'QR kodas telefono programėlei',
@@ -47,7 +47,7 @@ window.TEKSTAI = {
     log: {
       right: '{target}, {module}: {from} → {to}', item_right: '{target}, {item}: {from} → {to}', sys_true: '{target}: paskirtas sistemos administratoriumi', sys_false: '{target}: nebe sistemos administratorius',
       active_true: '{target}: prieiga įjungta', active_false: '{target}: prieiga išjungta', person: '{target}: pakeisti duomenys ({change})', account_created: '{target}: sukurta paskyra', account_deleted: '{target}: ištrinta paskyra',
-      password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas',
+      password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas', selection_setup: 'pakeisti atrankos etapai arba dokumentų sąrašas',
     },
     logName: 'vardas „{from}“ → „{to}“', logOrg: 'organizacija „{from}“ → „{to}“', empty: 'nenurodyta',
 
