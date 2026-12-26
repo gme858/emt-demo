@@ -1,5 +1,5 @@
 -- Klinika: baigtas apsilankymas su MDS žymomis ir dienos pacientų ataskaita.
--- Paleidžiama vieną kartą po 20270710000000_isvaizda.sql.
+-- Paleidžiama vieną kartą po 20270712000000_moduliu_jungikliai.sql.
 --
 -- Taisyklės:
 --  * naujų lentelių ir stulpelių nėra: žymos yra kortelės duomenyse (clinic_visits.data, raktas „mds“), todėl iš misijos serverio į debesį keliauja kartu su kortele;
