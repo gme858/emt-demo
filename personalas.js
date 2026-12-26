@@ -7,7 +7,7 @@ const t = (key, v = {}) => esc(T(key, v)), k = (key, v) => t('kom.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, roleName = r => T('mis.roles')[r] || r, kindName = d => T('kom.kinds')[d.kind] || d.kind;
 
-let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, cardOf = '', find = '', role = '';
+let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, cards = null, cardOf = '', find = '', role = '';
 const open1 = () => state?.crew.find(c => c.id === location.hash.slice(1)), canEdit = () => state.level >= 2;
 
 let toastTimer = 0;
@@ -29,8 +29,9 @@ async function start() {
 async function load() {
   const next = await api.crew.list(team.id), id = location.hash.slice(1), c = next.level >= 2 && next.crew.some(c => c.id === id) ? await api.crew.card(id) : null;
   const has = next.crew.some(c => c.id === id), old = photo?.id === id ? photo : null;
-  const [f, ph, fs, bg] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id), api.crew.badge(id), PAZYMEJIMAS.ready()]) : [];
-  state = next; if (location.hash.slice(1) !== id) return;
+  const [f, ph, fs, bg] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id), api.crew.badge(id)]) : [];
+  const cs = await api.crew.badgeCards(team.id); await PAZYMEJIMAS.ready();
+  state = next; cards = cs; if (location.hash.slice(1) !== id) return;
   sheet = f || null; files = fs || null; badge = bg || null; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
@@ -55,13 +56,13 @@ const roles = c => `${esc(roleName(c.role))}${c.also.length ? `, ${k('alsoShort'
 
 function draw() {
   const focus = document.activeElement?.dataset?.key, x = open1();
-  if (x) drawCard(x); else drawList();
+  if (x) drawCard(x); else if (onRoles()) drawRoles(); else drawList();
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 function drawList() {
   const on = state.crew.filter(c => c.active), good = on.filter(c => c.ok), rest = on.reduce((s, c) => s + todo(c).filter(d => !blocks(c).includes(d)).length, 0);
   const num = (name, n, note = '', bad) => `<div class="rot${bad ? ' lack' : ''}"><span>${name}</span><strong>${n}</strong>${note ? `<span>${note}</span>` : ''}</div>`;
-  shell(`<div class="row head"><h2 class="grow">${k('all')}</h2>${canEdit() ? `<button class="b p" data-do="add">${k('add')}</button>` : ''}</div>
+  shell(`<div class="row head"><h2 class="grow">${k('all')}</h2>${cards ? `<a class="b go" href="#${ROLES}">${k('roles.title')}</a>` : ''}${canEdit() ? `<button class="b p" data-do="add">${k('add')}</button>` : ''}</div>
     ${location.hash.length > 1 ? `<p class="tip warn">${k('gone')}</p>` : ''}
     <div class="rots">${num(k('members'), on.length)}${num(k('ready'), k('of', { n: good.length, all: on.length }), '', good.length < on.length)}${num(k('attention'), rest, k('attentionNote'))}</div>
     ${state.crew.length ? `<section class="box"><div class="filter"><label>${k('search')}<input class="f" type="search" id="find" autocomplete="off" value="${esc(find)}"></label>
@@ -111,16 +112,24 @@ function linkAccount() {
   });
 }
 function badgeSettings() {
-  const b = badge;
-  form(T('kom.badge.settings'), `<label>${k('badge.contact')}<textarea class="f" name="contact" rows="3" maxlength="160" style="height:auto;padding:12px 14px">${esc(b.contact)}</textarea></label><p class="mut">${k('badge.contactNote')}</p>`, T('save'), async data => {
-    await api.crew.badgeContact(team.id, b.setup_version, data.get('contact').replace(/\r/g, '').trim()); toast(T('saved')); await load();
+  const b = cards, area = (name, rows, max) => `<label>${k('badge.' + name)}<textarea class="f" name="${name}" rows="${rows}" maxlength="${max}" style="height:auto;padding:12px 14px">${esc(b[name])}</textarea></label><p class="mut">${k(`badge.${name}Note`)}</p>`;
+  form(T('kom.badge.settings'), area('contact', 3, 160) + area('emergency', 2, 80), T('save'), async data => {
+    const v = name => data.get(name).replace(/\r/g, '').trim();
+    await api.crew.badgeContact(team.id, b.version, v('contact'), v('emergency')); toast(T('saved')); await load();
   });
 }
-/* spausdinami du 54 × 85,6 mm lapai: priekinė ir nugarinė pusės */
-function printBadge() {
-  const b = { ...badge, photo: photo.data }; $('print').innerHTML = PAZYMEJIMAS.front(b) + PAZYMEJIMAS.back(b);
-  document.body.classList.add('printing'); setTimeout(() => print(), 300);
+/* kiekviena pusė spausdinama atskirame 54 × 85,6 mm lape: priekinė, po jos nugarinė */
+function printCards(html) { $('print').innerHTML = html; document.body.classList.add('printing'); setTimeout(() => print(), 300); }
+function printBadge() { const b = { ...badge, photo: photo.data }; printCards(PAZYMEJIMAS.front(b) + PAZYMEJIMAS.back(b)); }
+/* misijos rolių kortelės: bendros visai komandai, asmens duomenų jose nėra */
+const ROLES = 'roliu-korteles', onRoles = () => location.hash === '#' + ROLES && cards;
+function drawRoles() {
+  shell(`<a class="back" href="#">← ${k('all')}</a><div class="row head"><h2 class="grow">${k('roles.title')}</h2>${state.level >= 3 ? `<button class="b" data-do="badgeSet" data-key="badgeSet">${k('badge.settings')}</button>` : ''}</div>
+    <p class="mut">${k('roles.text')}</p>${cards.contact && cards.emergency ? '' : `<p class="tip warn">${k('roles.empty')}</p>`}
+    <section class="box"><div class="row"><h3 class="grow" style="margin:0">${k('roles.back')}</h3><button class="b p" data-do="rolePrint" data-key="rolePrint">${k('roles.printAll', { n: state.roles.length })}</button></div><div class="badges"><figure>${PAZYMEJIMAS.roleBack(cards)}</figure></div></section>
+    <section class="box"><h3>${k('roles.front')}</h3><div class="badges many">${state.roles.map(r => `<figure>${PAZYMEJIMAS.roleFront(r, cards)}<figcaption>${esc(roleName(r))}</figcaption><button class="b" data-do="rolePrint" data-role="${esc(r)}" data-key="p${esc(r)}" aria-label="${k('badge.print')}: ${esc(roleName(r))}">${k('badge.print')}</button></figure>`).join('')}</div></section>`);
 }
+const printRoles = b => printCards((b.dataset.role ? [b.dataset.role] : state.roles).map(r => PAZYMEJIMAS.roleFront(r, cards) + PAZYMEJIMAS.roleBack(cards)).join(''));
 addEventListener('afterprint', () => { document.body.classList.remove('printing'); $('print').innerHTML = ''; });
 function drawCard(c) {
   const edit = canEdit(), bad = blocks(c), soon = todo(c).filter(d => !bad.includes(d) && d.state === 'baigiasi'), v = cardOf === c.id ? card.data.card : null;
@@ -277,7 +286,7 @@ function showSheet() {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
+  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, rolePrint: printRoles, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });

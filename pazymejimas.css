@@ -10,3 +10,4 @@
   .printing>:not(#print){display:none!important}.printing{background:none}
   .printing #print{display:block}#print .badge{page:kortele;width:54mm;height:85.6mm;border-radius:0;box-shadow:none;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}#print .badge:last-child{break-after:auto}
 }
+.badges.many{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}.badges.many figure{align-content:start}.badges .b{min-height:44px;justify-self:center}

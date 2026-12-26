@@ -43,7 +43,21 @@ function back(b) {
     ${p1}${row(y2, 'Member No.', b.code || '–')}${row(y2 + 66, 'Issued', b.issued || '–')}${row(y2 + 132, 'Valid until', b.until || '–')}
     ${b.contact ? text(42, y2 + 212, 20, 600, INK, 'If found, please return to:') + para(y2 + 241, b.contact, 20, 400, INK)[0] : ''}`);
 }
+/* misijos rolės kortelė: be nuotraukos, vardo ir numerio, todėl tinka bet kuriam tą rolę einančiam nariui.
+   b: logo, contact, emergency */
+function roleFront(r, b) {
+  const n = fit(role(r), 78, 700, 456, 3, 40), step = n.size * 1.08, top = 505 - (n.l.length - 1) * step / 2 + n.size * .35;
+  return svg(role(r), `${band(-90, 200, -30, 860, YELLOW)}${band(316, 55, 30, 480, GREEN)}
+    ${n.l.map((l, i) => text(42, top + i * step, n.size, 700, GREEN, l)).join('')}
+    <image href="lib/${esc(b.logo)}-en.svg" x="42" y="706" width="290" height="108" preserveAspectRatio="xMinYMid meet"/>`);
+}
+function roleBack(b) {
+  const part = (y, name, value, size, weight, color) => { const l = value.split('\n').flatMap(v => lines(v, size, weight, 456)); return [value ? text(42, y, 24, 600, INK, name) + l.map((x, i) => text(42, y + 14 + (i + 1) * size * 1.25, size, weight, color, x)).join('') : '', value ? y + 14 + l.length * size * 1.25 + 62 : y]; };
+  const [p1, y1] = part(232, 'In an emergency, call:', b.emergency, 40, 700, RED), [p2] = part(y1, 'If found, please contact:', b.contact, 24, 400, INK);
+  return svg('Rolės kortelės nugarinė pusė', `${band(-60, 948, -30, 500, GREEN, 108)}${band(296, 694, 30, 420, RED, 108)}
+    <image href="lib/${esc(b.logo)}-en.svg" x="42" y="52" width="250" height="97" preserveAspectRatio="xMinYMid meet"/>${p1}${p2}`);
+}
 /* šriftas įkeliamas prieš piešiant, kad eilutės būtų išmatuotos teisingai */
-const ready = () => Promise.all(['600', '400'].map(w => document.fonts.load(`${w} 20px Figtree`, 'Aėšž'))).catch(() => {});
-window.PAZYMEJIMAS = { front, back, ready };
+const ready = () => Promise.all(['700', '600', '400'].map(w => document.fonts.load(`${w} 20px Figtree`, 'Aėšž'))).catch(() => {});
+window.PAZYMEJIMAS = { front, back, roleFront, roleBack, ready };
 })();

@@ -16,7 +16,9 @@ create table public.badge_setup (
   -- logotipo failas lib/<logo>-en.svg; visi pažymėjimo užrašai angliški
   logo text not null check (logo ~ '^[a-z0-9-]+$'),
   text text not null,
-  contact text not null default '' check (length(contact) <= 160)
+  -- kam grąžinti radus (abiejose kortelėse) ir kur skambinti nelaimės atveju (tik misijos rolės kortelėje)
+  contact text not null default '' check (length(contact) <= 160),
+  emergency text not null default '' check (length(emergency) <= 80)
 );
 insert into public.badge_setup (team_id, prefix, logo, text)
   select id, 'LEMT', 'lemt', 'The holder of this card is a member of the Lithuanian Emergency Medical Team.' from public.teams where id = 'lt-emt';
@@ -48,7 +50,7 @@ begin
   r := private.badge(c);
   if r is null or l < 3 then return r; end if;
   -- Paskyros: susieta su šiuo nariu ir laisvos (be kandidatų, kurių atranka dar vyksta)
-  return r || jsonb_build_object('setup_version', (select version from public.badge_setup where team_id = c.team_id), 'account', c.user_id, 'accounts',
+  return r || jsonb_build_object('account', c.user_id, 'accounts',
     coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'name', private.name_of(p.user_id), 'username', m.username) order by private.name_of(p.user_id))
       from public.team_people p join public.members m using (user_id)
       where p.team_id = c.team_id and (p.user_id = c.user_id or (p.active
@@ -74,11 +76,18 @@ begin
   insert into public.crew_log (crew_id, by_name, action, detail) values (p_id, private.name_of(auth.uid()), 'edited', jsonb_build_object('badge', p_until));
 end $$;
 
-create function public.save_badge_contact(p_team text, p_version integer, p_contact text) returns void language plpgsql security definer set search_path = '' as $$
+-- Bendri kortelių nustatymai; iš jų piešiamos misijos rolių kortelės, kuriose asmens duomenų nėra. null – komanda kortelių neturi
+create function public.badge_cards(p_team text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.need(private.my_level(p_team, 'kom') >= 1, 'denied');
+  return (select jsonb_build_object('version', version, 'logo', logo, 'contact', contact, 'emergency', emergency) from public.badge_setup where team_id = p_team);
+end $$;
+create function public.save_badge_contact(p_team text, p_version integer, p_contact text, p_emergency text) returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform private.need(private.my_level(p_team, 'kom') >= 3, 'denied');
-  perform private.need(length(trim(p_contact)) <= 160 and trim(p_contact) !~ '(\n[^\n]*){3}', 'badge_contact');
-  update public.badge_setup set contact = trim(p_contact), version = version + 1 where team_id = p_team and version = p_version;
+  perform private.need(length(trim(p_contact)) <= 160 and trim(p_contact) !~ '(\n[^\n]*){3}'
+    and length(trim(p_emergency)) <= 80 and trim(p_emergency) !~ '(\n[^\n]*){2}', 'badge_contact');
+  update public.badge_setup set contact = trim(p_contact), emergency = trim(p_emergency), version = version + 1 where team_id = p_team and version = p_version;
   perform private.need(found, 'conflict');
 end $$;
 
@@ -112,5 +121,5 @@ alter table public.badge_setup enable row level security;
 alter table public.crew_badges enable row level security;
 revoke all on public.badge_setup, public.crew_badges from anon, authenticated;
 revoke execute on function private.badge(public.crew) from public, anon, authenticated;
-revoke execute on function public.crew_badge(text), public.issue_badge(text, integer, date), public.save_badge_contact(text, integer, text), public.link_crew_account(text, uuid, uuid), public.my_badge(boolean) from public, anon, authenticated;
-grant execute on function public.crew_badge(text), public.issue_badge(text, integer, date), public.save_badge_contact(text, integer, text), public.link_crew_account(text, uuid, uuid), public.my_badge(boolean) to authenticated;
+revoke execute on function public.crew_badge(text), public.issue_badge(text, integer, date), public.badge_cards(text), public.save_badge_contact(text, integer, text, text), public.link_crew_account(text, uuid, uuid), public.my_badge(boolean) from public, anon, authenticated;
+grant execute on function public.crew_badge(text), public.issue_badge(text, integer, date), public.badge_cards(text), public.save_badge_contact(text, integer, text, text), public.link_crew_account(text, uuid, uuid), public.my_badge(boolean) to authenticated;
