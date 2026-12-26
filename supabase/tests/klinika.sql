@@ -89,7 +89,7 @@ select bandymas.draudziama($$select bandymas.registruoti('{}', '{"sutikimas":"ga
 select bandymas.draudziama($$select bandymas.registruoti('{}', '{"sutikimas":"rastu","gimimo_data":"2024-02-31"}')$$, 'bad_value:gimimo_data', 'neimanoma data atmetama');
 select bandymas.draudziama($$select bandymas.registruoti('{"name":""}')$$, 'missing:name', 'be vardo neregistruoja');
 select bandymas.registruoti('{"name":"","unknown":true}');
-select bandymas.lygu((select array_agg(x) from jsonb_array_elements_text(bandymas.bukle() -> 'queue' -> 1 -> 'missing') x), '{name}'::text[], 'nezinomas vardas rodomas kaip trukstamas');
+select bandymas.lygu((select array_agg(x) from jsonb_array_elements_text(bandymas.bukle() -> 'queue' -> 1 -> 'missing') x), '{name,scr}'::text[], 'nezinomas vardas rodomas kaip trukstamas');
 select public.clinic_urgent(bandymas.misija(), '00000000-0000-4000-8000-000000000001'), public.clinic_urgent(bandymas.misija(), '00000000-0000-4000-8000-000000000001');
 select bandymas.lygu(jsonb_array_length(bandymas.bukle() -> 'queue'), 3, 'pakartota uzklausa antro paciento nesukuria');
 select bandymas.lygu(bandymas.bukle() -> 'queue' -> 2 ->> 'status', 'gydytojas', 'skubus iskart pas gydytoja');
@@ -308,6 +308,57 @@ select bandymas.lygu((bandymas.atask() #>> '{event,all,1}') || '/' || (public.cl
 select bandymas.draudziama($$select public.set_clinic_mds(bandymas.misija(), 'ukr', '{"","","",""}')$$, 'mission_closed', 'uzdarytoje misijoje rinkinio pakeisti negalima');
 reset role;
 update public.mission_closings set closed_at = null where mission_id = bandymas.misija();
+
+-- 7c. Užkrečiamųjų ligų atranka ir gydytojo dalis
+create function bandymas.prideti(nr integer, kas text, ats jsonb, kada timestamptz default now(), kodas uuid default gen_random_uuid()) returns void language sql as $$ select public.clinic_add(bandymas.pac(nr), bandymas.pv(nr), kas, kodas, kada, ats) $$;
+create function bandymas.eileje(nr integer) returns jsonb language sql as $$ select q from jsonb_array_elements(bandymas.bukle() -> 'queue') q where q ->> 'id' = bandymas.pac(nr)::text $$;
+select bandymas.kaip('k.reg', false);
+select bandymas.lygu(bandymas.eileje(5) -> 'missing' ? 'scr', true, 'be atrankos matyti, kad jos truksta');
+select bandymas.draudziama($$select public.clinic_screen(bandymas.pac(5), bandymas.pv(5), '{"yes":[]}')$$, 'missing:scr', 'tuscia atranka nepriimama');
+select bandymas.draudziama($$select public.clinic_screen(bandymas.pac(5), bandymas.pv(5), '{"yes":["fever","kita"]}')$$, 'bad_request', 'nezinomas pozymis atmetamas');
+select bandymas.draudziama($$select public.clinic_screen(bandymas.pac(4), bandymas.pv(4), '{"yes":["fever"]}')$$, 'conflict', 'baigto apsilankymo atranka nekeiciama');
+select public.clinic_screen(bandymas.pac(5), bandymas.pv(5), '{"yes":["contact","fever"]}');
+select bandymas.lygu(public.clinic_card(bandymas.pac(5)) #> '{data,scr,yes}', '["fever","contact"]', 'registracija iraso ir mato atranka');
+select bandymas.lygu((bandymas.eileje(5) ->> 'risk') || (bandymas.eileje(5) -> 'missing' ? 'scr')::text, 'truefalse', 'teigiama atranka matoma eileje ir registracijai');
+select bandymas.draudziama($$select bandymas.prideti(5, 'vital', '{"pulsas":"80"}')$$, 'denied', 'registracija matavimu neraso');
+select bandymas.draudziama($$select public.clinic_save_doc(bandymas.pac(5), bandymas.pv(5), '{"exam":"x"}')$$, 'denied', 'registracija apziuros neraso');
+select bandymas.kaip('k.med', false);
+select public.clinic_save_triage(bandymas.pac(5), bandymas.pv(5), '{"triage":"zalia","allergy":"nera","fields":{"izoliacija":"ne"}}');
+select bandymas.lygu(bandymas.eileje(5) ->> 'risk', 'false', 'medikui nurodzius neizoliuoti, zymos nebera');
+select bandymas.draudziama($$select public.clinic_save_doc(bandymas.pac(5), bandymas.pv(5), '{"exam":" ","fields":{"diagnoze":"x"}}')$$, 'missing:exam', 'be apziuros neiraso');
+select public.clinic_save_doc(bandymas.pac(5), bandymas.pv(5), '{"exam":"Pilvas minkštas","care":"Skysčiai","fields":{"diagnoze":"Gastroenteritas"}}');
+select bandymas.lygu((public.clinic_card(bandymas.pac(5)) -> 'data') - 'scr' ->> 'diagnoze', 'Gastroenteritas', 'diagnoze irasyta');
+select public.clinic_save_doc(bandymas.pac(5), bandymas.pv(5), '{"exam":"Pilvas minkštas","fields":{}}');
+select bandymas.lygu((public.clinic_card(bandymas.pac(5)) -> 'data') ?| '{care,diagnoze}', false, 'istrinti laukai dingsta');
+select bandymas.lygu(public.clinic_card(bandymas.pac(5)) #>> '{data,izoliacija}', 'ne', 'kitu daliu apziura nekeicia');
+select bandymas.draudziama($$select bandymas.prideti(5, 'vital', '{"pastaba":"x"}')$$, 'empty_entry', 'vien pastabos nepakanka');
+select bandymas.draudziama($$select bandymas.prideti(5, 'vital', '{"temperatura":"385"}')$$, 'bad_value:temperatura', 'neimanoma temperatura atmetama');
+select bandymas.draudziama($$select bandymas.prideti(5, 'vital', '{"pulsas":"80"}', now() + interval '1 hour')$$, 'bad_value:kada', 'ateities laikas atmetamas');
+select bandymas.draudziama($$select bandymas.prideti(5, 'vaistas', '{}')$$, 'bad_request', 'nezinoma dalis atmetama');
+select bandymas.draudziama($$select bandymas.prideti(5, 'wound', '{"z_rusis":"trauma"}')$$, 'missing:z_vieta', 'zaizdai butina vieta');
+select bandymas.draudziama($$select bandymas.prideti(5, 'wound', '{"z_vieta":"Blauzda","z_rusis":"trauma","z_oda":["melyna"]}')$$, 'bad_value:z_oda', 'nezinomas variantas atmetamas');
+select bandymas.prideti(5, 'vital', '{"pulsas":"120","temperatura":"38,5","samone":"budrus"}', now(), '00000000-0000-4000-8000-00000000aaaa');
+select bandymas.prideti(5, 'vital', '{"pulsas":"120"}', now(), '00000000-0000-4000-8000-00000000aaaa');
+select bandymas.prideti(5, 'vital', '{"pulsas":"96"}');
+select bandymas.lygu(jsonb_array_length(public.clinic_card(bandymas.pac(5)) #> '{data,vitals}'), 2, 'pakartotas siuntimas antro iraso nesukuria');
+select bandymas.lygu(public.clinic_card(bandymas.pac(5)) #> '{data,vitals,0,v}', '{"pulsas":"120","samone":"budrus","temperatura":"38.5"}', 'matavimai irasyti');
+select bandymas.prideti(5, 'test', '{"gliukoze":"5,4","t_covid":"neigiamas"}'), bandymas.prideti(4, 'wound', '{"z_vieta":"Blauzda","z_rusis":"trauma","z_oda":["silta","paraudusi"]}');
+select bandymas.lygu(public.clinic_card(bandymas.pac(4)) #> '{data,wounds,0,v,z_oda}', '["paraudusi","silta"]', 'zaizda galima papildyti ir baigus');
+select bandymas.draudziama($$select public.clinic_void(bandymas.pac(5), bandymas.pv(5), 'vital', '00000000-0000-4000-8000-00000000aaaa', ' ')$$, 'missing:void_reason', 'klaidingam irasui butina priezastis');
+select public.clinic_void(bandymas.pac(5), bandymas.pv(5), 'vital', '00000000-0000-4000-8000-00000000aaaa', 'Kitas pacientas');
+select bandymas.lygu(public.clinic_card(bandymas.pac(5)) #>> '{data,vitals,0,void,reason}', 'Kitas pacientas', 'klaidingas irasas lieka su priezastimi');
+select bandymas.draudziama($$select public.clinic_void(bandymas.pac(5), bandymas.pv(5), 'vital', '00000000-0000-4000-8000-00000000aaaa', 'x')$$, 'conflict', 'antra karta nezymima');
+select bandymas.baigti(5, '{10,36,45}');
+select bandymas.lygu((public.clinic_card(bandymas.pac(5)) -> 'data') ?& '{exam,vitals,tests,scr,mds}', true, 'baigus viskas lieka');
+select bandymas.kaip('k.reg', false);
+select bandymas.lygu((public.clinic_card(bandymas.pac(5)) -> 'data') ?| '{exam,care,vitals,tests,wounds,diagnoze}', false, 'registracija gydytojo dalies nemato');
+select bandymas.kaip('k.keicia');
+select bandymas.lygu(public.clinic_card(bandymas.pac(5)) #>> '{data,exam}', 'Pilvas minkštas', 'valdymo grandis mato apziura');
+select bandymas.draudziama($$select bandymas.prideti(5, 'vital', '{"pulsas":"80"}')$$, 'denied', 'valdymo grandis nieko neraso');
+select bandymas.kaip('k.adm');
+select bandymas.draudziama($$select bandymas.prideti(5, 'vital', '{"pulsas":"80"}')$$, 'denied', 'nepaskirtas administratorius neraso');
+select bandymas.kaip('k.vad', false);
+select bandymas.lygu((select count(*)::int from jsonb_array_elements(public.clinic_card(bandymas.pac(5)) -> 'log') x where x ->> 'action' in ('add_vital', 'add_test', 'void_vital', 'doc', 'screen')), 7, 'visi irasai zurnale');
 
 -- 8. Netekus misijos netenkama ir klinikos
 select bandymas.kaip('k.adm');
