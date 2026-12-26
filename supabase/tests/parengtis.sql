@@ -63,8 +63,8 @@ select bandymas.draudziama('select * from public.rotation_answers', 'permission 
 select bandymas.kaip('b.adm');
 insert into bandymas.k select 'med', public.save_member('lt-emt', null, 'B Medikas', 'gydytojas', true);
 insert into bandymas.k select 'log', public.save_member('lt-emt', null, 'B Logistas', 'logistas', true);
-select public.check_doc(bandymas.g('log'), k, '2099-01-01') from unnest(array['pasas', 'skiepai']) k;
-select public.check_doc(bandymas.g('med'), k, '2099-01-01') from unnest(array['pasas', 'skiepai']) k;
+select public.check_doc(bandymas.g('log'), k, '2099-01-01') from unnest(array['pasas', 'skiepai', 'sveikata']) k;
+select public.check_doc(bandymas.g('med'), k, '2099-01-01') from unnest(array['pasas', 'skiepai', 'sveikata']) k;
 select bandymas.lygu((select string_agg(x ->> 'ok', ',' order by x ->> 'name') from jsonb_array_elements(public.readiness('lt-emt') -> 'crew') x where x ->> 'name' like 'B %'), 'true,false', 'medikui dar reikia licencijos, logistui ne');
 select public.check_doc(bandymas.g('med'), 'licencija', '2099-01-01');
 select bandymas.lygu((select x ->> 'ok' from jsonb_array_elements(public.readiness('lt-emt') -> 'crew') x where x ->> 'name' = 'B Medikas'), 'true', 'medikas tvarkingas');
