@@ -227,6 +227,14 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Nemokamame plane automatinių atsarginių kopijų nėra. Bent kartą per savaitę: „Failai“ → „Atsisiųsti atsarginę kopiją (JSON)“.
 - Pamirštas slaptažodis: „Administravimas“ → žmogus → „Naujas slaptažodis“.
 
+## Testavimo įrankiai
+
+`/testavimas` (`testavimas.html`, `testavimas.js`, tekstai `testavimas.tekstai.js`) – pagalba testuotojams: pramanyti žmonės su visais anketos duomenimis, dokumentų pavyzdžiai (JPG, PNG, PDF), nuotraukos, QR kodai, klinikos pacientai ir tyčia netinkami failai. Nuoroda yra DEMO juostoje kiekviename lange (`demo.js`). Prisijungti nereikia: puslapis prie duomenų bazės nesijungia ir nieko nesiunčia, viskas sukuriama naršyklėje. **Į tikrąją programą nekelti.**
+
+- `testavimas.asmenys.js`: žmogus skaičiuojamas iš numerio (1–9999), todėl tas pats numeris visiems duoda tą patį žmogų. Pavardės atpažįstamai netikros, asmens kodo kontrolinis skaitmuo tyčia klaidingas (**jei LEMTis pradės jį tikrinti, čia reikės sprendimo**), telefonai prasideda +370 0, paštas – example.com.
+- `testavimas.piesiniai.js`: portretai ir dokumentai piešiami. Dokumentai tyčia nepanašūs į tikrus ir per visą plotą pažymėti „PAVYZDYS / SPECIMEN“, šios žymos nenuimti.
+- Naujas dokumentas pridedamas `DOCS` sąraše, naujas anketos klausimas – funkcijoje `fields`. DEMO dėžių kodai (`BOXES`) atitinka `demo/inventorius.sql`.
+
 ## Projekto eiga
 
 `/d4shboard` (`d4shboard.html`, `.css`, `.js`, žemėlapis `d4zemelapis.js`) rodo projekto darbus, planą ir maketus. Į jį nėra nuorodos iš perjungėjo, o turinį duomenų bazė atiduoda tik sistemos administratoriui su kodu iš telefono. Skirtukai: Apžvalga (esmė viename ekrane), Darbai, Planas, Moduliai, Maketai, Žemėlapis; kiekvienas turi savo adresą, pvz., `#planas`. Turinys yra lentelėje `project_board`, po vieną eilutę skilčiai (`wait`, `plan`, `modules`, `protos`, `docs`, `miles`, `works`, `gates`, minčių žemėlapio medis `map`), maketų vaizdai – eilutėse `img:…`. **Turinio į šią viešą saugyklą nekelti.** Atnaujinama SQL užklausa, puslapio kodo keisti nereikia.
