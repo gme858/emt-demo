@@ -3,6 +3,8 @@
 const $ = id => document.getElementById(id), api = window.EMT, L = window.LAIKAS;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), V = (key, v) => T('akt.' + key, v), s = (key, v) => t('akt.' + key, v);
+/* kelionės planas, daiktai ir dokumentų aplankai į misijos serverį nekeliauja */
+const base = !!window.EMT_CONFIG?.base;
 let trips = null, docs = true, tasks = true, waiting = 0, toastTimer = 0;
 function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
 
@@ -11,7 +13,7 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     const access = await api.access(); if (!access || access.must_change || access.need_code) return location.replace('app');
     const lang = access.teams[0]?.lang; if (window.TEKSTAI[lang]?.akt) window.TKalba = document.documentElement.lang = lang;
-    docs = !access.teams[0]?.off?.includes('dok'); tasks = !access.teams[0]?.off?.includes('mis'); trips = await api.trip.mine(); draw();
+    docs = !base && !access.teams[0]?.off?.includes('dok'); tasks = !access.teams[0]?.off?.includes('mis'); trips = await api.trip.mine(); draw();
   } catch (e) {
     console.error(e);
     $('app').innerHTML = `<main class="login"><div><p>${t('errors.other')}</p><button class="b p" data-do="start">${t('retry')}</button></div></main>`;
@@ -62,8 +64,8 @@ function draw() {
     ${x.kind === 'pratybos' ? `<p class="drill"><b>${t('mis.drill')}.</b> ${t('mis.drillNote')}</p>` : ''}
     <div class="head"><h2>${esc(x.name)}</h2><p class="mut">${esc([x.country, x.place, V('rot', { n: x.no }), x.from && `${x.from} – ${x.to || '…'}`].filter(Boolean).join(' · '))}</p><p>${s('as', { post: post(x.post) })}${x.lead ? `<br>${s('lead', { name: x.lead })}` : ''}</p></div>
     ${x.final ? '' : `<p class="tip" style="margin:0">${s('draft')}</p>`}
-    ${first(x)}${lacks(x)}${takes(x)}${x.info ? `<section class="box"><h3>${s('info')}</h3><p class="pre">${esc(x.info)}</p></section>` : ''}${route(x)}
-    <p class="row">${window.EMT_CONFIG?.base || !tasks ? '' : `<a class="b go" href="uzduotys.html#${esc(encodeURIComponent(x.id))}">${s('jobs')}</a><a class="b go" href="isvykos.html#${esc(encodeURIComponent(x.id))}">${s('outings')}</a><a class="b go" href="registras.html#${esc(encodeURIComponent(x.id))}">${s('events')}</a>`}${docs ? `<a class="b go" href="dokumentai.html#${esc(encodeURIComponent(x.id))}">${s('docs')}</a>` : ''}</p>`}</main>`;
+    ${base ? `<p class="tip" style="margin:0">${s('noTrip')}</p>` : first(x)}${lacks(x)}${base ? '' : takes(x)}${!base && x.info ? `<section class="box"><h3>${s('info')}</h3><p class="pre">${esc(x.info)}</p></section>` : ''}${base ? '' : route(x)}
+    <p class="row">${!tasks ? '' : `<a class="b go" href="uzduotys.html#${esc(encodeURIComponent(x.id))}">${s('jobs')}</a><a class="b go" href="isvykos.html#${esc(encodeURIComponent(x.id))}">${s('outings')}</a><a class="b go" href="registras.html#${esc(encodeURIComponent(x.id))}">${s('events')}</a>`}${docs ? `<a class="b go" href="dokumentai.html#${esc(encodeURIComponent(x.id))}">${s('docs')}</a>` : ''}</p>`}</main>`;
   if (focus) document.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 async function pack(box) {

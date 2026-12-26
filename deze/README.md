@@ -18,7 +18,7 @@ Misijos metu, kai yra ryšys, duomenys kas minutę keliauja abiem kryptimis, bet
 
 | Kas | Kur keičiama | Kryptis |
 |---|---|---|
-| Misijos eiga, žurnalas, rotacijos, komandos sudarymas, klinika | Serveryje | Serveris → debesis |
+| Misijos eiga, žurnalas, rotacijos, komandos sudarymas, klinika, išvykos ir budėjimas, trumpi išėjimai, užduotys, įvykių registras ir incidentai | Serveryje | Serveris → debesis |
 | Nariai, dokumentų galiojimas, paskyros ir teisės, įranga, standartinė sudėtis, kortelės laukai | Debesyje | Debesis → serveris |
 
 Be ryšio abi pusės rodo paskutinius gautus duomenis. Misijos, klinikos ir komandos sudarymo languose juosta parašo, kurio laiko jie yra. Žmogui, kuriam debesyje atimta prieiga, ji dingsta ir serveryje, kai tik šis pasiekia debesį. Slaptažodžio keitimas debesyje serverio nepasiekia.
@@ -29,9 +29,9 @@ Tame pačiame lange matyti visų serverių būsena, paskutinis atsiliepimas, dar
 
 **Keli serveriai** gali dirbti vienu metu, jei kiekvienas turi savo misiją. Du serveriai toje pačioje misijoje negalimi (atsarginis tik perima darbą). Komandai bendri dalykai – nariai, standartinė sudėtis, klinikos kortelės laukai – keičiami tik debesyje, todėl serveriai vienas kitam netrukdo. Pakeisti kortelės laukai misijos metu galioja naujoms kortelėms, kai tik pasiekia serverį.
 
-**Kas nekeliauja į serverį:** slaptažodžiai, telefono kodai, narių kortelės (kontaktai, sveikata), biudžetas. Žmonės gauna laikinus slaptažodžius, o administratoriai serveryje telefoną susieja iš naujo.
+**Kas nekeliauja į serverį:** slaptažodžiai, telefono kodai, narių kortelės (kontaktai, sveikata), biudžetas, misijos dokumentai, inventorius ir „Vykimas ir atvykimas“ (kelionės atkarpos, daiktai). Žmonės gauna laikinus slaptažodžius, o administratoriai serveryje telefoną susieja iš naujo.
 
-**Pacientų kortelės į debesį nesiunčiamos.** Siunčiami tik pacientų skaičiai pagal dieną. Siųsti korteles galima leisti tik DEMO aplinkoje; tikrai misijai pirma reikia įstaigos sprendimo.
+**Kas serveryje gauna paskyrą:** sistemos administratoriai, turintys Misijų ar Personalo teisę ir visi į misiją paskirti nariai, kad galėtų pasižymėti išeidami ir matyti savo užduotis.
 
 ## Išbandyti savo „Mac“ kompiuteryje
 
@@ -77,7 +77,7 @@ Debesyje vieną kartą paleidžiami `sql/bendra.sql`, `sql/debesis.sql`, `sql/de
 Joje iš anksto paleidžiamas tik `idiegti`. Sugedus pagrindinei: ją išjunkite, atsarginėje paleiskite `./lemtis.sh atkurti <naujausia kopija>` ir įrašykite kopijų slaptažodį. Naudotojų slaptažodžiai ir sertifikatas lieka tie patys; atsarginei turi atitekti tas pats tinklo adresas.
 
 - Įrašai po paskutinės kopijos (iki minutės) gali dingti. Tuos, kuriuos debesis jau spėjo gauti, atsarginė susigrąžina pati. Pacientų kortelės be leidimo į debesį nesiunčiamos, todėl jų taip susigrąžinti negalima.
-- Jei tas pats dienos numeris duotas dviem pacientams, susigrąžintas gauna kitą numerį.
+- Jei tas pats numeris duotas dviem pacientams ar dviem laiškams, susigrąžintas gauna kitą numerį. Jei tas pats žmogus pažymėtas dviejose vietose, lieka naujesnis įrašas.
 - Įsijungęs senasis serveris, pasiekęs debesį, užsirakina. **Be interneto jis apie pakeitimą nežino**, todėl abiejų vienu metu nejunkite.
 
 ## Ribos
