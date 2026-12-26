@@ -92,7 +92,9 @@ async function start() {
     if (!access) { await api.signOut(); return; }
     if (access.must_change) return drawFirstPassword();
     if (access.need_code) return await drawEnroll();
-    pickTeam(); if (!team) return drawOff();
+    pickTeam();
+    /* svečias komandos neturi: jo vieta – savo mokymų puslapis */
+    if (!team) return await api.guest.mine().catch(e => (console.warn(e), null)) ? location.replace('svecias') : drawOff();
     /* prisijungus iš projekto eigos lango, grįžtama į jį */
     if (location.hash === '#d4shboard' && team.sys && !team.helper) return location.replace('d4shboard');
     if (foreign()) { notices = await api.notices(); badge = null; profile = null; missions = []; trips = []; return route(); }
@@ -129,7 +131,7 @@ const talkAt = x => new Intl.DateTimeFormat('lt-LT', { timeZone: 'Europe/Vilnius
 /* mokymų grupės: due – įvyko, bet nepažymėta, kas baigė; wait – kiek kandidatų laukia grupės */
 const groups = () => [...(work?.groups?.due || []).map(x => ({ name: x.name, text: t('groupDue'), href: `${team.levels.atr >= 1 ? 'atranka' : 'mokymai'}.html#g/${encodeURIComponent(x.id)}` })), ...work?.groups?.wait ? [{ name: T('groupWait', { n: work.groups.wait }), text: t('groupMake'), href: 'atranka.html#grupes' }] : []];
 /* kvietimai į mokymus, kuriuose laikas atrinkti arba pažymėti dalyvavusius */
-const callsDue = () => (work?.calls || []).map(x => ({ name: x.name, text: t(x.do === 'done' ? 'callDone' : 'callPick'), href: 'mokymai#v/' + encodeURIComponent(x.id) }));
+const callsDue = () => (work?.calls || []).map(x => ({ name: x.name, text: t({ done: 'callDone', check: 'callCheck' }[x.do] || 'callPick'), href: 'mokymai#v/' + encodeURIComponent(x.id) }));
 /* misijos užduoties laikas rodomas misijos vietos laiku */
 const jobAt = x => new Intl.DateTimeFormat('lt-LT', { timeZone: x.tz || 'Europe/Vilnius', dateStyle: 'short', timeStyle: 'short' }).format(new Date(x.due));
 /* dokumentai, su kuriais dar nesusipažinta; pirmas – anksčiausio termino */

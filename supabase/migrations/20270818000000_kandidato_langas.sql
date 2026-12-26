@@ -1,5 +1,5 @@
 -- Paprastesnis kandidato langas: paaiškinimai prie dokumentų, pagalbos kontaktas, pasiruošimas anketai ir klausimai, rodomi tik atsakius į kitą.
--- Paleidžiama vieną kartą po 20270816000000_mokymu_kvietimai.sql, prieš įkeliant langus. Seni langai su nauja baze veikia kaip anksčiau.
+-- Paleidžiama vieną kartą po 20270817000000_mokymu_sveciai.sql, prieš įkeliant langus. Seni langai su nauja baze veikia kaip anksčiau.
 --
 -- Taisyklės:
 --  * selection_setup.docs[]: why – kam reikia, wher – kur gauti, fits – kas tinka (nebūtini, iki 500 ženklų);
