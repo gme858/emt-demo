@@ -270,6 +270,15 @@ window.EMT = (() => {
       to: async (id, version, state) => ok(await sb.rpc('training_set_state', { p_id: id, p_version: version, p_to: state })),
       remind: async (id, version) => ok(await sb.rpc('training_remind', { p_id: id, p_version: version })),
     },
+    /* mokymų grupės iš kandidatų: mato Atranka ir Mokymai. Migracijos dar nesant, grąžinama null */
+    group: {
+      state: async team => { const r = await sb.rpc('group_state', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      save: async (team, id, version, p) => ok(await sb.rpc('group_save', { p_team: team, p_id: id, p_version: version, p })),
+      mark: async (id, version, p, done) => ok(await sb.rpc('group_mark', { p_id: id, p_version: version, p, p_done: done })),
+      cancel: async (id, version) => ok(await sb.rpc('group_cancel', { p_id: id, p_version: version })),
+      next: async (id, version, who) => ok(await sb.rpc('group_next', { p_id: id, p_version: version, p_who: who })),
+      going: async (id, version, on) => ok(await sb.rpc('my_group_going', { p_id: id, p_version: version, p_on: on })),
+    },
     job: {
       state: async id => ok(await sb.rpc('job_state', { p_id: id })),
       brief: async id => ok(await sb.rpc('job_brief', { p_id: id })),
@@ -284,6 +293,8 @@ window.EMT = (() => {
       old: async id => ok(await sb.rpc('event_old', { p_event: id })),
       save: async (id, event, version, p) => ok(await sb.rpc('event_save', { p_id: id, p_event: event, p_version: version, p })),
       incident: async (id, p) => ok(await sb.rpc('incident_add', { p_id: id, p })),
+      form: async (id, seen, p) => ok(await sb.rpc('incident_form', { p_incident: id, p_seen: seen, p })),
+      book: async id => ok(await sb.rpc('event_book', { p_id: id })),
       act: async (id, what, note) => ok(await sb.rpc('incident_act', { p_incident: id, p_what: what, p_note: note })),
     },
     /* išvykos į užduotis misijos metu */

@@ -1,6 +1,6 @@
 /* Mokymų lango tekstai: papildo tekstai.js */
 Object.assign(window.TEKSTAI.lt, { mok: {
-  tabs: { mano: 'Mano kursai', baige: 'Kas baigė', kursai: 'Kursai' }, all: { mano: 'Visi mano kursai', baige: 'Visi privalomi kursai', kursai: 'Visi kursai' }, gone: 'Šio kurso nebėra arba jis Jums neskirtas.', edit: 'Redaguoti',
+  tabs: { mano: 'Mano kursai', baige: 'Kas baigė', kursai: 'Kursai', grupes: 'Grupės' }, all: { mano: 'Visi mano kursai', baige: 'Visi privalomi kursai', kursai: 'Visi kursai' }, gone: 'Šio kurso nebėra arba jis Jums neskirtas.', edit: 'Redaguoti',
   who: { all: 'Visi nariai', medic: 'Medikai', logist: 'Logistai', cand: 'Kandidatai' }, kinds: { file: 'Dokumentas', live: 'Vaizdo seminaras', quiz: 'Klausimai', video: 'Vaizdo įrašas' },
   /* nario langas */
   hero: 'Iki {date} reikia baigti kursą „{name}“', heroLate: 'Terminas praėjo {date}: baikite kursą „{name}“', heroReminder: 'Instruktorius primena šį kursą.', heroMore: 'Iš viso nebaigtų privalomų kursų: {n}.', fine: 'Visus privalomus kursus baigėte', fineText: 'Kai bus paskirtas naujas kursas, jis atsiras čia.',

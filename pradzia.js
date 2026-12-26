@@ -172,7 +172,7 @@ const Y = (key, v) => S('day.' + key, v), next = (iso, n) => new Date(Date.parse
 const say = (iso, o) => new Date(iso).toLocaleDateString(lang(), { timeZone: 'UTC', ...o }), cap = x => x.replace(/^./, c => c.toUpperCase());
 const long = (iso, today) => gap(today, iso) < 2 ? Y(gap(today, iso) ? 'tomorrow' : 'today') : cap(say(iso, { weekday: 'long' })) + ', ' + say(iso, { month: 'long', day: 'numeric' });
 /* įvykiai (išvykimas, rotacija, 72 val.) rodomi, bet darbais neskaičiuojami */
-const EVENTS = ['go', 'from', 'to', 'limit', 'talk'], work = x => !EVENTS.includes(x.k), open = x => work(x) && !x.done;
+const EVENTS = ['go', 'from', 'to', 'limit', 'talk', 'group'], work = x => !EVENTS.includes(x.k), open = x => work(x) && !x.done;
 const hour = t => new Date(t).toLocaleTimeString(lang(), { timeZone: 'Europe/Vilnius', hour: '2-digit', minute: '2-digit' });
 /* eilutė: [kas, paaiškinimas] */
 const LINE = {
@@ -181,17 +181,18 @@ const LINE = {
   from: x => [Y('from', { no: x.no }), [x.place]], to: x => [Y('to', { no: x.no }), [x.place]],
   limit: x => [Y('limit', { time: hour(x.at) }), [x.place]],
   talk: x => [Y('talk', { time: hour(x.at), name: x.text }), [x.me && Y('talkMe'), x.remote ? Y('remote') : x.place]],
+  group: x => [x.at ? Y('group', { time: hour(x.at), name: x.text }) : x.text, [x.place]],
   docs: x => [N(x.late ? 'day.docsLate' : 'day.docs', x.n), []], lots: x => [N(x.late ? 'day.lotsLate' : 'day.lots', x.n), []],
   own: x => [Y(x.late ? 'ownLate' : 'own', { name: x.text || T('sit.man.kinds')[x.kind] || x.kind }), []], need: x => [Y('need', { name: x.text || T('sit.man.kinds')[x.kind] || x.kind }), []],
 };
-const goTo = (x, links) => x.mod === 'mis' && !x.ref ? '' : ['task', 'go'].includes(x.k) ? `vykimas.html#${encodeURIComponent(x.ref)}/${x.no}/${x.k === 'go' ? 'kelias' : 'darbai'}` : x.mod === 'mis' ? 'misijos.html#' + encodeURIComponent(x.ref) : x.k === 'talk' ? 'atranka.html#' + encodeURIComponent(x.ref) : links[x.mod];
+const goTo = (x, links) => x.mod === 'mis' && !x.ref ? '' : ['task', 'go'].includes(x.k) ? `vykimas.html#${encodeURIComponent(x.ref)}/${x.no}/${x.k === 'go' ? 'kelias' : 'darbai'}` : x.mod === 'mis' ? 'misijos.html#' + encodeURIComponent(x.ref) : x.k === 'group' ? 'atranka.html#g/' + encodeURIComponent(x.ref) : x.k === 'talk' ? 'atranka.html#' + encodeURIComponent(x.ref) : links[x.mod];
 function drawDay(d, links, see) {
   const { today, undated } = d.days, all = d.days.items.filter(x => see.includes(x.mod) || x.me), of = iso => all.filter(x => x.d === iso), days = Array.from({ length: 14 }, (_, i) => next(today, i));
   if (!days.includes(chosen)) chosen = today;
   const now = of(today), n = now.filter(open).length, late = now.filter(x => x.late).length;
   const head = [n ? N('day.wait', n) : Y(now.some(work) ? 'allDone' : 'nothing'), Y('note'), late ? N('day.lateN', late) : ''];
   const strip = `<div class="strip"><div role="group" aria-label="${esc(Y('aria'))}">${days.map(iso => {
-    const l = of(iso), left = l.filter(open), go = l.find(x => x.k === 'go'), tag = go ? Y(go.what === 'cargo' ? 'cargoTag' : 'goTag') : iso === today ? Y('today') : l.some(x => x.k === 'limit') ? Y('limitTag') : l.some(x => x.k === 'from' || x.k === 'to') ? Y('rotTag') : l.some(x => x.k === 'talk') ? Y('talkTag') : '';
+    const l = of(iso), left = l.filter(open), go = l.find(x => x.k === 'go'), tag = go ? Y(go.what === 'cargo' ? 'cargoTag' : 'goTag') : iso === today ? Y('today') : l.some(x => x.k === 'limit') ? Y('limitTag') : l.some(x => x.k === 'from' || x.k === 'to') ? Y('rotTag') : l.some(x => x.k === 'talk') ? Y('talkTag') : l.some(x => x.k === 'group') ? Y('groupTag') : '';
     return `<button class="day${go ? ' out' : ''}" data-do="homeDay" data-id="${iso}" data-key="d${iso}" aria-pressed="${iso === chosen}" aria-label="${esc([long(iso, today), left.length ? N('day.count', left.length) : Y('free'), iso === today ? '' : tag].filter(Boolean).join('. '))}"><span>${esc(cap(say(iso, { weekday: 'short' })))}</span><b>${+iso.slice(8)}</b><span class="marks">${left.slice(0, 8).map(x => `<i${x.late ? ' class="late"' : ''}></i>`).join('')}${left.length > 8 ? `<em>+${left.length - 8}</em>` : ''}</span><span class="tag1">${esc(tag)}</span></button>`;
   }).join('')}</div></div>`;
   /* pirma vėluojantys, tada įvykiai ir paties žmogaus darbai, tada kiti jo modulių tvarka */
