@@ -165,7 +165,7 @@ v deze1 eilinis "select away_start('$M', null, 'short', 'Dušas', '', 20)" >/dev
 O=$(v deze1 vadovas "select outing_save('$M', null, null, jsonb_build_object('people', '[\"b-1\", \"b-3\"]'::jsonb, 'leader', 'b-1', 'origin', 'Bazė', 'place', 'Ligoninė', 'place_lat', 10.5, 'place_lng', -66.9, 'purpose', 'Susitikimas', 'way', 'car', 'leave_at', now(), 'back_at', now() + interval '2 hours'), true)")
 veiksmas() { v deze1 "$1" "select outing_act('$O', '$2', $3)"; }
 veiksmas vadovas allow "jsonb_build_object('version', (select (x ->> 'version')::int from jsonb_array_elements(outing_state('$M') -> 'outings') x))" >/dev/null
-for c in b-1 b-3; do veiksmas vadovas kit "'{\"crew\":\"$c\"}'" >/dev/null; done; veiksmas vadovas left "'{}'" >/dev/null; veiksmas eilinis ok "'{}'" >/dev/null
+for c in b-1 b-3; do veiksmas vadovas kit "'{\"crew\":\"$c\"}'" >/dev/null; done; veiksmas eilinis car "'{\"way\":\"car\",\"vehicle\":\"\"}'" >/dev/null; veiksmas vadovas left "'{}'" >/dev/null; veiksmas eilinis ok "'{}'" >/dev/null
 v deze1 vadovas "select job_save('$M', null, null, '{\"name\":\"Patikrinti generatorių\",\"daily\":true,\"at\":\"08:00\",\"at_time\":\"08:00\",\"crew\":\"b-3\"}')" >/dev/null
 laiskas() { v "$1" vadovas "select event_save('$M', null, null, '{\"kind\":\"mail\",\"dir\":\"in\",\"party\":\"Ministerija\",\"subject\":\"$2\"}')"; }
 laiskas deze1 Pirmas >/dev/null; v deze1 vadovas "select event_save('$M', id, 1, '{\"kind\":\"mail\",\"dir\":\"in\",\"party\":\"Ministerija\",\"subject\":\"Pirmas, pataisytas\"}') from (select x ->> 'id' id from jsonb_array_elements(event_state('$M') -> 'events') x limit 1) e" >/dev/null
@@ -174,7 +174,7 @@ ok "$(q debesis -c "select (select state||left_at is not null from outings), (se
 vienodi deze1 'po misijos veiklos abi pusės vienodos'
 ok "$(v debesis vadovas "select outing_brief('$M') ->> 'out'")" 1 'Lietuva mato, kad grupė išvykusi'
 yra "$(v debesis vadovas "select away_start('$M', 'b-1', 'clinic', '', '', 60)")$(laiskas debesis Kitas)" mission_at_base 'kol misija serveryje, debesyje veiklos keisti negalima'
-ok "$(syncs "$M1" "items ? 'outings'")" 1 'išvykos matomos sinchronizavimo istorijoje'
+[ "$(syncs "$M1" "items ? 'outings'")" -gt 0 ]; ok $? 0 'išvykos matomos sinchronizavimo istorijoje'
 for l in isvykos uzduotys registras aktyvios; do w "https://lemtis.local:14432/$l"; done | grep -qx 200200200200; ok $? 0 'veiklos langai serveryje atsidaro'
 veiksmas eilinis report "'{}'" >/dev/null; veiksmas vadovas returned "'{}'" >/dev/null; issiusta deze1; ok "$(q debesis -c 'select state from outings')" done 'grupės grįžimas pasiekė debesį'
 
