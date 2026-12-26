@@ -257,6 +257,20 @@ Langas `inventorius.html`: dėžės, prekės, galiojimas, siuntos. Lentelės `in
 
 Bandymai: `supabase/tests/inventorius.sql`.
 
+### Mokymai
+
+Langas `mokymai.html`: nario kursai, kas ką baigė ir kursų kūrimas. Lentelės `trainings`, `training_parts`, `training_files`, `training_marks`, `training_going`, `training_passes`. Migracija `20270720000000_mokymai.sql`.
+
+- Kursas sudarytas iš dalių: dokumentas (PDF, vaizdas, „Office“, iki 5 MB), vaizdo seminaras (data ir nuoroda), klausimai, vieta vaizdo įrašui. Pačių vaizdo įrašų dar nėra, ir kursui baigti šios dalies nereikia.
+- Teisė `mok`: mato, kas baigė; kuria, skelbia ir primena; administruoja (dar nuima nuo skelbimo). Nariui ir kandidatui teisės nereikia: jie gauna tik paskelbtus savo komandos kursus (`my_training`), kandidatas – tik skirtus kandidatams.
+- Teisingi atsakymai nariui nesiunčiami, juos tikrina `my_training_mark`.
+- Baigimo įrašas nekeičiamas. Likus 60 dienų iki galiojimo pabaigos (trumpam galiojimui – ketvirčiui laiko) kursą galima baigti iš naujo.
+- Priminimas rodomas nebaigusiųjų pradžios lange, laiškai nesiunčiami. Ne dažniau kaip kartą per dieną.
+- Nebaigtas kursas išvykti į misiją netrukdo, baigti kursai matomi nario kortelėje (`member_training`).
+- Mokymų failai nešifruojami, jiems skirta iki 150 MB komandai. Asmens duomenų ir pacientų nuotraukų nekelti.
+
+Bandymai: `supabase/tests/mokymai.sql`.
+
 ### Aktyvios misijos (nario langas)
 
 `aktyvios.html` (`aktyvios.js`, `aktyvios.tekstai.js`), nuoroda atsiranda pradžios lange. Migracija `20270709000000_aktyvios_misijos.sql`, funkcijos `my_trips` ir `my_pack`.

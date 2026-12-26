@@ -1,9 +1,9 @@
 /* Aplikacijų perjungėjas: kokias aplikacijas mato žmogus. Naudoja pradžios langas ir kiekviena aplikacija. */
 (() => {
   /* aplikacijos, kurios jau veikia; kitos rodomos kaip dar kuriamos */
-  const PAGES = { proj: 'biudzetas.html', kom: 'personalas.html', mis: 'misijos.html', atr: 'atranka.html', inv: 'inventorius.html', bib: 'bendri.html' };
+  const PAGES = { proj: 'biudzetas.html', kom: 'personalas.html', mis: 'misijos.html', atr: 'atranka.html', inv: 'inventorius.html', bib: 'bendri.html', mok: 'mokymai.html' };
   /* atidaromos ir tuščios: pirmą įrašą sukuria pats žmogus */
-  const EMPTY = ['mis', 'kom', 'atr', 'inv', 'bib'];
+  const EMPTY = ['mis', 'kom', 'atr', 'inv', 'bib', 'mok'];
 
   /* teisės be savo lango: jos tik atveria daugiau duomenų kitose aplikacijose */
   const RIGHTS = ['svk', 'kvs'];

@@ -4,10 +4,13 @@ window.TEKSTAI = {
     system: 'LEMTis', systemAbout: 'Lietuvos EMT komandos informacinė sistema',
     modules: {
       proj: ['Projektai', 'Biudžetas, pirkimai, vykdymas'], inv: ['Inventorius', 'Prekės, dėžės, galiojimas, siuntos'], kvs: ['Kontroliuojami vaistai', 'Jų pavadinimai, kiekiai ir vietos inventoriuje'],
-      kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], atr: ['Atranka', 'Kandidatai, jų dokumentai, kelias iki nario'],
+      kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], atr: ['Atranka', 'Kandidatai, jų dokumentai, kelias iki nario'], mok: ['Mokymai', 'Kursai, vaizdo seminarai, kas ką baigė'],
       svk: ['Narių sveikata', 'Kraujo grupė, skiepai, vaistai, alergijos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'], bib: ['Bendri dokumentai', 'SOP, tvarkos, formos visai komandai'],
     },
     levels: ['Nemato', 'Mato', 'Keičia', 'Administruoja'],
+
+    /* mokymų kortelė pradžios lange ir kandidato puslapyje */
+    train: { title: 'Mokymai', due: 'Iki {date} baikite „{name}“', late: 'Terminas praėjo {date}: „{name}“', renew: 'Nebegalioja nuo {date}, baikite iš naujo: „{name}“', reminded: 'Instruktorius primena.', fine: 'Privalomus kursus baigėte', free: 'Kursai, kuriuos galite peržiūrėti' },
 
     /* prisijungimas */
     username: 'Vartotojo vardas', password: 'Slaptažodis', signIn: 'Prisijungti', signOut: 'Atsijungti', back: 'Grįžti',
@@ -45,7 +48,7 @@ window.TEKSTAI = {
       title: 'Moduliai', note: 'Išjungto modulio komandoje nemato niekas, taip pat ir administratoriai. Duomenys ir teisės neištrinami: įjungus viskas grįžta, kaip buvo.', none: 'Šioje aplinkoje modulių jungti dar negalima.',
       off: 'Išjungtas', partOff: 'Išjungta', offBy: 'Išjungė {by}, {at}.', turnOff: 'Išjungti', turnOn: 'Įjungti', turnOffOf: 'Išjungti: {name}', turnOnOf: 'Įjungti: {name}',
       stopOff: 'Pirmiausia išjunkite: {list}. Be šio modulio jie neveikia.', stopOn: 'Pirmiausia įjunkite: {list}.', atBase: 'Misija susieta su misijos serveriu. Išjungti bus galima, kai ji bus grąžinta arba serveris pažymėtas prarastu.',
-      with: { mis: 'Kartu išsijungia Klinika, Vykimas ir atvykimas bei Misijos dokumentai.', kom: 'Kartu išsijungia nario pažymėjimai ir narių sveikatos duomenys.', inv: 'Kartu išsijungia kontroliuojamų vaistų sąrašas.', atr: 'Kandidatai nebegalės atidaryti savo puslapio, neveiks ir išsiųstos nuorodos.' },
+      with: { mis: 'Kartu išsijungia Klinika, Vykimas ir atvykimas bei Misijos dokumentai.', kom: 'Kartu išsijungia nario pažymėjimai ir narių sveikatos duomenys.', inv: 'Kartu išsijungia kontroliuojamų vaistų sąrašas.', atr: 'Kandidatai nebegalės atidaryti savo puslapio, neveiks ir išsiųstos nuorodos.', mok: 'Nariai ir kandidatai nebematys savo kursų.' },
       people: 'Teisę turi žmonių: {n}.', use: { mis: 'Nebaigtų misijų ir pratybų: {n}.', kli: 'Neišvykusių pacientų: {n}.', vyk: 'Neatliktų užduočių: {n}.', dok: 'Įkeltų dokumentų: {n}.', kom: 'Aktyvių narių: {n}.', atr: 'Vykstančių atrankų: {n}.', inv: 'Neužbaigtų siuntų: {n}.', bib: 'Įkeltų dokumentų: {n}.' },
       hidden: 'Išjungti moduliai čia nerodomi: {list}. Jų teisės išsaugotos.',
     },

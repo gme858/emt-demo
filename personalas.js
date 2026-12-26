@@ -7,7 +7,7 @@ const t = (key, v = {}) => esc(T(key, v)), k = (key, v) => t('kom.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, roleName = r => T('mis.roles')[r] || r, kindName = d => d.name || T('kom.kinds')[d.kind] || state?.kind_names?.[d.kind] || d.kind;
 
-let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, cards = null, badges = null, picks = null, setup = null, cardOf = '', find = '', role = '';
+let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, train = null, cards = null, badges = null, picks = null, setup = null, cardOf = '', find = '', role = '';
 const open1 = () => state?.crew.find(c => c.id === location.hash.slice(1)), canEdit = () => state.level >= 2;
 
 let toastTimer = 0;
@@ -29,11 +29,11 @@ async function start() {
 async function load() {
   const next = await api.crew.list(team.id), id = location.hash.slice(1), c = next.level >= 2 && next.crew.some(c => c.id === id) ? await api.crew.card(id) : null;
   const has = next.crew.some(c => c.id === id), old = photo?.id === id ? photo : null;
-  const [f, ph, fs, bg] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id), api.crew.badge(id)]) : [];
+  const [f, ph, fs, bg, tr] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id), api.crew.badge(id), api.training.member(id).catch(e => (console.warn(e), null))]) : [];
   const cs = await api.crew.badgeCards(team.id), bs = id === PRINT && cs && next.level >= 2 ? await api.crew.badges(team.id) : null; await PAZYMEJIMAS.ready();
   const sl = !id && team.levels.atr >= 1 ? await api.selection.list(team.id).catch(e => { console.warn(e); return null; }) : null, su = id === ADMIN && next.level >= 3 ? await api.crew.setup(team.id) : null;
   state = next; cards = cs; badges = bs; if (location.hash.slice(1) !== id) return; picks = sl; setup = su;
-  sheet = f || null; files = fs || null; badge = bg || null; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
+  sheet = f || null; files = fs || null; badge = bg || null; train = tr || null; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
 const quiet = () => { if (team && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
@@ -162,6 +162,11 @@ function otherFiles(edit) {
     ${list.map(f => `<div class="li"><span class="grow"><b>${esc(name(f))}</b><span class="mut sub">${k('files.info', { date: L.show(f.at, L.HOME), by: f.by })}</span></span>${edit ? `<button class="b" data-do="dropFile" data-id="${esc(f.id)}" data-key="x${esc(f.id)}" aria-label="${k('files.remove')}: ${esc(name(f))}">${k('files.remove')}</button>` : ''}${fileRow([f], name(f))}</div>`).join('') || `<p class="mut">${k('files.none')}</p>`}</section>`;
 }
 /* pažymėjimas: tik narių, kurie dabar yra komandoje; kandidatai nario kortelės neturi */
+/* mokymai: baigti kursai ir privalomi, kurių dar trūksta */
+function trainBox() {
+  const now = new Date().toLocaleDateString('sv', { timeZone: 'Europe/Vilnius' }), dead = x => x.until && x.until < now;
+  return !train?.length ? '' : `<section class="box"><h3>${esc(T('modules').mok[0])}</h3>${train.map(x => `<div class="li"><span class="grow"><b>${esc(x.title)}</b>${x.must ? ` <span class="mut">${k('train.must')}</span>` : ''}${x.at ? `<span class="mut sub">${k('train.at', { date: x.at })}</span>` : ''}</span><span class="tag ${!x.at || dead(x) ? x.at || x.due < now ? '' : 'soon' : 'good'}">${!x.at ? k('train.due', { date: x.due }) : dead(x) ? k('train.over', { date: x.until }) : x.until ? k('train.until', { date: x.until }) : k('train.forever')}</span></div>`).join('')}</section>`;
+}
 function badgeBox(c, edit) {
   if (!badge || !c.active) return '';
   const b = { ...badge, photo: photo?.data }, has = badge.code, account = badge.accounts?.find(a => a.id === badge.account);
@@ -244,6 +249,7 @@ function drawCard(c) {
     <section class="box"><h3>${k('docs')}</h3><p class="mut" style="margin:-6px 0 8px">${k('docsNote')}</p>${c.docs.map(d => `<div class="li"><span class="grow"><b>${esc(kindName(d))}</b>${d.travel ? ` <span class="mut">${k('must')}</span>` : ''}<span class="mut sub">${d.checked ? k('checked', { date: d.checked, by: d.by }) : ''}</span></span><span class="tag ${{ good: 'good', soon: 'soon', bad: '', none: 'none' }[tone(d)]}">${esc(stateText(d))}</span>${edit ? `<button class="b" data-do="doc" data-kind="${d.kind}" data-key="d${d.kind}" aria-label="${k('mark')}: ${esc(kindName(d))}">${k('mark')}</button>` : ''}${fileRow(filesOf(d.kind), kindName(d))}</div>`).join('')}</section>
     ${otherFiles(edit)}
     ${badgeBox(c, edit)}
+    ${trainBox()}
     ${sheet && (sheet.answers || (sheet.health && sheet.see_health)) ? `<section class="box"><h3>${t('ank.title')}</h3><div class="row"><p class="grow mut">${t('ank.checked', { date: sheet.checked })}</p><button class="b" data-do="sheet" data-key="sheet">${t('ank.open')}</button></div></section>` : ''}
     ${!edit ? `<p class="tip">${k('hidden')}</p>` : !v ? `<p class="mut">${t('loading')}</p>` : `<section class="box"><h3>${k('contacts')}</h3><dl>${['phone', 'email', 'workplace', 'position', 'langs', 'licence_no'].map(row).join('')}</dl></section>
     <section class="box"><h3>${k('kin')}</h3><p class="mut" style="margin:-6px 0 12px">${k('kinNote')}</p><div class="kins">${[1, 2].map(n => v[`kin${n}_name`] || v[`kin${n}_phone`] || n === 1 ? `<dl>${['name', 'rel', 'phone'].map(f => row(`kin${n}_${f}`)).join('')}</dl>` : '').join('')}</div></section>
