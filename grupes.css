@@ -5,5 +5,6 @@
 .gp-form .count2{font-weight:700;margin:6px 0 0}.gp-form summary{padding:10px 0;cursor:pointer;font-weight:600}
 .gp-form .gm{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px}.gm legend{padding:0 6px;margin-left:-6px}
 .gp-segs{display:flex;flex-wrap:wrap;gap:8px}.gp-form .gp-segs label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-weight:600}.gp-segs input{width:20px;height:20px;margin:0;accent-color:var(--green)}.gp-segs label:has(:checked){border-color:var(--green);background:var(--okP)}
+.gp-form .gp-num{max-width:140px;display:block;margin-bottom:10px}
 .gp-wait{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.gp-wait p{margin:0}.gp-pre{white-space:pre-wrap}
 @media(max-width:620px){.gp-segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gp-form .gp-segs label{flex-direction:column;justify-content:center;gap:4px;padding:8px 4px;font-size:15px}.gp-form .gm{padding:12px}.gp-tags{justify-content:flex-start}}
