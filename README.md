@@ -86,6 +86,16 @@ Bandymai: `supabase/tests/isvaizda.sql`.
 
 Bandymai: `supabase/tests/zurnalas.sql`.
 
+### Mokymų grupės
+
+Kandidatai, kurie kartu eina į įvadinius mokymus (vėliau ir į pratybas). Vienas įrašas (`train_groups`, `train_group_people`) rodomas Atrankoje ir Mokymuose, adresai abiejuose `#grupes` ir `#g/<grupė>`, langą piešia bendras `grupes.js`. Migracija `20270722000000_mokymu_grupes.sql`.
+
+- Kurių etapų kandidatai renkami į grupes, pažymima Atrankos nustatymuose (`selection_setup`, `stages[].group`).
+- Sudaro ir rezultatus žymi turintys teisę „Atranka“ arba „Mokymai“ (2), į kitą etapą perkelia tik vedantys atranką.
+- Kandidatas vienu metu gali būti vienoje nebaigtoje grupėje. Savo puslapyje mato laiką, vietą ir savo rezultatą, bet ne kitus dalyvius ir ne pastabas.
+
+Bandymai: `supabase/tests/grupes.sql`.
+
 ### Modulių jungikliai
 
 „Administravimas“ → „Moduliai“ (`app#moduliai`, tik sistemos administratoriui): modulį arba misijos dalį (Klinika, Vykimas ir atvykimas, Misijos dokumentai) galima išjungti visai komandai. Migracija `20270712000000_moduliu_jungikliai.sql`, lentelės `module_switches` (kas jungiama ir nuo ko priklauso) ir `team_modules_off`, funkcijos `module_state`, `set_module`.

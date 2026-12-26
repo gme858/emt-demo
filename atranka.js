@@ -8,7 +8,7 @@ const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, roleName = r => r ? T('mis.roles')[r] || r : T('atr.noRole');
 
 let access = null, team = null, state = null, card = null, draft = null;
-const here = () => location.hash.slice(1), onSettings = () => here() === 'nustatymai', canEdit = () => state.level >= 2;
+const here = () => location.hash.slice(1), onSettings = () => here() === 'nustatymai', onGroups = () => here() === 'grupes' || here().startsWith('g/'), canEdit = () => state.level >= 2;
 const open1 = () => state.list.find(c => c.id === here());
 const stages = () => state.setup.stages, stageNo = id => stages().findIndex(s => s.id === id), stage = id => stages()[stageNo(id)];
 
@@ -29,7 +29,7 @@ async function start() {
   }
 }
 async function load() {
-  const id = here(), next = await api.selection.list(team.id), c = next.level >= 2 && next.list.some(c => c.id === id) ? await api.selection.card(id) : null;
+  const id = here(), [next] = await Promise.all([api.selection.list(team.id), GP.load({ team: team.id, cards: true, toast, quiet, saved: async text => { toast(text); await load(); } })]), c = next.level >= 2 && next.list.some(c => c.id === id) ? await api.selection.card(id) : null;
   if (here() !== id) return;
   state = next; card = c; draw();
 }
@@ -48,11 +48,11 @@ function shell(body) {
 }
 function draw() {
   const focus = document.activeElement?.dataset?.key;
-  if (onSettings()) drawSettings(); else if (open1()) drawCard(open1()); else drawList();
+  if (onSettings()) drawSettings(); else if (onGroups()) shell(here() === 'grupes' ? `<a class="back" href="#">← ${a('all')}</a>${GP.listPage()}` : GP.onePage(here().slice(2))); else if (open1()) drawCard(open1()); else drawList();
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 const stageText = c => T('atr.stageOf', { n: stageNo(c.stage) + 1, all: stages().length, name: stage(c.stage).name });
-const PK = window.POKALBIS, talkOn = () => stageNo(state.setup.talk_stage) >= 0, talkWaits = c => c.status === 'active' && talkOn() && c.stage === state.setup.talk_stage && !PK.settled(c.talk);
+const GP = window.GRUPES, PK = window.POKALBIS, talkOn = () => stageNo(state.setup.talk_stage) >= 0, talkWaits = c => c.status === 'active' && talkOn() && c.stage === state.setup.talk_stage && !PK.settled(c.talk);
 const talkTag = c => !talkOn() || !c.talk && !talkWaits(c) || PK.settled(c.talk) ? '' : `<span class="tag ${c.talk?.status === 'planned' ? 'none' : 'soon'}">${c.talk?.status === 'planned' ? a('talk.tag', { at: L.show(c.talk.at, L.HOME) }) : a('talk.tagDecide')}</span>`;
 const waits = c => c.docs.sent + (c.form === 'sent');
 function drawList() {
@@ -60,10 +60,11 @@ function drawList() {
   const num = (name, n, hot) => `<div class="rot${hot ? ' lack' : ''}"><span>${name}</span><strong>${n}</strong></div>`;
   /* pirmi rodomi tie, kurių dokumentai laukia patikros */
   const row = c => `<a class="li cand" href="#${esc(c.id)}" data-key="${esc(c.id)}"><span class="grow"><b>${esc(c.name)}</b><span class="mut">${esc(roleName(c.role))}</span>${c.status === 'active' ? `<span class="mut">${esc(stageText(c))}</span><span class="bar" aria-hidden="true">${stages().map((_, i) => `<i class="${i < stageNo(c.stage) ? 'was' : i === stageNo(c.stage) ? 'now' : ''}"></i>`).join('')}</span>` : ''}</span>
-    ${c.status === 'active' ? `<span class="docs">${talkTag(c)}${c.docs.sent ? `<span class="tag soon">${a('waiting', { n: c.docs.sent })}</span>` : ''}${c.form === 'sent' ? `<span class="tag soon">${t('ank.waiting')}</span>` : ''}${c.docs.all ? `<span class="tag ${c.docs.ok === c.docs.all ? 'good' : 'none'}">${a('docsOk', { n: c.docs.ok, all: c.docs.all })}</span>` : ''}${c.invite === 'joined' ? '' : `<span class="tag none">${a('invites.' + c.invite)}</span>`}</span>` : ''}</a>`;
+    ${c.status === 'active' ? `<span class="docs">${talkTag(c)}${GP.short(c)}${c.docs.sent ? `<span class="tag soon">${a('waiting', { n: c.docs.sent })}</span>` : ''}${c.form === 'sent' ? `<span class="tag soon">${t('ank.waiting')}</span>` : ''}${c.docs.all ? `<span class="tag ${c.docs.ok === c.docs.all ? 'good' : 'none'}">${a('docsOk', { n: c.docs.ok, all: c.docs.all })}</span>` : ''}${c.invite === 'joined' ? '' : `<span class="tag none">${a('invites.' + c.invite)}</span>`}</span>` : ''}</a>`;
   shell(`${team.levels.kom >= 1 ? `<nav class="tabs" aria-label="${t('kom.title')}"><a href="personalas.html">${t('kom.home')}</a><a href="personalas.html#nariai">${t('kom.all')}</a><a href="#" aria-current="page">${t('kom.candidates')}</a></nav>` : ''}<div class="row head"><h2 class="grow">${a('all')}</h2><a class="b go" href="#nustatymai">${a('settings')}</a>${canEdit() && stages().length ? `<button class="b p" data-do="add">${a('add')}</button>` : ''}</div>
     ${here() ? `<p class="tip warn" style="margin:0">${a('gone')}</p>` : ''}${stages().length ? '' : `<p class="tip warn" style="margin:0">${a('noStages')}</p>`}
     <div class="rots three">${num(a('active'), on.length)}${num(a('toCheck'), wait, wait > 0)}${num(a('done'), by('member').length)}</div>
+    ${GP.brief()}
     ${state.list.length ? ['active', 'member', 'ended'].map(s => by(s).length || s === 'active' ? `<section class="box"><h3>${a('groups.' + s)}</h3>${by(s).sort((x, y) => (waits(y) > 0) - (waits(x) > 0)).map(row).join('') || `<p class="mut">${a('noneActive')}</p>`}</section>` : '').join('') : `<p class="box">${a('none')}</p>`}`);
 }
 
@@ -83,7 +84,7 @@ function drawCard(c) {
     ${c.status === 'ended' ? `<section class="box can no"><div class="row"><h3 class="grow">${a('ended')}</h3>${edit ? `<button class="b" data-do="resume">${a('resume')}</button>` : ''}</div></section>` : ''}
     ${on ? `<section class="box"><h3>${a('path')}</h3><ol class="st any">${stages().map((s, i) => `<li class="${i < no ? 'was' : i === no ? 'now' : ''}"${i === no ? ' aria-current="step"' : ''}><span>${i + 1}</span>${esc(s.name)}</li>`).join('')}</ol>
       ${edit ? `<div class="row" style="margin-top:16px">${next ? `<button class="b${talkWaits(c) ? '' : ' p'}" data-do="next" data-key="next">${a('next', { name: next.name })}</button>` : `<button class="b p" data-do="finish" data-key="finish">${a('finish')}</button>`}<button class="b" data-do="stage" data-key="stage">${a('changeStage')}</button></div>` : ''}</section>` : ''}
-    ${edit ? `${on && talkOn() && no >= talkNo ? PK.section(card.talk, talkWaits(c), stage(state.setup.talk_stage).name) : ''}${on ? `<section class="box"><h3>${a('access')}</h3><div class="row"><p class="grow">${a('accessText.' + c.invite, { date: card.invite_until && L.show(card.invite_until, L.HOME), user: card.username })}</p><button class="b${c.invite === 'none' ? ' p' : ''}" data-do="invite" data-key="invite">${a(c.invite === 'none' ? 'makeLink' : 'newLink')}</button></div></section>` : ''}
+    ${edit ? `${on && talkOn() && no >= talkNo ? PK.section(card.talk, talkWaits(c), stage(state.setup.talk_stage).name) : ''}${on ? GP.card(c) : ''}${on ? `<section class="box"><h3>${a('access')}</h3><div class="row"><p class="grow">${a('accessText.' + c.invite, { date: card.invite_until && L.show(card.invite_until, L.HOME), user: card.username })}</p><button class="b${c.invite === 'none' ? ' p' : ''}" data-do="invite" data-key="invite">${a(c.invite === 'none' ? 'makeLink' : 'newLink')}</button></div></section>` : ''}
     <section class="box"><h3>${a('docs')}</h3><p class="mut" style="margin:-6px 0 8px">${a(keep ? 'docsKeep' : 'docsNote')}</p>${card.docs.map(doc).join('') || `<p class="mut">${a('docsNone')}</p>`}</section>
     ${on && hasForm() ? `<section class="box"><h3>${t('ank.title')}</h3><div class="row"><p class="grow">${card.form ? `<span class="tag ${{ ok: 'good', sent: 'soon', draft: 'none', back: '' }[card.form]}">${t('ank.states.' + card.form)}</span>` : t('ank.notYet', { name: stage(state.setup.form_stage).name })}</p>${card.form && card.form !== 'draft' ? `<button class="b${card.form === 'sent' ? ' p' : ''}" data-do="form" data-key="form">${t('ank.open')}</button>` : ''}</div>${card.form === 'draft' ? `<p class="mut">${t('ank.fillsNow')}</p>` : ''}</section>` : ''}
     ${on && talkOn() && no < talkNo ? PK.section(card.talk, false, stage(state.setup.talk_stage).name) : ''}
@@ -99,7 +100,7 @@ function drawSettings() {
   const dis = can ? '' : ' disabled', lines = (list, k, i) => can ? `<div class="ops"><button type="button" class="b" data-do="move" data-l="${k}" data-i="${i}" data-by="-1"${i ? '' : ' disabled'}>${a('set.up')}</button><button type="button" class="b" data-do="move" data-l="${k}" data-i="${i}" data-by="1"${i < list.length - 1 ? '' : ' disabled'}>${a('set.down')}</button><button type="button" class="b bad" data-do="drop" data-l="${k}" data-i="${i}">${a('set.remove')}</button></div>` : '';
   const opt = (v, name, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(name)}</option>`, tick = (i, f, on) => `<label class="tick"><input type="checkbox" data-l="docs" data-i="${i}" data-f="${f}"${on ? ' checked' : ''}${dis}><span>${a('set.' + f)}</span></label>`;
   shell(`<a class="back" href="#">← ${a('all')}</a><div class="head"><h2>${a('set.title')}</h2><p class="mut">${a(can ? 'set.text' : 'set.view')}</p></div>
-    <section class="box"><h3>${a('set.stages')}</h3><p class="mut" style="margin:-6px 0 0">${a('set.stagesNote')}</p>${draft.stages.map((s, i) => `<div class="setrow"><div class="two2"><label>${i + 1}. ${a('set.name')}<input class="f" maxlength="80" data-l="stages" data-i="${i}" data-f="name" value="${esc(s.name)}"${dis}></label></div><label>${a('set.info')}<textarea class="f" style="min-height:64px" maxlength="1000" data-l="stages" data-i="${i}" data-f="info"${dis}>${esc(s.info)}</textarea></label>${lines(draft.stages, 'stages', i)}</div>`).join('')}
+    <section class="box"><h3>${a('set.stages')}</h3><p class="mut" style="margin:-6px 0 0">${a('set.stagesNote')}</p>${draft.stages.map((s, i) => `<div class="setrow"><div class="two2"><label>${i + 1}. ${a('set.name')}<input class="f" maxlength="80" data-l="stages" data-i="${i}" data-f="name" value="${esc(s.name)}"${dis}></label></div><label>${a('set.info')}<textarea class="f" style="min-height:64px" maxlength="1000" data-l="stages" data-i="${i}" data-f="info"${dis}>${esc(s.info)}</textarea></label><label class="tick"><input type="checkbox" data-l="stages" data-i="${i}" data-f="group"${s.group ? ' checked' : ''}${dis}><span>${t('grp.setGroup')}</span></label>${lines(draft.stages, 'stages', i)}</div>`).join('')}
       ${can ? `<button class="b" style="margin-top:14px" data-do="more" data-l="stages">${a('set.addStage')}</button>` : ''}</section>
     <section class="box"><h3>${a('set.docs')}</h3><label class="tick"><input type="checkbox" id="keep"${draft.keep ? ' checked' : ''}${dis}><span>${a('set.keep')}<span class="mut">${a('set.keepNote')}</span></span></label>
       ${draft.docs.map((d, i) => `<div class="setrow"><div class="two2"><label>${a('set.name')}<input class="f" maxlength="120" data-l="docs" data-i="${i}" data-f="name" value="${esc(d.name)}"${dis}></label><label>${a('set.note')}<input class="f" maxlength="500" data-l="docs" data-i="${i}" data-f="note" value="${esc(d.note)}"${dis}></label>
@@ -184,11 +185,13 @@ function editCandidate(was) {
 const lackText = no => { const l = lacking(no); return l.length ? `<p class="tip warn" style="margin:0">${a('stageLack', { list: l.join(', ') })}</p>` : ''; };
 /* einant už pokalbio etapo: dar nenuspręsta arba išvada ne „tinka“ */
 const talkText = no => { const x = card?.talk; if (!talkOn() || stageNo(state.setup.talk_stage) > no) return ''; return !PK.settled(x) ? `<p class="tip warn" style="margin:0">${a('talk.lack')}</p>` : x.outcome && x.outcome !== 'yes' ? `<p class="tip warn" style="margin:0">${a('talk.lackOutcome', { outcome: T('atr.talk.outcomes.' + x.outcome) })}</p>` : ''; };
+/* einant iš mokymų etapo: dar nebuvo grupėje arba mokymai nebaigti */
+const groupText = () => { const s = GP.lack(open1()); return s ? `<p class="tip warn" style="margin:0">${esc(s)}</p>` : ''; };
 const move = to => async () => { await api.selection.stage(here(), open1().stage, to); await saved(); };
 function nextStage() {
   const no = stageNo(open1().stage), next = stages()[no + 1];
-  if (!lacking(no).length && !talkText(no)) return move(next.id)().catch(e => { toast(errT(e)); quiet(); });
-  form(T('atr.next', { name: next.name }), lackText(no) + talkText(no), [[T('atr.stageYes'), 'p', move(next.id)]]);
+  if (!lacking(no).length && !talkText(no) && !groupText()) return move(next.id)().catch(e => { toast(errT(e)); quiet(); });
+  form(T('atr.next', { name: next.name }), lackText(no) + talkText(no) + groupText(), [[T('atr.stageYes'), 'p', move(next.id)]]);
 }
 function pickStage() {
   const c = open1();
@@ -282,6 +285,7 @@ const DO = {
     if (used.length) return toast(T('atr.set.stageBusy', { list: used.map(d => d.name).join(', ') }));
     if (b.dataset.l === 'stages' && draft.form_stage === l[i].id) return toast(T('ank.set.stageBusy'));
     if (b.dataset.l === 'stages' && draft.talk_stage === l[i].id) return toast(T('atr.talk.set.stageBusy'));
+    if (b.dataset.l === 'stages' && GP.busyStage(l[i].id)) return toast(T('grp.stageBusy'));
     if (b.dataset.l === 'stages' && state.list.some(c => c.stage === l[i].id)) return toast(T('errors.stage_used'));
     l.splice(i, 1); redraw();
   },
