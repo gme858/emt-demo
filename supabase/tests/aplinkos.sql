@@ -215,4 +215,23 @@ select bandymas.draudziama($$select public.set_active('kita', bandymas.id('k.nar
 select bandymas.kaip('b.plat');
 select bandymas.lygu(public.bulk_off('lt-emt', false) > 0, true, 'savo komandoje isjungia kitus');
 select bandymas.lygu(public.my_access() #>> '{teams,0,id}', 'lt-emt', 'pats lieka ijungtas');
+-- Misija misijos serveryje: aplinkos užšaldyti neleidžiama, kad duomenys iš serverio ir misijos grąžinimas nesustotų
+reset role;
+update public.team_envs set state = 'active' where team_id = 'kita';
+insert into public.module_items (id, team_id, module, name) values ('b-serveris', 'kita', 'mis', 'Serverio misija');
+insert into public.missions (id, kind, country, notified_on) values ('b-serveris', 'misija', 'Turkija', current_date);
+do $$ begin
+  if to_regclass('deze.boxes') is not null then
+    execute $q$insert into deze.boxes (name, team_id, mission_id, code_hash, made_by, state) values ('b', 'kita', 'b-serveris', 'b-kodas', 'b', 'misijoje')$q$;
+    perform bandymas.kaip('b.plat');
+    perform bandymas.draudziama($q$select public.env_set_state('kita', 'active', 'frozen')$q$, 'env_at_base', 'kol misija serveryje, neuzsaldoma');
+    perform bandymas.draudziama($q$select public.env_set_state('kita', 'active', 'archived')$q$, 'env_at_base', 'kol misija serveryje, nearchyvuojama');
+    reset role;
+    execute $q$update deze.boxes set state = 'grizo', back_at = now() where code_hash = 'b-kodas'$q$;
+    perform bandymas.kaip('b.plat');
+    perform public.env_set_state('kita', 'active', 'frozen');
+    reset role;
+    perform bandymas.lygu(private.env_state('kita'), 'frozen', 'grazinus misija uzsaldoma');
+  end if;
+end $$;
 rollback;
