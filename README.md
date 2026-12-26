@@ -64,6 +64,18 @@ Dokumentų kopijos, pilnos anketos ir sveikatos duomenys atiduodami tik per 10 m
 
 Lange: `kodas.js` paprašo kodo, `backend.js` funkcija `sure` po to užklausą pakartoja. Prieš atidarant naują skirtuką kodo laikas patikrinamas su `EMT.code.fresh()`. Pats narys ar kandidatas įkelto failo atidaryti negali, priimtos anketos atsakymų taip pat nebemato.
 
+### Šifravimas
+
+Dokumentų kopijos (`crew_files`, `candidate_docs`), misijos aplankų failai (`mission_doc_files`) ir pilnos anketos atsakymai (`member_forms.sealed`, `sealed_health`) bazėje laikomi tik užšifruoti (AES-256-GCM). Raktą turi tik serverio funkcija `supabase/functions/saugykla`.
+
+- **Įdiegimas:** 1) `raktas.html` sukurkite raktą ir padėkite atsargines kopijas, 2) įrašykite jį „Supabase“ → „Edge Functions“ → „Secrets“ vardu `LEMTIS_RAKTAS`, 3) įdiekite funkciją `saugykla`, išjungę „Verify JWT“, 4) paleiskite migraciją `20270402000000_sifravimas.sql`. **Praradus raktą, dokumentų atkurti neįmanoma.**
+- Funkcija teisių nesprendžia: bazę kviečia prisijungusio žmogaus vardu, o teises, kodą ir ribas tikrina bazė. Kreipiantis tiesiai į bazę gaunamas tik šifruotas turinys.
+- Naujas modulis: lentelės stulpeliui `check (private.sealed_type(data) is not null)`, tipą imti iš `private.sealed_type`, funkcijos vardą įrašyti į `DO` faile `saugykla/index.ts` (`file` arba `put`), naršyklėje kviesti per `safe`.
+- **Nuo ko saugo:** nuo pavogtos bazės, jos atsarginės kopijos ar skaitymo prieigos. **Nuo ko nesaugo:** nuo perimtos „Supabase“ paskyros (ten ir raktas) arba įsilaužėlio, kuris bazę gali ir keisti: jis galėtų susikurti sau teises.
+- Nešifruojama: vardai, pareigos, kontaktai, galiojimo datos, failų pavadinimai, nuotraukos, pasirašyti komandos sudėties lapai.
+- Keičiant raktą, senas laikinai įrašomas `LEMTIS_RAKTAS_SENAS`. Senų įrašų peršifravimo dar nėra.
+- „LEMTis dėžėje“ funkcijos nėra, narių dokumentai į dėžę nekeliauja.
+
 ### Atranka
 
 `atranka.html` (modulis `atr`) – kandidatų sąrašas, kandidato kortelė ir nustatymai; `kandidatas.html` – paties kandidato puslapis. Teisė: mato (vardai ir etapai), keičia (veda atranką), administruoja (dar ir nustato etapus bei dokumentų sąrašą). Vedančiam atranką privalomas kodas iš telefono (`private.strong`).
@@ -75,10 +87,10 @@ Lange: `kodas.js` paprašo kodo, `backend.js` funkcija `sure` po to užklausą p
 
 #### Pilna nario anketa
 
-Kandidatas ją pildo savo puslapyje dalimis nuo komandos pasirinkto etapo; vedantis atranką priima arba grąžina. Lentelė `member_forms`, funkcijos `my_form`, `save_my_form`, `candidate_form`, `check_form`, `crew_form`, `form_health`.
+Kandidatas ją pildo savo puslapyje dalimis nuo komandos pasirinkto etapo; vedantis atranką priima arba grąžina. Lentelė `member_forms`, funkcijos `my_form`, `check_my_form`, `store_form`, `candidate_form`, `check_form`, `crew_form`, `form_health`.
 
 - Dalys ir klausimai yra komandos nustatymas (`selection_setup`: `form`, `form_stage`), kode jų nėra. Klausimas su `map` tapus nariu įrašomas į nario kortelę.
-- Sveikatos dalys (`health`) saugomos atskirame stulpelyje. Jas mato tik turintys teisę „Narių sveikata“ (modulis `svk`, lygiai tik nemato ir mato), kurią duoda tik sistemos administratorius ir kuriai būtinas kodas iš telefono. Vedantis atranką mato tik tai, kad jos užpildytos. Kiekvienas atidarymas įrašomas į `candidate_log`.
+- Sveikatos dalys (`health`) saugomos atskirame stulpelyje (`sealed_health`). Jas mato tik turintys teisę „Narių sveikata“ (modulis `svk`, lygiai tik nemato ir mato), kurią duoda tik sistemos administratorius ir kuriai būtinas kodas iš telefono. Vedantis atranką mato tik tai, kad jos užpildytos. Kiekvienas atidarymas įrašomas į `candidate_log`.
 - Nutraukus atranką atsakymai ištrinami. Tapus nariu anketa lieka prie nario (`member_forms.crew_id`).
 - Rodymas bendras: `anketa.js`, tekstai `anketa.tekstai.js`.
 
