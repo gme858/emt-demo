@@ -380,6 +380,20 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Eismo įvykiui papildomai pildoma ir spausdinama ANNEX40 forma: `mission_incidents.crash`, laukus tikrina `private.crash_data`. Vairuotojo pažymėjimo numeris nesaugomas, jis įrašomas ranka popieriuje.
 - Bandymai: `supabase/tests/registras.sql`.
 
+### Vietų planai: operacijų bazė ir klinika
+
+`planai.html#<misija>` – planų sąrašas ir žemėlapis, `#<misija>/<planas>` – planas: vieta, teritorija, išdėstymas, elektra, vanduo, gaisrinė sauga, evakuacija, klinikos pacientų srautas ir spausdinami ženklai. Taisyklės aprašytos migracijos `20270809000000_misijos_planai.sql` pradžioje.
+
+- `mission_plans.doc` – brėžinys (sandara aprašyta `planai.skaiciai.js` pradžioje), `pub` – komandai matomas patvirtintas variantas, `mission_plan_old` – visi patvirtinti variantai (nekeičiami), `mission_plan_photos` – nuotraukos. Planas neištrinamas, tik perkeliamas į archyvą.
+- Teisės (`private.plan_who`, `private.plan_can`): bazės planą keičia valdymo grupė, misijos vadovas ir galintys keisti misiją, klinikos – dar ir tos dienos išvykos vadovas (jo planas pažymimas neperžiūrėtu, kol jo nepamato valdymo grupė). Kiti nariai mato tik patvirtintus planus, stebėtojai – nieko. Ženklų kiekius keičia logistikos grandies vadovas, misijos vadovas ir galintys keisti misiją.
+- `plan_kits` – komandos turimi daiktai, priemonių kiekiai ir pavyzdiniai planai. **Jų turinys laikomas tik duomenų bazėje, į saugyklą jo nekelti** (ji vieša). Be įrašo naudojamas bendras pavyzdinis rinkinys iš `planai.skaiciai.js`.
+- Pakeitimai išsaugomi patys po poros sekundžių, su varianto numeriu: jei planą tuo metu pakeitė kitas, rodomas naujausias.
+- `planai.skaiciai.js` – visi skaičiavimai be lango ir be tekstų. Atstumai, trukmės ir kiekiai, kurių nėra SOP, yra prielaidos.
+- Žemėlapis (`planai.zemelapis.js`) kreipiasi į openstreetmap.org tik paspaudus „Rodyti žemėlapį“. Nuotraukos prieš siunčiant perpiešiamos, todėl vietos ir įrenginio duomenų jose nelieka.
+- Brėžinio ir ženklų spalvos surašytos `planai.css`: jos turi reikšmę, spausdinamos ir nuo temos ar organizacijos spalvų nepriklauso, todėl čia spalvų kodai leidžiami.
+- Į misijos serverį planai dar nekeliauja (`EMT_CONFIG.base`).
+- Bandymai: `supabase/tests/planai.sql`.
+
 ## Misijos serveris (bazėje be interneto)
 
 Įdiegimo rinkinys ir duomenų perdavimas tarp bazės serverio ir debesies: [`deze/README.md`](deze/README.md). DEMO bazėje įjungta 2026-12-26.
@@ -432,4 +446,4 @@ Prie kiekvieno tiekėjo žymima užklausos būsena (nereikia, reikia susisiekti,
 
 ## Repozitorijos failai
 
-`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js`, `pradzia.*` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).
+`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js`, `pradzia.*` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `planai.*` – vietų planai; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).

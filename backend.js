@@ -307,6 +307,19 @@ window.EMT = (() => {
       book: async id => ok(await sb.rpc('event_book', { p_id: id })),
       act: async (id, what, note) => ok(await sb.rpc('incident_act', { p_incident: id, p_what: what, p_note: note })),
     },
+    /* vietų planai: bazės ir klinikos brėžiniai, ženklai */
+    plan: {
+      list: async id => ok(await sb.rpc('plan_list', { p_id: id })),
+      state: async (plan, no = null) => ok(await sb.rpc('plan_state', { p_plan: plan, p_no: no })),
+      add: async (id, kind, p) => ok(await sb.rpc('plan_add', { p_id: id, p_kind: kind, p })),
+      save: async (plan, version, p) => ok(await sb.rpc('plan_save', { p_plan: plan, p_version: version, p })),
+      act: async (plan, version, what) => ok(await sb.rpc('plan_act', { p_plan: plan, p_version: version, p_what: what })),
+      signs: async (plan, version, p) => ok(await sb.rpc('plan_signs', { p_plan: plan, p_version: version, p })),
+      photo: async photo => ok(await sb.rpc('plan_photo', { p_photo: photo })),
+      photoAdd: async (plan, data) => ok(await sb.rpc('plan_photo_add', { p_plan: plan, p_data: data })),
+      photoOff: async photo => ok(await sb.rpc('plan_photo_off', { p_photo: photo })),
+      brief: async id => ok(await sb.rpc('plan_brief', { p_id: id })),
+    },
     /* išvykos į užduotis misijos metu */
     outing: {
       state: async id => ok(await sb.rpc('outing_state', { p_id: id })),
