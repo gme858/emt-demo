@@ -38,6 +38,20 @@ Pradžios langas (`app.html`, adresas `/app`) – prisijungimas, aplikacijų per
 - Teisių pakeitimai įrašomi į žurnalą, jo įrašų ištrinti negalima. Pakeitus savo paties teises, kiti sistemos administratoriai gauna pranešimą.
 - Misijos vadovo ir kitos misijos rolės atsiras su Misijų moduliu (`private.strong` funkcijoje jiems paliktas kodas iš telefono).
 
+### Pradžios langas „Situacija“
+
+Prisijungus rodoma, kas trukdo išvykti ir ko laukia kiekvienas modulis. Personalas pavaizduotas žmonėmis, Inventorius dėžėmis, Misijos sunkvežimiu ir t. t., punktyru pažymėta, ko dar trūksta. Failai `pradzia.js`, `pradzia.css`, `pradzia.tekstai.js`, funkcijos `home_state` ir `save_home`, lentelė `home_layouts`.
+
+- Skaičiai ateina tik iš modulių, kuriuos žmogus mato. Narių, kandidatų ir prekių vardų šioje dalyje nėra.
+- Kai yra misija, į kurią dar neišvykta, skaičiuojami jai parinkti žmonės, be misijos – kiek standartinės sudėties pareigybių turi galintį vykti narį.
+- „Redaguoti“: kiekvienas pasirenka, kas rodoma ir kokia tvarka, tik sau. Paslėpto modulio kliūtis vis tiek paminima antraštėje.
+- Naujam moduliui: dalis funkcijoje `home_state`, jo kodas funkcijoje `save_home`, `READ` ir `ART` faile `pradzia.js`, tekstai.
+- Kol migracija nepaleista, rodomos ankstesnės aplikacijų plytelės.
+
+Bandymai: `supabase/tests/pradzia.sql`.
+
+### Teisių bandymai
+
 Teises tikrina duomenų bazė, ne tik puslapis. Taisyklių bandymai: `supabase/tests/teises.sql`. Keitus taisykles, juos būtina paleisti bandomojoje duomenų bazėje.
 
 Savarankiškos registracijos nėra, el. paštas nenaudojamas: administratorius sukuria paskyrą ir perduoda laikiną slaptažodį, o žmogus prisijungęs susikuria savo.
@@ -207,4 +221,4 @@ Prie kiekvieno tiekėjo žymima užklausos būsena (nereikia, reikia susisiekti,
 
 ## Repozitorijos failai
 
-`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).
+`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js`, `pradzia.*` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).

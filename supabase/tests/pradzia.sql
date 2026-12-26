@@ -1,0 +1,141 @@
+-- Pradžios lango bandymai. Viskas vyksta vienoje transakcijoje ir pabaigoje atšaukiama.
+-- Paleidimas: psql -v ON_ERROR_STOP=1 -f supabase/tests/pradzia.sql (bandomojoje duomenų bazėje). Nesėkmė sustabdo su klaida.
+begin;
+create schema bandymas;
+grant usage, create on schema bandymas to public;
+create function bandymas.zmogus(vardas text, lygiai jsonb default '{}', admin boolean default false, komanda text default 'lt-emt') returns uuid language plpgsql as $$
+declare u uuid := gen_random_uuid();
+begin
+  insert into public.invites (username, name, team_id, sys, must_change) values (vardas, vardas, komanda, admin, false);
+  insert into auth.users (id, email) values (u, vardas || '@emt.invalid');
+  insert into public.rights select komanda, u, key, value::int from jsonb_each_text(lygiai);
+  return u;
+end $$;
+create function bandymas.id(vardas text) returns uuid language sql security definer as $$ select user_id from public.members where username = vardas $$;
+create function bandymas.kaip(vardas text, kodas boolean default true) returns void language plpgsql as $$
+begin
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', bandymas.id(vardas), 'role', 'authenticated', 'aal', case when kodas then 'aal2' else 'aal1' end)::text, true);
+  set local role authenticated;
+end $$;
+create function bandymas.lygu(gauta anyelement, laukta anyelement, kas text) returns void language plpgsql as $$
+begin
+  if gauta is distinct from laukta then raise exception 'NEPAVYKO: % (gauta %, laukta %)', kas, gauta, laukta; end if;
+  raise notice 'gerai: %', kas;
+end $$;
+create function bandymas.draudziama(sakinys text, kodas text, kas text) returns void language plpgsql as $$
+begin
+  begin
+    execute sakinys;
+  exception when others then
+    if sqlerrm not like '%' || kodas || '%' then raise exception 'NEPAVYKO: % (klaida %, laukta %)', kas, sqlerrm, kodas; end if;
+    raise notice 'gerai: %', kas;
+    return;
+  end;
+  raise exception 'NEPAVYKO: % (leista)', kas;
+end $$;
+create table bandymas.k (k text primary key, v text); grant all on bandymas.k to public;
+create function bandymas.g(text) returns text language sql stable as $$ select v from bandymas.k where k = $1 $$;
+
+
+-- Bandymų komanda sava, kad esami DEMO duomenys skaičių nekeistų
+insert into public.teams (id, name) values ('b1', 'Bandymų komanda'), ('b2', 'Kita komanda');
+insert into public.team_comp values ('b1', '{"roles": {"gydytojas": 2, "slaugytojas": 1}, "extra": []}');
+insert into public.selection_setup select 'b1', data from public.selection_setup where team_id = 'lt-emt';
+insert into public.module_items (id, team_id, module, name) values ('b-proj', 'b1', 'proj', 'B projektas');
+select bandymas.zmogus('b.visi', '{"mis":3,"kom":1,"inv":2,"atr":1,"proj":1,"kvs":1}', false, 'b1'), bandymas.zmogus('b.kom', '{"kom":1}', false, 'b1'), bandymas.zmogus('b.inv', '{"inv":1}', false, 'b1'),
+  bandymas.zmogus('b.narys', '{}', false, 'b1'), bandymas.zmogus('b.kitas', '{"mis":3,"kom":3,"inv":3,"atr":3}', false, 'b2');
+create function bandymas.narys(k text, pareigos text, iki date default '2099-01-01') returns void language plpgsql security definer as $$
+declare i text; begin
+  insert into public.crew (team_id, name, role) values ('b1', 'Bandomasis ' || k, pareigos) returning id into i;
+  insert into bandymas.k values (k, i);
+  insert into public.crew_docs select i, id, case when id = 'pasas' then iki else '2099-01-01' end, private.today(), 'b' from public.doc_kinds;
+end $$;
+select bandymas.narys('g1', 'gydytojas'), bandymas.narys('g2', 'gydytojas', private.today() - 1), bandymas.narys('s1', 'slaugytojas'), bandymas.narys('l1', 'logistas');
+update public.crew set user_id = bandymas.id('b.narys') where id = bandymas.g('g2');
+create function bandymas.h(kelias text) returns jsonb language sql as $$ select public.home_state('b1') #> string_to_array(kelias, '.') $$;
+create function bandymas.dalys() returns text language sql as $$ select coalesce(string_agg(k, ',' order by k), '') from jsonb_object_keys(public.home_state('b1')) k $$;
+
+-- 1. Kiekvienas gauna tik savo modulius
+select bandymas.kaip('b.visi');
+select bandymas.lygu(bandymas.dalys(), 'atr,inv,kom,mis,proj', 'matantis viska gauna penkis modulius');
+select bandymas.kaip('b.kom');
+select bandymas.lygu(bandymas.dalys(), 'kom', 'Personala matantis kitu moduliu negauna');
+select bandymas.kaip('b.inv');
+select bandymas.lygu(bandymas.dalys(), 'inv', 'Inventoriu matantis kitu moduliu negauna');
+select bandymas.kaip('b.narys');
+select bandymas.lygu(bandymas.dalys(), 'man', 'narys be teisiu mato tik savo informacija');
+select bandymas.lygu(bandymas.h('man.kinds'), '["pasas"]'::jsonb, 'narys mato, kuris jo dokumentas pasibaiges');
+select bandymas.lygu(bandymas.h('man.ok'), 'false'::jsonb, 'pasibaigus pasui narys vykti negali');
+select bandymas.kaip('b.kitas');
+select bandymas.draudziama($$select public.home_state('b1')$$, 'denied', 'kita komanda nemato');
+select bandymas.draudziama($$select public.save_home('b1', '{}', '{}')$$, 'denied', 'kita komanda nekeicia');
+select bandymas.draudziama('select * from public.home_layouts', 'permission denied', 'lentele tiesiogiai neskaitoma');
+select bandymas.draudziama($$select private.home_stock('b1')$$, 'permission denied', 'modulio dalis tiesiogiai nekvieciama');
+
+-- 2. Personalas be misijos: galintys vykti pagal standartine sudeti
+select bandymas.kaip('b.visi');
+select bandymas.lygu(bandymas.h('kom') - 'lack', '{"all": 4, "ok": 3, "soon": 0, "need": 3, "have": 2}'::jsonb, 'be misijos skaiciuojami galintys vykti');
+select bandymas.lygu(bandymas.h('kom.lack'), '[{"n": 1, "role": "gydytojas"}]'::jsonb, 'truksta gydytojo');
+select bandymas.lygu(bandymas.h('mis'), '{"active": 0}'::jsonb, 'misiju nera');
+
+-- 3. Misija: parinkti zmones, darbai, isvykimas
+insert into bandymas.k select 'p', public.create_mission('b1', 'pratybos', 'B pratybos', 'Šalis', '', current_date, '');
+select bandymas.lygu(bandymas.h('mis.name') #>> '{}', 'B pratybos', 'rodomos pratybos, kol misijos nera');
+insert into bandymas.k select 'm', public.create_mission('b1', 'misija', 'B misija', 'Šalis', '', current_date - 3, '');
+select bandymas.lygu(bandymas.h('mis.name') #>> '{}', 'B misija', 'misija svarbesne uz pratybas');
+select public.save_mission_comp(bandymas.g('m'), public.team_state(bandymas.g('m')) -> 'comp', '{"roles": {"gydytojas": 1, "slaugytojas": 1}, "extra": [{"name": "Stebėtojas", "n": 1}]}');
+select public.set_answer(bandymas.g('m'), 1, bandymas.g(k), 'gali') from unnest(array['g1', 's1']) k;
+select public.team_pick(bandymas.g('m'), 1, 0, jsonb_build_array(jsonb_build_object('crew', bandymas.g('g1'), 'post', 'gydytojas')));
+select bandymas.lygu(bandymas.h('kom') - 'lack', '{"all": 4, "ok": 3, "soon": 0, "need": 3, "have": 1, "silent": 2, "unfit": 0}'::jsonb, 'misijai skaiciuojami parinkti ir neatsake');
+select bandymas.lygu(bandymas.h('kom.lack'), '[{"n": 1, "role": "slaugytojas"}, {"n": 1, "name": "Stebėtojas"}]'::jsonb, 'truksta slaugytojo ir stebetojo');
+reset role;
+update public.crew_docs set valid_until = private.today() - 1 where crew_id = bandymas.g('g1') and kind = 'pasas';
+select bandymas.kaip('b.visi');
+select bandymas.lygu(bandymas.h('kom.unfit'), '1'::jsonb, 'parinktas, kurio pasas pasibaige, matomas');
+reset role;
+insert into public.trip_tasks (mission_id, no, area, name, state) select bandymas.g('m'), 1, 'docs', 'B darbas ' || s, s from unnest(array['todo', 'done', 'skip']) s;
+insert into public.trip_legs (mission_id, no, what, way, origin, target, depart_at, depart_tz, arrive_tz) values (bandymas.g('m'), 1, 'both', 'bus', 'A', 'B', '2099-03-01 08:00+00', 'Europe/Vilnius', 'Europe/Vilnius');
+select bandymas.kaip('b.visi');
+select bandymas.lygu(jsonb_build_array(bandymas.h('mis.tasks'), bandymas.h('mis.done')), '[2, 1]'::jsonb, 'nereikalingi darbai neskaiciuojami');
+select bandymas.lygu((bandymas.h('mis.depart') #>> '{}')::timestamptz, '2099-03-01 08:00+00'::timestamptz, 'isvykimo laikas is keliones');
+select bandymas.lygu(bandymas.h('mis.active'), '2'::jsonb, 'nebaigtos misijos ir pratybos');
+select bandymas.kaip('b.kom');
+select bandymas.lygu(bandymas.h('kom') ?| array['silent', 'unfit'], false, 'misijos nematantis jos skaiciu negauna');
+select bandymas.lygu(bandymas.dalys(), 'kom', 'misijos nematantis jos pavadinimo negauna');
+
+-- 4. Inventorius
+reset role;
+insert into public.inv_setup (team_id, data) values ('b1', '{"owners": ["B"], "warn": 30}');
+insert into public.inv_products (id, team_id, lt, pack, controlled) values ('b-p1', 'b1', 'Tvarstis', 10, false), ('b-p2', 'b1', 'Vaistas', null, true);
+insert into public.inv_boxes (id, team_id, code, checked_at) values ('b-d1', 'b1', 'B1', now()), ('b-d2', 'b1', 'B2', null);
+insert into public.inv_lots (team_id, product_id, box_id, qty, pack, owner, expires) values
+  ('b1', 'b-p1', 'b-d1', 2, true, 'B', private.today() + 10), ('b1', 'b-p1', 'b-d2', 5, false, 'B', private.today() - 1), ('b1', 'b-p1', 'b-d2', 0, false, 'B', private.today() - 1), ('b1', 'b-p2', 'b-d1', 1, false, 'B', private.today() - 1);
+insert into public.inv_norms values ('b-d1', 'b-p1', 20, false), ('b-d2', 'b-p1', 1, true), ('b-d1', 'b-p2', 5, false);
+insert into public.inv_ships (team_id, name) values ('b1', 'B siunta');
+select bandymas.kaip('b.inv');
+select bandymas.lygu(bandymas.h('inv'), '{"warn": 30, "boxes": 2, "checked": 1, "ships": 1, "expired": 1, "soon": 1, "short": 1, "hidden": true}'::jsonb, 'kontroliuojamos prekes neiskaiciuotos ir apie tai pasakoma');
+select bandymas.kaip('b.visi');
+select bandymas.lygu(bandymas.h('inv'), '{"warn": 30, "boxes": 2, "checked": 1, "ships": 1, "expired": 2, "soon": 1, "short": 2, "hidden": false}'::jsonb, 'turintis teise mato visas');
+
+-- 5. Atranka ir projektai
+reset role;
+insert into public.candidates (id, team_id, name, role, stage, status) values ('b-k1', 'b1', 'B kandidatas', 'logistas', 'dokumentai', 'active'), ('b-k2', 'b1', 'B baigęs', 'logistas', 'dokumentai', 'ended');
+insert into public.candidate_docs (candidate_id, doc, status) values ('b-k1', 'pasas', 'sent'), ('b-k1', 'cv', 'ok'), ('b-k2', 'pasas', 'sent');
+insert into public.records (coll, id, project_id, data) values
+  ('plan', 'b-pl1', 'b-proj', jsonb_build_object('year', extract(year from private.today()), 'qty', 2, 'price', 100)), ('plan', 'b-pl0', 'b-proj', '{"year": 2001, "qty": 1, "price": 999}'),
+  ('items', 'b-i1', 'b-proj', '{"planId": "b-pl1", "status": "Įsigyta", "qty": 1, "kits": 3, "price": 20}'), ('items', 'b-i2', 'b-proj', '{"planId": "b-pl1", "status": "Kainų apklausa", "qty": 1, "price": null, "offers": [{"price": 50}, {"price": 40}, {"price": null}]}');
+select bandymas.kaip('b.visi');
+select bandymas.lygu(bandymas.h('atr'), '{"active": 1, "sent": 1, "people": 1}'::jsonb, 'laukiantys kandidatu dokumentai');
+select bandymas.lygu(bandymas.h('proj') - 'year', '{"plan": 200, "bought": 60, "detailed": 100, "asking": 1, "buying": 0, "done": 1}'::jsonb, 'siu metu planas ir pirkimai');
+
+-- 6. Kiekvieno sava tvarka
+select public.save_home('b1', '{inv,kom}', '{atr}');
+select bandymas.lygu(bandymas.h('layout'), '{"order": ["inv", "kom"], "hidden": ["atr"]}'::jsonb, 'tvarka isimenama');
+select public.save_home('b1', '{kom,inv}', '{}');
+select bandymas.lygu(bandymas.h('layout'), '{"order": ["kom", "inv"], "hidden": []}'::jsonb, 'tvarka pakeiciama');
+select bandymas.draudziama($$select public.save_home('b1', '{kazkas}', '{}')$$, 'bad_request', 'nezinomo modulio neissaugo');
+select bandymas.draudziama($$select public.save_home('b1', null, '{}')$$, 'bad_request', 'tuscios tvarkos neissaugo');
+select bandymas.kaip('b.kom');
+select bandymas.lygu(bandymas.h('layout'), null::jsonb, 'kitam zmogui tvarka nepasikeicia');
+rollback;

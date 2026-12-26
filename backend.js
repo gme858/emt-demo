@@ -155,6 +155,11 @@ window.EMT = (() => {
       setActive: async (team, user, on) => ok(await sb.rpc('set_active', { p_team: team, p_user: user, p_on: on })),
       setPerson: async (team, user, name, org) => ok(await sb.rpc('set_person', { p_team: team, p_user: user, p_name: name, p_org: org })),
     },
+    /* pradžios langas: modulių skaičiai pagal teises ir žmogaus išdėstymas; null – šioje aplinkoje dar neįjungta */
+    home: {
+      load: async team => { const r = await sb.rpc('home_state', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      save: async (team, l) => ok(await sb.rpc('save_home', { p_team: team, p_order: l.order, p_hidden: l.hidden })),
+    },
     /* „LEMTis dėžė“: kurio laiko duomenis žmogus mato; null – dėžės nėra arba jos čia neįjungtos */
     base: async id => { const r = await sb.rpc('base_state', { p_id: id }); return r.error?.code === 'PGRST202' ? undefined : ok(r); },
     /* misijos: mission_stages laiko etapų eilę, keičiama tik duomenų bazės funkcijomis */
