@@ -1,6 +1,7 @@
 /* Mokymai: nario kursai, kas ką baigė ir kursų kūrimas.
    Teises ir taisykles tikrina duomenų bazė; šis langas tik parodo, ką ji leidžia. Teisingų atsakymų į klausimus narys negauna.
-   Adresai: #mano, #k/<kursas>, #m/<programa> (narys), #baige, #programos, #p/<programa>, #kursai, #r/<kursas> (instruktorius), #grupes, #g/<grupė> (grupes.js). */
+   Adresai: #mano, #k/<kursas>, #m/<programa> (narys), #baige, #programos, #p/<programa>, #kursai, #r/<kursas> (instruktorius), #grupes, #g/<grupė> (grupes.js),
+   kvietimai į mokymus – kvietimai.js. */
 (() => {
 const $ = id => document.getElementById(id), api = window.EMT, L = window.LAIKAS, GP = window.GRUPES, M = 'mok';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8,7 +9,7 @@ const t = (key, v = {}) => esc(T(key, v)), I = (key, v) => T('mok.' + key, v), k
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 /* mine – paties žmogaus kursai, D – instruktoriaus sąrašas (null, jei teisės nėra); picked ir wrong – klausimų atsakymai pagal dalį */
 let access = null, team = null, mine = null, progs = [], D = null, picked = {}, wrong = {};
-const route = () => { const [what, id = ''] = decodeURIComponent(location.hash.slice(1)).split('/'); return { what: what || (D && !mine.length ? 'baige' : 'mano'), id }; };
+const route = () => { const [what, id = ''] = decodeURIComponent(location.hash.slice(1)).split('/'); return { what: what || (D && !mine.length && !KV.any() ? 'baige' : 'mano'), id }; };
 const edit = () => D?.level >= 2;
 
 let toastTimer = 0;
@@ -25,7 +26,7 @@ async function start() {
     $('app').innerHTML = `<main class="login"><div><p>${t('errors.other')}</p><button class="b p" data-do="start">${t('retry')}</button><button class="b t" data-do="out">${t('signOut')}</button></div></main>`;
   }
 }
-async function load() { [mine, progs, D] = await Promise.all([api.training.mine(), api.training.programs(), team.levels[M] >= 1 ? api.training.state(team.id) : null, team.levels[M] >= 1 ? GP.load({ team: team.id, cards: false, toast, quiet, saved: async text => { await load(); toast(text); } }) : null]); draw(); }
+async function load() { [mine, progs, D] = await Promise.all([api.training.mine(), api.training.programs(), team.levels[M] >= 1 ? api.training.state(team.id) : null, team.levels[M] >= 1 ? GP.load({ team: team.id, cards: false, toast, quiet, saved: async text => { await load(); toast(text); } }) : null, KV.load(team.id, team.levels[M] >= 1)]); draw(); }
 /* grįžus į langą parodomi pakeitimai, bet nepertraukiamas atsakinėjimas */
 const quiet = () => { if (mine && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
 
@@ -41,9 +42,10 @@ function shell(body, tab) {
 const btn = (what, name, cls = '', id = '', label = '') => `<button class="b ${cls}" data-do="${what}"${id ? ` data-id="${esc(id)}"` : ''} data-key="${what}${esc(id)}"${label ? ` aria-label="${esc(name)}: ${esc(label)}"` : ''}>${esc(name)}</button>`;
 const tag = (text, cls = '') => `<span class="tag ${cls}">${esc(text)}</span>`, back = tab => `<a class="back" href="#${tab}">← ${esc(I('all')[tab])}</a>`;
 const head = (name, buttons = '', note = '') => `<div class="row head"><div class="grow"><h2>${esc(name)}</h2>${note ? `<p class="mut">${esc(note)}</p>` : ''}</div>${buttons}</div>`;
-const VIEWS = { mano: drawMine, k: drawCourse, baige: drawWho, kursai: drawList, r: drawEdit, m: drawMyProg, programos: drawProgs, p: drawProg, grupes: () => shell(GP.listPage(), 'grupes'), g: () => shell(GP.onePage(route().id), 'grupes') };
+const VIEWS = { mano: drawMine, k: drawCourse, baige: drawWho, kursai: drawList, r: drawEdit, m: drawMyProg, programos: drawProgs, p: drawProg, grupes: () => shell(GP.listPage(), 'grupes'), g: () => shell(GP.onePage(route().id), 'grupes'),
+  i: () => shell(KV.myPage(route().id), 'mano'), kvietimai: () => shell(KV.listPage(), 'kvietimai'), v: () => shell(KV.onePage(route().id), 'kvietimai') };
 function draw() {
-  const { what } = route(), focus = document.activeElement?.dataset?.key; (!D && !['mano', 'k', 'm'].includes(what) ? drawMine : VIEWS[what] || drawMine)();
+  const { what } = route(), focus = document.activeElement?.dataset?.key; (!D && !['mano', 'k', 'm', 'i'].includes(what) ? drawMine : VIEWS[what] || drawMine)();
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -72,7 +74,7 @@ function drawMine() {
   const over = first && (late(first) || dead(first)), when = first && (dead(first) ? first.pass.until : first.due);
   shell(`<div class="narrow">${first ? `<section class="box hero${over ? ' late' : ''}"><h2>${k(over ? 'heroLate' : 'hero', { date: when, name: first.title })}</h2>${first.reminded ? `<p><b>${k('heroReminder')}</b></p>` : ''}${todo.length > 1 ? `<p>${k('heroMore', { n: todo.length })}</p>` : ''}<a class="b p" href="#k/${esc(first.id)}">${k(doneN(first) ? 'go' : 'start')}</a></section>`
       : must.length ? `<section class="box hero"><h2>${k('fine')}</h2><p>${k('fineText')}</p></section>` : ''}
-    ${progs.length ? `<section class="box"><h3>${k('mine')}</h3>${progs.map(g => { const n = inProg(g).filter(valid).length, all = g.items.length; return `<a class="li go" href="#m/${esc(g.id)}" data-key="m${esc(g.id)}"><span class="grow"><b>${esc(g.title)}</b><span class="mut">${esc([I('progN', { n, all }), g.months && repeatText(g.months)].filter(Boolean).join(' · '))}</span></span>${progTag(g, n >= all, inProg(g)[0]?.today)}</a>`; }).join('')}</section>` : ''}
+    ${KV.mineBox()}${progs.length ? `<section class="box"><h3>${k('mine')}</h3>${progs.map(g => { const n = inProg(g).filter(valid).length, all = g.items.length; return `<a class="li go" href="#m/${esc(g.id)}" data-key="m${esc(g.id)}"><span class="grow"><b>${esc(g.title)}</b><span class="mut">${esc([I('progN', { n, all }), g.months && repeatText(g.months)].filter(Boolean).join(' · '))}</span></span>${progTag(g, n >= all, inProg(g)[0]?.today)}</a>`; }).join('')}</section>` : ''}
     <section class="box"><h3>${k('must')}</h3>${must.map(mineRow).join('') || `<p class="mut">${k('mustNone')}</p>`}</section>
     ${lives.length ? `<section class="box"><h3>${k('live')}</h3>${lives.map(p => `<div class="li"><span class="grow"><b>${esc(p.title)}</b><span class="mut">${esc(liveText(p))}</span><span class="mut">${esc(p.course)}</span></span>${p.kind === 'live' ? joinLink(p) : ''}${goingBtn(p)}</div>`).join('')}</section>` : ''}
     <section class="box"><h3>${k('library')}</h3><p class="mut">${k(rest.length ? 'libraryText' : 'libraryNone')}</p>${rest.map(mineRow).join('')}</section>
@@ -167,7 +169,8 @@ function drawWho() {
 const stTag = c => tag(I(c.items ? 'progStates' : 'states')[c.state], c.state === 'open' ? 'good' : c.state === 'draft' ? 'soon' : 'none');
 const monthsText = n => I('monthsOf')[n ?? ''] || I('monthsN', { n });
 function drawList() {
-  shell(`${head(I('tabs').kursai, edit() ? btn('courseNew', I('newCourse'), 'p') : '')}${D.list.length ? `<section class="box">${D.list.map(c => `<a class="li go" href="#r/${esc(c.id)}" data-key="${esc(c.id)}"><span class="grow"><b>${esc(c.title)}</b><span class="mut">${esc([I('who')[c.who], c.must && I('mustTag'), c.due && I('until', { date: c.due }), c.state !== 'draft' && I('of', { n: own(c).length - left(c).length, all: own(c).length })].filter(Boolean).join(' · '))}</span></span>${stTag(c)}</a>`).join('')}</section>` : `<p class="box">${k(edit() ? 'none' : 'noneSee')}</p>`}`, 'kursai');
+  const list = D.list.filter(c => !c.call); /* kvietimo mokymai rodomi prie kvietimo */
+  shell(`${head(I('tabs').kursai, edit() ? btn('courseNew', I('newCourse'), 'p') : '')}${list.length ? `<section class="box">${list.map(c => `<a class="li go" href="#r/${esc(c.id)}" data-key="${esc(c.id)}"><span class="grow"><b>${esc(c.title)}</b><span class="mut">${esc([I('who')[c.who], c.must && I('mustTag'), c.due && I('until', { date: c.due }), c.state !== 'draft' && I('of', { n: own(c).length - left(c).length, all: own(c).length })].filter(Boolean).join(' · '))}</span></span>${stTag(c)}</a>`).join('')}</section>` : `<p class="box">${k(edit() ? 'none' : 'noneSee')}</p>`}`, 'kursai');
 }
 const partNote = p => [I('kinds')[p.kind], p.file, ['live', 'meet'].includes(p.kind) && liveText(p), ['live', 'meet'].includes(p.kind) && I('goingN', { n: p.going }), p.items && I('questionsN', { n: p.items.length })].filter(Boolean).join(' · ');
 const certOf = (x, c, on) => x.cert?.status === 'ok' ? on ? btn('certOpen', I('certShort'), '', x.cert.id, x.name) : `<span class="mut">${k('certHas')}</span>` : x.cert ? '' : `${c.proof ? tag(I('certNone'), 'soon') : ''}${on ? btn('certPut', I('certAttach'), '', x.last, x.name) : ''}`;
@@ -196,7 +199,7 @@ function drawProgs() {
 }
 function drawProg() {
   const g = program(route().id); if (!g) return shell(`${back('programos')}<p class="box">${k('gone')}</p>`, 'programos');
-  const on = edit(), more = D.list.filter(c => !g.items.includes(c.id) && (g.state !== 'open' || c.state === 'open')), idle = g.items.map(course).filter(c => c.state !== 'open');
+  const on = edit(), more = D.list.filter(c => !c.call && !g.items.includes(c.id) && (g.state !== 'open' || c.state === 'open')), idle = g.items.map(course).filter(c => c.state !== 'open');
   shell(`${back('programos')}${head(g.title, `${stTag(g)}${on ? btn('progEdit', I('progEdit'), '', g.id) : ''}`, g.about)}
     ${on && g.state !== 'open' && g.items.length ? idle.length ? `<p class="tip">${k('progNeed', { names: idle.map(c => c.title).join(', ') })}</p>` : `<div class="row">${btn('progPublish', I('progPublish'), 'p', g.id)}</div>` : ''}
     <section class="box"><h3>${k('progCourses')}</h3>${g.items.map((id, i) => { const c = course(id); return `<div class="li"><span class="no" aria-hidden="true">${i + 1}</span><span class="grow"><b><a class="back" href="#r/${esc(id)}">${esc(c.title)}</a></b><span class="mut">${esc([c.hours && I('hoursN', { n: c.hours }), g.state === 'open' && c.state !== 'open' && I('progOut')].filter(Boolean).join(' · '))}</span></span>${c.state === 'open' ? '' : stTag(c)}${on ? `${i ? btn('itemUp', I('up'), '', id, c.title) : ''}${i < g.items.length - 1 ? btn('itemDown', I('down'), '', id, c.title) : ''}${btn('itemOut', I('takeOut'), 'bad', id, c.title)}` : ''}</div>`; }).join('') || `<p class="mut">${k('progEmpty')}</p>`}
@@ -304,10 +307,11 @@ function publish(c) {
 /* ---------- veiksmai ---------- */
 const part = id => (course(route().id)?.parts || []).find(p => p.id === id);
 /* skirtukas atidaromas iškart paspaudus, kitaip naršyklė jį užblokuotų; „Office“ failai atsisiunčiami */
-async function openFile(id, b) {
-  const p = [...mine, ...(D?.list || [])].flatMap(c => c.parts).find(p => p.id === id), tab = /pdf|image/.test(p.type) ? window.open('', '_blank') : null; b.disabled = true;
+const openFile = (id, b) => kept(b, [...mine, ...(D?.list || [])].flatMap(c => c.parts).find(p => p.id === id).type, () => api.training.file(id));
+async function kept(b, type, get) {
+  const tab = /pdf|image/.test(type) ? window.open('', '_blank') : null; b.disabled = true;
   try {
-    const f = await api.training.file(id), url = URL.createObjectURL(new Blob([Uint8Array.from(atob(f.data), x => x.charCodeAt(0))], { type: f.type }));
+    const f = await get(), url = URL.createObjectURL(new Blob([Uint8Array.from(atob(f.data), x => x.charCodeAt(0))], { type: f.type }));
     if (tab) tab.location = url; else { const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); }
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (e) { tab?.close(); console.warn(e); toast(errT(e)); }
@@ -317,8 +321,9 @@ function closeMenus(except) { for (const e of document.querySelectorAll('.menu')
 const direct = p => p.catch(e => { console.warn(e); toast(errT(e)); return load(); }).catch(e => console.warn(e));
 const busy = async (b, p) => { b.disabled = true; await direct(p); b.disabled = false; };
 const whose = id => { for (const c of D.list) { const x = c.people.find(x => x.cert?.id === id); if (x) return { c, x }; } };
+const KV = window.KVIETIMAI({ esc, t, btn, tag, head, form, field, help, options, read, certFile, sendCert, errT, toast, edit, kept, reload: () => load() });
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), file: openFile, mark: (id, b) => busy(b, mark(id)), finish: (id, b) => busy(b, mark(id, picked[id])),
+  ...KV.DO, start, out: () => api.signOut(), close: () => dlg.close(), file: openFile, mark: (id, b) => busy(b, mark(id)), finish: (id, b) => busy(b, mark(id, picked[id])),
   going: (id, b) => busy(b, done('', 'going', id, !mine.flatMap(c => c.parts).find(p => p.id === id).going)),
   remind: id => { const c = course(id); form(I('remindSure'), `<p>${k('remindText', { n: left(c).filter(x => x.account).length })}</p>`, I('remindGo'), async () => { await done(I('reminded'), 'remind', c.id, c.version); }); },
   courseNew: () => courseForm(), courseEdit: id => courseForm(course(id)), publish: id => publish(course(id)),

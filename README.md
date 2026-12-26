@@ -331,7 +331,14 @@ Langas `mokymai.html`: nario kursai, kas ką baigė ir kursų kūrimas. Lentelė
 - Failai šifruojami, todėl prieš migraciją iš naujo įdiekite funkciją `saugykla`. Atidaro (`training_proof`) keičiantys Mokymus arba Personalą, su kodu iš telefono. Dėl to teisei `mok` „Keičia“ kodas iš telefono privalomas (`private.strong`).
 - Laukiantys patikrinimo rodomi „Mano darbuose“ (`private.work_proofs`).
 
-Bandymai: `supabase/tests/mokymai.sql`, `supabase/tests/programos.sql`, `supabase/tests/pazymejimai.sql`.
+**Kvietimai į mokymus** (migracija `20270816000000_mokymu_kvietimai.sql`, lentelės `training_calls`, `training_call_files`, `training_call_answers`, langas `kvietimai.js`):
+
+- Kai kviečia kita organizacija, keičiantis Mokymus įrašo kvietimą (`training_call_save`) ir paskelbia. Narys, kuriam jis skirtas, pradžios lange ir Mokymuose atsako „Noriu“, „Galbūt“ arba „Negaliu“ (`my_call_answer`). Kandidatai kvietimų nemato.
+- Po atsakymų termino galima tik atsisakyti. Pakeitus datą ar vietą (`moved_at`), atsakiusieji prašomi patvirtinti iš naujo.
+- Atrinkti (`picked`) savo rezultatą mato tik pranešus (`told_at`). Kitų atsakymų narys nemato niekada, pastabas mato tik keičiantys Mokymus, dokumentų būklę – tik matantys Personalą.
+- Po mokymų pažymimi dalyvavusieji (`training_call_done`): sukuriamas nepaskelbtas kursas be dalių ir įprasti `training_passes` įrašai su `ref = 'call:<id>'`. Pažymėjimą dalyvis prisega iš kvietimo.
+
+Bandymai: `supabase/tests/mokymai.sql`, `supabase/tests/programos.sql`, `supabase/tests/pazymejimai.sql`, `supabase/tests/kvietimai.sql`.
 
 ### Aktyvios misijos (nario langas)
 

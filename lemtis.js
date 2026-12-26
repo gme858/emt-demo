@@ -68,7 +68,7 @@ async function drawEnroll() {
 function drawOff() { $('app').innerHTML = `<main class="login"><div><h1 class="s">${t('offTitle')}</h1><p>${t('offText')}</p><button class="b p" data-do="out">${t('signOut')}</button></div></main>`; }
 
 /* ---------- paleidimas ---------- */
-let again = 0, missions = [], trips = [], courses = [];
+let again = 0, missions = [], trips = [], courses = [], calls = [];
 /* kuriai komandai padedama šiame skirtuke. Teisę tikrina duomenų bazė: pasibaigus ar nutraukus pagalbą, komandos sąraše nebėra ir grįžtama į savo */
 const HELP = 'lemtis-pagalba';
 let helpTimer = 0;
@@ -103,7 +103,7 @@ async function start() {
     [notices] = await Promise.all([api.notices(), loadWork()]);
     /* misijos, kuriose žmogus dalyvauja; jei jų sužinoti nepavyksta, pradžios langas vis tiek atsidaro */
     missions = (await api.folders.mine().catch(e => { console.warn(e); return []; })).filter(m => m.member || !APLIKACIJOS(team).some(a => a.id === 'mis'));
-    [trips, courses] = await Promise.all([api.trip, api.training].map(x => x.mine().catch(e => (console.warn(e), []))));
+    [trips, courses, calls] = await Promise.all([api.trip, api.training, api.calls].map(x => x.mine().catch(e => (console.warn(e), []))));
     route();
   } catch (e) {
     console.error(e);
@@ -127,6 +127,8 @@ const talks = () => work?.talks || [], talksDue = () => talks().filter(x => x.pl
 const talkAt = x => new Intl.DateTimeFormat('lt-LT', { timeZone: 'Europe/Vilnius', dateStyle: 'short', timeStyle: 'short' }).format(new Date(x));
 /* mokymų grupės: due – įvyko, bet nepažymėta, kas baigė; wait – kiek kandidatų laukia grupės */
 const groups = () => [...(work?.groups?.due || []).map(x => ({ name: x.name, text: t('groupDue'), href: `${team.levels.atr >= 1 ? 'atranka' : 'mokymai'}.html#g/${encodeURIComponent(x.id)}` })), ...work?.groups?.wait ? [{ name: T('groupWait', { n: work.groups.wait }), text: t('groupMake'), href: 'atranka.html#grupes' }] : []];
+/* kvietimai į mokymus, kuriuose laikas atrinkti arba pažymėti dalyvavusius */
+const callsDue = () => (work?.calls || []).map(x => ({ name: x.name, text: t(x.do === 'done' ? 'callDone' : 'callPick'), href: 'mokymai#v/' + encodeURIComponent(x.id) }));
 /* misijos užduoties laikas rodomas misijos vietos laiku */
 const jobAt = x => new Intl.DateTimeFormat('lt-LT', { timeZone: x.tz || 'Europe/Vilnius', dateStyle: 'short', timeStyle: 'short' }).format(new Date(x.due));
 /* dokumentai, su kuriais dar nesusipažinta; pirmas – anksčiausio termino */
@@ -154,7 +156,7 @@ const page = () => { const h = location.hash.slice(1); return access.platform &&
 
 /* wide – juosta per visą lango plotį virš turinio */
 function shell(title, body, wide = '') {
-  const here = page(), n = notices.length + waitCount() + openTasks().length + talksDue().length + groups().length + dues.length + reads().length + asked().length, cur = on => on ? ' aria-current="page"' : '';
+  const here = page(), n = notices.length + waitCount() + openTasks().length + talksDue().length + groups().length + callsDue().length + dues.length + reads().length + asked().length, cur = on => on ? ' aria-current="page"' : '';
   const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
   $('app').innerHTML = `<header class="top">
     <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
@@ -183,7 +185,7 @@ async function drawHome() {
 function paintHome() {
   const list = APLIKACIJOS(team), links = { ...Object.fromEntries(list.map(a => [a.id, a.href])), man: badge || profile ? 'mano' : null }, key = document.activeElement?.dataset?.key;
   const scene = home ? PRADZIA.draw(home, links) : null, rest = scene ? list.filter(a => !scene.shown.includes(a.id)) : list;
-  const checks = waitCount(), tasks = openTasks().length, waits = [checks && t('waitingChecks', { n: checks }), tasks && t('waitingTasks', { n: tasks }), talksDue().length && t('waitingTalks', { n: talksDue().length }), groups().length && t('waitingGroups', { n: groups().length }), dues.length && t('apl.dueTitle'), asked().length && t('len.workAsks'), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
+  const checks = waitCount(), tasks = openTasks().length, waits = [checks && t('waitingChecks', { n: checks }), tasks && t('waitingTasks', { n: tasks }), talksDue().length && t('waitingTalks', { n: talksDue().length }), groups().length && t('waitingGroups', { n: groups().length }), callsDue().length && t('waitingCalls', { n: callsDue().length }), dues.length && t('apl.dueTitle'), asked().length && t('len.workAsks'), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
   const wait = waits.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${waits.join(', ')}</span></a>` : '';
   const due = reads(), learn = due.length ? `<a class="wait${due.some(x => x.late) ? ' late' : due.some(x => x.soon) ? ' soon' : ''}" href="bendri.html${due.length > 1 ? '' : '#' + esc(encodeURIComponent(due[0].id))}"><b>${t('reads')}</b><span>${due.slice(0, 3).map(x => esc(readText(x))).join('<br>')}${due.length > 3 ? `<br>${t('readMore', { n: due.length - 3 })}` : ''}</span></a>` : '';
   const back = profile?.sends.filter(s => s.status === 'back').length, fix = profile?.docs.filter(d => !['gerai', 'neturi', 'laukiama'].includes(d.state) && !profile.sends.some(s => s.kind === d.kind)).length;
@@ -191,7 +193,7 @@ function paintHome() {
   /* aktyvios kelionės savo lange; dokumentų nuoroda lieka misijoms, kurių ten nebėra */
   const go = trips.map(x => { const g = x.legs.find(y => !y.came_at), n = x.kind === 'pratybos' ? 0 : x.docs.filter(d => d.travel && !['gerai', 'baigiasi'].includes(d.state)).length;
     return [T(window.EMT_CONFIG?.base ? 'trips.going' : !x.legs.length || g && !g.left_at && !g.depart_at ? 'trips.soon' : g && !g.left_at ? 'trips.leave' : 'trips.going', { name: x.name, at: g?.depart_at ? LAIKAS.show(g.depart_at, g.depart_tz) : '' }), n && T('trips.lack', { n })].filter(Boolean).join(', '); });
-  const study = MOKYMAI(courses, !team.levels.mok);
+  const study = MOKYMAI(courses, !team.levels.mok) + KVIETIMAS(calls);
   const trip = go.length ? `<a class="wait" href="aktyvios"><b>${t('trips.title')}</b><span>${go.map(esc).join('<br>')}</span></a>` : '', papers = window.EMT_CONFIG?.base ? [] : missions.filter(m => !trips.some(x => x.id === m.id));
   const own = papers.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${papers.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : '';
   const slid = document.querySelector('.path,.strip')?.scrollLeft;
@@ -226,6 +228,7 @@ function paintWork() {
     <section class="box"><h3>${t('approvals')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : list.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t('workCheck', { list: x.what.join(', ') })}</div><div class="mut">${esc([T('modules')[x.module][0], x.since && T('workSince', { date: when(x.since) })].filter(Boolean).join(', '))}</div></div><a class="b p lone" href="${esc(x.href)}" data-key="w${esc(x.href)}" aria-label="${t('workOpenOf', { name: x.name })}">${t('workOpen')}</a></div>`).join('') || `<p class="mut">${t('approvalsNone')}</p>`}</section>
     ${talks().length ? `<section class="box"><h3>${t('talks')}</h3>${talks().map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t(x.missed ? 'talkMissed' : x.plan ? 'talkPlan' : x.due ? 'talkDue' : 'talkAt', { at: x.at && talkAt(x.at) })}</div>${x.plan ? '' : `<div class="mut">${esc([x.due ? T('talkAt', { at: talkAt(x.at) }) : '', x.remote ? T('talkRemote') : x.place].filter(Boolean).join(', '))}</div>`}</div><a class="b${x.plan || x.due ? ' p' : ''} go lone" href="atranka.html#${esc(encodeURIComponent(x.id))}" data-key="t${esc(x.id)}" aria-label="${t('workOpenOf', { name: x.name })}">${t('talkOpen')}</a></div>`).join('')}</section>` : ''}
     ${groups().length ? `<section class="box"><h3>${t('groups')}</h3>${groups().map((x, i) => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${x.text}</div></div><a class="b p go lone" href="${esc(x.href)}" data-key="gr${i}" aria-label="${t('workOpenOf', { name: x.name })}">${t('talkOpen')}</a></div>`).join('')}</section>` : ''}
+    ${callsDue().length ? `<section class="box"><h3>${t('callsWork')}</h3>${callsDue().map((x, i) => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${x.text}</div></div><a class="b p go lone" href="${esc(x.href)}" data-key="cl${i}" aria-label="${t('workOpenOf', { name: x.name })}">${t('talkOpen')}</a></div>`).join('')}</section>` : ''}
     ${dues.length ? `<section class="box"><h3>${t('apl.dueTitle')}</h3>${dues.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t('apl.dueText', { date: x.until })}</div></div><a class="b p lone" href="#aplinkos" data-key="d${esc(x.id)}">${t('apl.dueOpen')}</a></div>`).join('')}</section>` : ''}
     ${asked().length ? `<section class="box"><h3>${t('len.workAsks')}</h3>${asked().map((x, i) => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${esc(x.text)}</div></div><a class="b p go lone" href="${x.href}" data-key="q${i}" aria-label="${t('workOpenOf', { name: x.name })}">${t('len.open')}</a></div>`).join('')}</section>` : ''}
     ${reads().length ? `<section class="box"><h3>${t('reads')}</h3>${reads().map(x => `<div class="li"><div class="grow"><b>${esc(x.title)}</b><div class="mut">${x.late ? `<strong class="crit">${t('readWas', { date: x.due })}</strong>` : t('readBy', { date: x.due })}</div></div><a class="b p go lone" href="bendri.html#${esc(encodeURIComponent(x.id))}" data-key="r${esc(x.id)}" aria-label="${t('readOpen')}: ${esc(x.title)}">${t('readOpen')}</a></div>`).join('')}</section>` : ''}
