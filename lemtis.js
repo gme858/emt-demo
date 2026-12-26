@@ -260,7 +260,7 @@ async function drawLog(more) {
 }
 
 /* ---------- „LEMTis dėžės“ ---------- */
-let boxes = null;
+let boxes = null, oldSyncs = {};   /* oldSyncs: dėžė → { rows, more } – senesni įrašai, atverti paspaudus „Rodyti daugiau“ */
 async function drawBoxes() {
   if (!boxes) shell(T('admin'), tabs('boxes') + `<p class="mut">${t('loading')}</p>`);
   const [list, syncs] = await Promise.all([api.admin.boxes(team.id), api.admin.boxSyncs(team.id)]); boxes = list;
@@ -273,9 +273,10 @@ async function drawBoxes() {
     return esc((main.length ? main : all).map(x => `${x[1]} ${x[2]}`).join(', '));
   };
   const sync = x => {
-    const l = syncs[x.id]; if (!l?.length) return '';
+    const top = syncs[x.id]; if (!top?.length) return '';
+    const old = oldSyncs[x.id], l = [...top, ...(old?.rows || []).filter(s => s.id < top.at(-1).id)], more = old ? old.more : top.length === 20 && top[0].id;
     const line = s => `<b>${b('dirs.' + s.dir)}</b> ${what(s)}`;
-    return `<div class="sync">${b('syncLast', { at: when(l[0].at) })} ${line(l[0])}${l.length > 1 ? `<details data-box="${x.id}"${openSync.has(String(x.id)) ? ' open' : ''}><summary>${b('syncAll')}</summary>${l.slice(1).map(s => `<div><span class="mut">${esc(when(s.at))}</span> ${line(s)}</div>`).join('')}</details>` : ''}</div>`;
+    return `<div class="sync">${b('syncLast', { at: when(l[0].at) })} ${line(l[0])}${l.length > 1 ? `<details data-box="${x.id}"${openSync.has(String(x.id)) ? ' open' : ''}><summary>${b('syncAll')}</summary>${l.slice(1).map(s => `<div><span class="mut">${esc(when(s.at))}</span> ${line(s)}</div>`).join('')}${more ? `<button class="b" data-do="syncsOlder" data-id="${x.id}" data-before="${l.at(-1).id}">${b('syncMore')}</button>` : ''}</details>` : ''}</div>`;
   };
   const openSync = new Set([...document.querySelectorAll('details[data-box][open]')].map(d => d.dataset.box));
   const row = x => {
@@ -290,6 +291,11 @@ async function drawBoxes() {
   };
   shell(T('admin'), `${tabs('boxes')}<section class="box"><div class="row"><h2 class="grow">${b('title')}</h2>${boxes ? `<button class="b p" data-do="boxAdd">${b('add')}</button>` : ''}</div><p class="mut" style="margin:4px 0 14px">${b('note')}</p>
     ${!boxes ? `<p>${b('off')}</p>` : boxes.boxes.map(row).join('') || `<p>${b('none')}</p>`}</section>`);
+}
+async function syncsOlder(id, before) {
+  const rows = await api.admin.boxSyncsOlder(team.id, id, before);
+  oldSyncs[id] = { rows: [...(oldSyncs[id]?.rows || []), ...rows], more: rows.length === 50 };
+  await drawBoxes();
 }
 function addBox() {
   if (!boxes.missions.length) return toast(T('boxes.noMissions'));
@@ -345,6 +351,7 @@ const DO = {
   homeView: b => { PRADZIA.turn(b.dataset.id); paintHome(); },
   homeStop: b => { PRADZIA.stopAt(b.dataset.id); paintHome(); },
   start, out: () => api.signOut(), close: () => dlg.close(), work: () => { location.hash = 'darbai'; }, older: () => drawLog(true).catch(e => toast(errT(e))),
+  syncsOlder: b => { b.disabled = true; syncsOlder(+b.dataset.id, +b.dataset.before).catch(e => { b.disabled = false; toast(errT(e)); }); },
   boxAdd: addBox, boxLost: b => { const x = boxes.boxes.find(y => y.id === +b.dataset.id); confirmed('boxLost', { name: x.name, mission: x.mission_name }, async () => { try { await api.admin.boxLost(x.mission); toast(T('saved')); } catch (e) { toast(errT(e)); } await drawBoxes().catch(e => toast(errT(e))); }, true); },
   menu: b => { const m = b.parentElement, on = m.lastElementChild.hidden; closeMenus(m); m.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
   password: () => form(T('changePw'), field('pw', T('newPassword'), 'password', 'autocomplete="new-password"') + field('pw2', T('repeat'), 'password', 'autocomplete="new-password"'), T('save'), async () => { const bad = badPassword(); if (bad) return bad; await api.password($('pw').value); toast(T('pwDone')); }),
