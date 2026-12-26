@@ -5,6 +5,8 @@
 .can h3{margin:0}.can p{margin-top:6px}.can.yes{background:var(--pale)}.can.no{background:#fbe9df;color:#6e2600}
 .kins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}dd a{color:var(--green)}
 summary{font-weight:800;min-height:32px;cursor:pointer}
+.files{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}.files .b{min-height:44px;padding:0 14px;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-color:var(--edge)}
+.scan{display:block;max-width:100%;margin:0 auto;border-radius:12px;border:1px solid var(--line)}
 /* nario nuotrauka: saugoma kvadratinė, rodoma apskrita, kaip LEMT gairių komandos pažymėjime (6.6) */
 .pic{display:grid;gap:8px;justify-items:center;width:150px}.pic img,.pic span{display:grid;place-items:center;width:132px;aspect-ratio:1;border-radius:50%;object-fit:cover}
 .pic span{background:#e4e8e1;color:#59645e;text-align:center;font-size:15px;padding:10px}.pic .b{min-height:44px;padding:0 10px;font-size:15px}

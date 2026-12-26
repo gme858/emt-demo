@@ -72,7 +72,7 @@ select bandymas.kaip('b.mato', false);
 select bandymas.lygu(public.readiness('lt-emt') -> 'crew', 'null'::jsonb, 'be Komandos teises vardu nemato');
 select bandymas.lygu((select sum((x ->> 'all')::int) >= 2 from jsonb_array_elements(public.readiness('lt-emt') -> 'roles') x), true, 'skaicius mato');
 select bandymas.draudziama($$select public.save_stock('lt-emt', null, 'iranga', 'x', true, '')$$, 'denied', 'matantis irangos nekeicia');
-select bandymas.kaip('b.kom', false);
+select bandymas.kaip('b.kom');
 select bandymas.draudziama($$select public.readiness('lt-emt')$$, 'denied', 'be Misiju teises parengties nemato');
 select bandymas.kaip('b.kitas');
 select bandymas.draudziama($$select public.readiness('lt-emt')$$, 'denied', 'kita komanda parengties nemato');

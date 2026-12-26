@@ -128,7 +128,7 @@ select bandymas.kaip('b.veda');
 select bandymas.draudziama($$select public.check_candidate_doc(bandymas.g('k'), 'pasas', 1, true, '2035-01-01', '')$$, 'conflict', 'nepriima senos versijos');
 select bandymas.draudziama($$select public.check_candidate_doc(bandymas.g('k'), 'pasas', 3, true, null, '')$$, 'need_date', 'priimant butina data');
 select public.check_candidate_doc(bandymas.g('k'), 'pasas', 3, true, '2035-02-02', ''), public.check_candidate_doc(bandymas.g('k'), 'licencija', 1, true, null, '');
-select bandymas.lygu(bandymas.dok('pasas') ->> 'status' || (bandymas.dok('pasas') ->> 'file'), 'okfalse', 'priemus kopija pasalinta');
+select bandymas.lygu(bandymas.dok('pasas') ->> 'status' || (bandymas.dok('pasas') ->> 'file'), 'oktrue', 'priemus kopija lieka');
 select bandymas.kaip('b.kandidatas', false);
 select bandymas.draudziama($$select public.send_my_doc('pasas', 4, '', '2036-01-01', 'p.pdf', bandymas.pdf())$$, 'conflict', 'priimto dokumento kandidatas nekeicia');
 select public.send_my_doc('cv', 0, '', null, 'cv.pdf', bandymas.pdf());
@@ -144,6 +144,9 @@ select bandymas.draudziama($$select public.save_selection('lt-emt', bandymas.g('
 select bandymas.draudziama($$select public.save_selection('lt-emt', '{}', bandymas.g('s')::jsonb)$$, 'conflict', 'neperraso kito pakeitimo');
 select public.save_selection('lt-emt', bandymas.g('s')::jsonb, jsonb_set(bandymas.g('s')::jsonb, '{stages,0,name}', '"Anketa gauta"'));
 select bandymas.lygu(public.selection_list('lt-emt') #>> '{setup,stages,0,name}', 'Anketa gauta', 'etapas pervadintas');
+select public.save_selection('lt-emt', public.selection_list('lt-emt') -> 'setup', jsonb_set(public.selection_list('lt-emt') -> 'setup', '{keep}', 'false'));
+select bandymas.kaip('b.veda');
+select bandymas.lygu(bandymas.dok('pasas') ->> 'status' || (bandymas.dok('pasas') ->> 'file'), 'okfalse', 'komandai nustacius nepalikti, priimtos kopijos pasalinamos');
 
 -- 5. Nutraukimas ir tęsimas
 select bandymas.kaip('b.veda');
@@ -237,17 +240,22 @@ select bandymas.kaip('b.veda');
 select bandymas.draudziama($$select public.make_member(bandymas.g('k'), 'Direktorius', '2026-01-01')$$, 'not_last', 'nariu tampa tik paskutiniame etape');
 select public.set_candidate_stage(bandymas.g('k'), 'anketa', 'tvirtinimas');
 select bandymas.draudziama($$select public.make_member(bandymas.g('k'), '', '2026-01-01')$$, 'need_approval', 'butina nurodyti, kas patvirtino');
+reset role;
+update public.selection_setup set data = data || '{"keep": true}' where team_id = 'lt-emt';
+update public.candidate_docs set file = '%PDF-1.4 paso', file_name = 'p2.pdf', file_type = 'application/pdf' where candidate_id = bandymas.g('k') and doc = 'pasas';
+select bandymas.kaip('b.veda');
 insert into bandymas.k select 'n', public.make_member(bandymas.g('k'), 'Direktorius, Nr. 1', '2026-01-01');
 select bandymas.draudziama($$select public.make_member(bandymas.g('k'), 'Direktorius', '2026-01-01')$$, 'conflict', 'antra karta nario nesukuria');
 select bandymas.draudziama($$update public.candidate_log set by_name = 'x'$$, 'permission', 'zurnalo is narsykles nekeicia');
 select bandymas.kaip('b.kom');
 select bandymas.lygu(public.crew_card(bandymas.g('n')) -> 'data' -> 'card', '{"phone": "+370 600 00077", "email": "b@example.com", "workplace": "X darboviete", "position": "X pareigos", "licence_no": "MPL-0001", "kin1_name": "X a1_v", "kin1_rel": "X a1_k", "kin1_phone": "+370 600 00077", "kin2_name": "X a2_v", "kin2_rel": "X a2_k", "kin2_phone": "+370 600 00077"}'::jsonb, 'kontaktai, artimieji ir licencijos numeris perkelti, vidine pastaba ne');
+select bandymas.lygu((select string_agg((f ->> 'kind') || ' ' || (f ->> 'name') || ' ' || (f ->> 'by'), ', ') from jsonb_array_elements(public.crew_file_list(bandymas.g('n')) -> 'files') f), 'pasas p2.pdf B Kandidatas', 'paso kopija perejo i nario kortele');
 select bandymas.lygu(public.crew_form(bandymas.g('n'))::text ~ 'X ak' and public.crew_form(bandymas.g('n'))::text !~ 'Slapta alergija', true, 'nario anketa matoma be sveikatos');
 select bandymas.draudziama($$select public.form_health(bandymas.g('f')::uuid)$$, 'denied', 'Personalo administratorius sveikatos nemato');
 select bandymas.lygu((select string_agg((d ->> 'kind') || ' ' || coalesce(d ->> 'until', '-'), ', ' order by d ->> 'kind') from jsonb_array_elements(public.crew_list('lt-emt') -> 'crew') c, jsonb_array_elements(c -> 'docs') d where c ->> 'id' = bandymas.g('n') and d ->> 'checked' is not null), 'licencija -, pasas 2035-02-02', 'priimti dokumentai perkelti, nepriimti ne');
 reset role;
 select bandymas.lygu((select user_id from public.crew where id = bandymas.g('n')), bandymas.id('b.kandidatas'), 'nario paskyra ta pati');
-select bandymas.lygu((select count(*)::int from public.candidate_docs where file is not null), 0, 'kopiju nelieka');
+select bandymas.lygu((select count(*)::int from public.candidate_docs where file is not null), 0, 'Atrankoje perkeltos kopijos nelieka');
 select bandymas.draudziama($$update public.candidate_log set by_name = 'x'$$, 'log_locked', 'zurnalo pakeisti negalima');
 -- 8. Nutraukus anketa ištrinama
 update public.candidates set status = 'active', stage = 'anketa' where id = bandymas.g('k');
