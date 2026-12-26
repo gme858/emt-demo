@@ -309,6 +309,18 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Į misijos serverį išvykos dar nekeliauja, todėl jame šis langas ir nuorodos į jį nerodomi (`EMT_CONFIG.base`).
 - Bandymai: `supabase/tests/isvykos.sql`.
 
+### Misijos užduotys
+
+`uzduotys.html#<misija>` – vienkartiniai ir kasdien pasikartojantys darbai vietoje. Vykimo ir atvykimo darbai (`trip_tasks`) yra atskirai. Taisyklės aprašytos migracijos `20270721000000_misijos_uzduotys.sql` pradžioje.
+
+- `mission_jobs` – užduotis, `mission_job_marks` – jos žymėjimas konkrečią dieną. Diena skaičiuojama misijos vietos laiku (`private.job_day`).
+- Skiria galintis keisti misiją, jos vadovas ir budintis. Pažymi tas, kam skirta, arba galintis skirti. Kiti nariai svetimų užduočių nemato, stebėtojai mato, bet nežymi.
+- Kasdienė užduotis, kurios šiandienos laikas jau praėjęs, prasideda rytoj. Atgal galima pažymėti tik vakarykštę.
+- Niekas netrinama: išimta užduotis ir jos žymėjimai lieka bazėje su `active = false`, bet lange neberodomi. Kasdienių „atlikta“ į misijos žurnalą nerašoma.
+- Pavyzdžiai lange („Pridėti iš pavyzdžių“) yra tik pasiūlymas, tai ne SOP sąrašas.
+- Į misijos serverį užduotys dar nekeliauja, todėl jame šis langas nerodomas (`EMT_CONFIG.base`).
+- Bandymai: `supabase/tests/uzduotys.sql`.
+
 ## Misijos serveris (bazėje be interneto)
 
 Įdiegimo rinkinys ir duomenų perdavimas tarp bazės serverio ir debesies: [`deze/README.md`](deze/README.md). DEMO bazėje įjungta 2026-12-26.
