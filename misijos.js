@@ -9,7 +9,7 @@ const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, when = x => L.show(x, L.HOME);
 const stageName = s => T('mis.stages')[s]?.[0] || s;
 
-let access = null, team = null, stages = [], list = [], log = [], poll = null, brief = null, outs = null, logOf = '', ready = null, closing = null;
+let access = null, team = null, stages = [], list = [], log = [], poll = null, brief = null, outs = null, jobs = null, logOf = '', ready = null, closing = null;
 const isAdmin = () => team.levels[M] === 3, open1 = () => list.find(x => x.id === location.hash.slice(1).split('/')[0]);
 /* misijos rotacijų langas: #<misija>/rotacijos */
 const onRots = () => location.hash.endsWith('/rotacijos');
