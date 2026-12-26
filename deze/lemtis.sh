@@ -23,20 +23,23 @@ jwt() { # rolė, paslaptis
 }
 laukti() { dc up -d --wait --wait-timeout 180 "$@" >/dev/null 2>&1 || { dc ps; stop 'nepavyko paleisti, žr. docker compose logs'; }; }
 
+# Failai, kurių prašo langai
+reikia() { grep -hoE '(src|href)="[^"?:#]+[?"]' svetaine/*.html | sed -e 's/^[a-z]*="//' -e 's/[?"]$//' | sort -u; }
 svetaine() {
   # Tik misijai reikalingi langai. Narių kortelės ir biudžetas lieka debesyje.
   rm -rf svetaine; mkdir svetaine; cp -R ../lib svetaine/
   local f
-  for f in app.html misijos.html klinika.html; do
+  for f in app.html misijos.html sudarymas.html klinika.html; do
     sed 's#connect-src [^;"]*#connect-src '"'self'"'#' "../$f" >"svetaine/$f"
     grep -q "connect-src 'self'" "svetaine/$f" || stop "$f: neradau connect-src"
   done
-  for f in lemtis.css lemtis.js misijos.css misijos.js klinika.css klinika.js klinika.tekstai.js laikas.js tekstai.js backend.js demo.js; do cp "../$f" svetaine/; done
-  sed "s#proj: 'biudzetas.html', kom: 'personalas.html', ##" ../perjungejas.js >svetaine/perjungejas.js
-  ! grep -qE "'(biudzetas|personalas)\.html'" svetaine/perjungejas.js || stop 'perjungejas.js: pasikeitė aplikacijų sąrašas'
-  printf "window.EMT_CONFIG = { demo: true, url: location.origin, key: '%s' };\n" "$(reiksme ANON_KEY)" >svetaine/config.js
+  for f in $(reikia); do case "$f" in lib/* | config.js) ;; *) [ ! -f "../$f" ] || cp "../$f" svetaine/ ;; esac; done
+  # aplikacijų sąraše lieka tik Misijos
+  sed "s#const PAGES = {.*};#const PAGES = { mis: 'misijos.html' };#" ../perjungejas.js >svetaine/perjungejas.js
+  [ "$(grep -c "const PAGES = { mis: 'misijos.html' };" svetaine/perjungejas.js)" = 1 ] || stop 'perjungejas.js: pasikeitė aplikacijų sąrašas'
+  printf "window.EMT_CONFIG = { demo: true, base: true, url: location.origin, key: '%s' };\n" "$(reiksme ANON_KEY)" >svetaine/config.js
   # visi langai turi rasti savo failus
-  for f in $(grep -hoE '(src|href)="[^"?:#]+[?"]' svetaine/*.html | sed -e 's/^[a-z]*="//' -e 's/[?"]$//' | sort -u); do [ -e "svetaine/$f" ] || stop "svetainei trūksta failo $f"; done
+  for f in $(reikia); do [ -e "svetaine/$f" ] || stop "svetainei trūksta failo $f"; done
   chmod -R a+rX svetaine
 }
 
@@ -183,7 +186,7 @@ grazinti() {
     if [ "$a" != 0 ]; then sql -c "update deze.me set state = 'misijoje'"; stop 'kažkas ką tik įrašė naują pakeitimą. Bandykite dar kartą.'; fi
   fi
   [ "$(sql -c 'select state from deze.me')" = grizo ] || stop 'šioje dėžėje grąžintinos misijos nėra'
-  if ! ats=$(printf '{"p_code":"%s","p_sums":%s}' "$(kodas)" "$(sql -c 'select deze.sums(mission_id, team_id, patients) from deze.me')" | debesis base_finish 2>&1); then
+  if ! ats=$(printf '{"p_code":"%s","p_sums":%s}' "$(kodas)" "$(sql -c 'select deze.sums(mission_id, patients) from deze.me')" | debesis base_finish 2>&1); then
     case "$ats" in
       *not_same*) sql -c "update deze.me set state = 'misijoje'"; stop 'dėžės ir debesies duomenys nesutampa. Misija lieka dėžėje, kreipkitės į IT.' ;;
       # nežinia, ar debesis spėjo priimti, todėl dėžė lieka užrakinta: abi pusės vienu metu keisti negali

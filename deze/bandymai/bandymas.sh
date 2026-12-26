@@ -24,16 +24,16 @@ valyti() { for n in debesis deze1 deze2 deze3; do [ ! -d "$W/$n" ] || i $n docke
 sulaukti() { local k; for k in $(seq 1 30); do [ "$(q "$1" -c "$2")" != "$3" ] || return 0; sleep 1; done; return 1; }
 issiusta() { sulaukti "$1" "select count(*) from deze.outbox where sent_at is null" 0; }
 vienodi() { # dėžė, aprašymas: visi įrašai abiejose pusėse vienodi
-  local a b; a=$(q "$1" -c "select deze.sums(mission_id, team_id, patients) from deze.me"); b=$(q debesis -c "select deze.sums('$M', 'lt-emt', $P)"); ok "$a" "$b" "$2"; }
+  local a b; a=$(q "$1" -c "select deze.sums(mission_id, patients) from deze.me"); b=$(q debesis -c "select deze.sums('$M', $P)"); ok "$a" "$b" "$2"; }
 
 paruosti debesis 14431 10801 & paruosti deze1 14432 10802 & paruosti deze2 14433 10803 & paruosti deze3 14434 10804 & wait
 
 echo '== Debesis: pramanyti žmonės ir misija'
-for u in vadovas reg med; do
+for u in vadovas reg med kandidatas; do
   q debesis -c "insert into invites (username, name, team_id, sys, must_change) values ('$u', 'Pramanytas $u', 'lt-emt', '$u' = 'vadovas', false)"
   i debesis docker compose exec -T db curl -sS -o /dev/null -H "Authorization: Bearer $(sed -n 's/^SERVICE_KEY=//p' "$W/debesis/deze/.env")" -H 'Content-Type: application/json' -d "{\"email\":\"$u@emt.invalid\",\"password\":\"Pramanytas-123\",\"email_confirm\":true}" http://auth:9999/admin/users
 done
-q debesis -c "insert into rights select 'lt-emt', user_id, 'mis', case username when 'vadovas' then 3 else 1 end from members on conflict do nothing" -c "insert into crew (id, team_id, name, role) values ('b-1', 'lt-emt', 'Pramanytas Narys', 'gydytojas')"
+q debesis -c "insert into rights select 'lt-emt', user_id, 'mis', case username when 'vadovas' then 3 else 1 end from members where username <> 'kandidatas' on conflict do nothing" -c "insert into crew (id, team_id, name, role) values ('b-1', 'lt-emt', 'Pramanytas Narys', 'gydytojas')"
 nauja() { M=$(v debesis vadovas "select create_mission('lt-emt', 'pratybos', '$1', 'Šalis', '', '2026-12-20', '', 'America/Caracas')"); v debesis vadovas "select clinic_open('$M', '$2', (select auth.uid()))" >/dev/null
   for u in med:medikas reg:registracija; do v debesis vadovas "select set_clinic_staff('$M', '$(q debesis -c "select user_id from members where username = '${u%%:*}'")', null, '${u##*:}')" >/dev/null; done; }
 nauja 'Dėžės bandymas' BAZ; P=true
@@ -42,7 +42,7 @@ paimti() { local n=$1; printf '%s\n' "$2" | i "$n" ./lemtis.sh paimti "$URL" "$K
 
 echo '== Perdavimas į dėžę'
 yra "$(v debesis reg "select base_prepare('$M', 'Dėžė 1', true)")" denied 'dėžę ruošia tik sistemos administratorius'
-yra "$(v deze1 vadovas "select 1; insert into missions (id) values ('x')")" ERROR 'tuščioje dėžėje nieko įrašyti negalima'
+yra "$(q deze1 -c "insert into missions (id) values ('x')")" not_started 'tuščioje dėžėje nieko įrašyti negalima'
 K=$(v debesis vadovas "select base_prepare('$M', 'Dėžė 1', true)")
 yra "$(paimti deze1 "$(printf 'a%.0s' $(seq 64))")" bad_box 'su neteisingu kodu misija neatiduodama'
 yra "$(paimti deze1 "$K")" 'Misija dėžėje' 'misija paimta'
@@ -52,6 +52,16 @@ ok "$(q debesis -c "select state from deze.boxes")" misijoje 'debesis žino, kad
 q deze1 -c "update members set must_change = false"
 yra "$(v deze1 vadovas "select create_mission('lt-emt', 'pratybos', 'Kita', 'Šalis', '', '2026-12-20', '', 'UTC')")" other_mission 'dėžėje kitos misijos sukurti negalima'
 yra "$(v deze1 vadovas "select save_crew('lt-emt', 'b-1', null, '{\"name\":\"Kitas\"}')")" ERROR 'narių dėžėje keisti negalima'
+
+ok "$(q deze1 -c "select string_agg(username, ',' order by username) from members")" med,reg,vadovas 'žmogus be teisių misijose paskyros dėžėje negauna'
+laukai() { v "$1" vadovas "select save_clinic_fields('$M', (s ->> 'version')::int, (select jsonb_agg(x.value || jsonb_build_object('on', x.value ->> 'id' <> 'gyvena' and (x.value ->> 'on')::boolean)) from jsonb_array_elements(s -> 'fields') x)) from (select clinic_state('$M') -> 'template' s) y"; }
+yra "$(laukai deze1)" only_in_cloud 'kortelės laukų dėžėje keisti negalima'
+
+echo '== Antra dėžė kitoje tos pačios komandos misijoje'
+M1=$M; nauja 'Antras bandymas' ANT; M2=$M; K2=$(v debesis vadovas "select base_prepare('$M2', 'Dėžė 3', false)"); M=$M1
+yra "$(paimti deze3 "$K2")" 'Misija dėžėje' 'antra dėžė paėmė savo misiją, kol pirmoji dirba'
+q deze3 -c "update members set must_change = false"
+antra() { M=$M2; P=false; "$@"; M=$M1; P=true; }
 
 echo '== Prisijungimas dėžėje per HTTPS'
 w() { curl -sk --noproxy '*' --resolve lemtis.local:14432:127.0.0.1 -o /dev/null -w '%{http_code}' "$@"; }
@@ -63,13 +73,23 @@ ok "$(w https://lemtis.local:14432/personalas)$(w https://lemtis.local:14432/biu
 
 echo '== Darbas ir siuntimas'
 skubus() { v "$1" reg "select clinic_urgent('$M', gen_random_uuid())" >/dev/null; }
-for k in $(seq 1 24); do skubus deze1 & [ $((k % 8)) != 0 ] || wait; done; wait
+for k in $(seq 1 24); do skubus deze1 & [ $((k % 8)) != 0 ] || wait; [ $k -gt 9 ] || antra skubus deze3 & done; wait
 v deze1 vadovas "select save_rotation('$M', 1, '2026-12-20', '2027-01-03')" >/dev/null
 v deze1 vadovas "select set_answer('$M', 1, 'b-1', 'taip')" >/dev/null
 v deze1 vadovas "select set_clinic_staff('$M', (select user_id from clinic_staff where role = 'medikas'), 'medikas', null)" >/dev/null
 q deze1 -c "update missions set comp = jsonb_set(comp, '{extra}', '[\"bandymas\"]')"
+v deze1 vadovas "select set_answer('$M', 1, 'b-1', 'gali')" >/dev/null
+v deze1 vadovas "select team_pick('$M', 1, 0, '[{\"crew\": \"b-1\", \"post\": \"gydytojas\"}]')" >/dev/null
+q deze1 -c "update team_sheets set file = convert_to(repeat('a', 5000000), 'UTF8'), file_name = 'didelis.pdf'"
+v deze3 vadovas "select save_rotation('$M2', 1, '2026-12-20', '2027-01-03')" >/dev/null
+nauja 'Trečias bandymas' TRE; yra "$(laukai debesis | tr '\n' ' '; q debesis -c "select 'versija '||max(version) from clinic_templates")" 'versija 2' 'debesyje laukus keisti galima ir dėžėms esant misijose'; M=$M1
 issiusta deze1; ok "$(q debesis -c "select count(*), count(distinct no) from clinic_visits")" '24|24' '24 pacientai, registruoti vienu metu, debesyje be pasikartojimų'
 vienodi deze1 'po darbo abi pusės vienodos (kūrimas, keitimas, trynimas)'
+ok "$(q debesis -c "select (select count(*) from team_picks), (select length(file) from team_sheets)")" '1|5000000' 'komandos sudėtis ir didelis failas nukeliavo'
+sulaukti deze3 "select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl where sent_at is null and not patient" 0
+antra vienodi deze3 'antra dėžė dirbo tuo pačiu metu, jos misija irgi vienoda'
+ok "$(v debesis vadovas "select string_agg(x ->> 'name'||' '||(x ->> 'state')||' '||(x ->> 'patients'), ', ' order by x ->> 'name') from jsonb_array_elements(base_boxes('lt-emt') -> 'boxes') x")" 'Dėžė 1 misijoje 24, Dėžė 3 misijoje 9' 'administratorius mato abi dėžes'
+yra "$(v debesis reg "select base_boxes('lt-emt')")" denied 'kiti dėžių sąrašo nemato'
 
 echo '== Nutrūksta ryšys'
 i debesis docker compose stop web >/dev/null 2>&1; for k in 1 2 3; do skubus deze1; done; sulaukti deze1 "select error is not null from deze.me" t
@@ -112,11 +132,9 @@ yra "$(v deze2 reg "select clinic_urgent('$M', gen_random_uuid())")" mission_ret
 ok "$(v debesis reg "select clinic_urgent('$M', gen_random_uuid()) is not null")" t 'debesyje vėl galima dirbti'
 
 echo '== Be leidimo pacientų kortelės nesiunčiamos'
-nauja 'Antras bandymas' ANT; P=false; K=$(v debesis vadovas "select base_prepare('$M', 'Dėžė 3', false)")
-yra "$(paimti deze3 "$K")" 'Misija dėžėje' 'antra misija kitoje dėžėje'
-q deze3 -c "update members set must_change = false"; for k in 1 2 3; do skubus deze3; done; v deze3 vadovas "select save_rotation('$M', 1, '2026-12-20', '2027-01-03')" >/dev/null
-sulaukti debesis "select counts -> 0 ->> 'all' from deze.boxes where mission_id = '$M'" 3
-ok "$(q debesis -c "select count(*) from clinic_visits where mission_id = '$M'")|$(v debesis vadovas "select base_state('$M') -> 'counts' -> 0 ->> 'all'")" '0|3' 'debesyje tik skaičius, kortelių nėra'
+M=$M2; P=false; K=$K2
+sulaukti debesis "select counts -> 0 ->> 'all' from deze.boxes where mission_id = '$M'" 9
+ok "$(q debesis -c "select count(*) from clinic_visits where mission_id = '$M'")|$(v debesis vadovas "select base_state('$M') -> 'counts' -> 0 ->> 'all'")" '0|9' 'debesyje tik skaičius, kortelių nėra'
 yra "$(q debesis -c "begin; set local role anon; select base_receive('$K', 1, '$(q debesis -c 'select deze.version()')', jsonb_build_array(jsonb_build_object('seq', 1, 'table', 'clinic_visits', 'op', 'W', 'row', '{\"mission_id\":\"$M\"}'::jsonb)), 0, '[]')")" no_patients 'debesis kortelės nepriimtų, net jei dėžė ją siųstų'
 yra "$(q debesis -c "begin; set local role anon; select base_receive('$K', 1, '$(q debesis -c 'select deze.version()')', jsonb_build_array(jsonb_build_object('seq', 2, 'table', 'missions', 'op', 'W', 'row', '{\"id\":\"kita\"}'::jsonb)), 0, '[]')")" wrong_mission 'dėžė negali keisti kitos misijos'
 sulaukti deze3 "select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl where sent_at is null and not patient" 0; vienodi deze3 'visa kita vienoda'

@@ -1,16 +1,19 @@
 /* Aplikacijų perjungėjas: kokias aplikacijas mato žmogus. Naudoja pradžios langas ir kiekviena aplikacija. */
 (() => {
   /* aplikacijos, kurios jau veikia; kitos rodomos kaip dar kuriamos */
-  const PAGES = { proj: 'biudzetas.html', kom: 'personalas.html', mis: 'misijos.html' };
+  const PAGES = { proj: 'biudzetas.html', kom: 'personalas.html', mis: 'misijos.html', atr: 'atranka.html' };
   /* atidaromos ir tuščios: pirmą įrašą sukuria pats žmogus */
-  const EMPTY = ['mis', 'kom'];
+  const EMPTY = ['mis', 'kom', 'atr'];
+
+  /* teisės be savo lango: jos tik atveria daugiau duomenų kitose aplikacijose */
+  const RIGHTS = ['svk'];
 
   /* team – viena my_access() komanda: { sys, levels: {modulis: 0–3}, items: [{module, name, level}] } */
   window.APLIKACIJOS = team => {
     const out = [];
     for (const [id, [name, about]] of Object.entries(T('modules'))) {
       const level = team.levels[id] || 0, items = team.items.filter(i => i.module === id), see = items.filter(i => i.level === 1), edit = items.filter(i => i.level === 2);
-      if (!level && !items.length) continue;
+      if (RIGHTS.includes(id) || (!level && !items.length)) continue;
       const names = a => a.map(i => i.name).join(', ');
       const can = level === 3 ? T('canAdmin')
         : level === 2 ? T('canEdit')

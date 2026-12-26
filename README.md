@@ -54,7 +54,39 @@ Laikas: `missions.tz` – misijos vietos laiko juosta (pasirenkama kuriant misij
 
 ### Personalas
 
-`personalas.html` (`personalas.js`, `personalas.css`, `personalas.tekstai.js`, modulis `kom`) – narių sąrašas ir nario kortelė `#<narys>`: pareigos, kontaktai, artimieji, dokumentai, pakeitimų žurnalas. Tai vienintelis narių sąrašas: Misijos ima iš jo, savo nekuria. Matantys gauna vardus, pareigas ir dokumentų būseną, kontaktus – tik galintys keisti (`crew_card`). Dokumentų taisyklės yra `doc_kinds`: `travel` – be jo vykti negalima, `yearly` – atnaujinamas kasmet, `dated` – būtina galiojimo data, `optional` – gali ir nebūti. Žurnale (`crew_log`, pildo trigeriai) asmens duomenų reikšmių nėra. Atrankos, pilnos anketos ir mokymų dar nėra. Pramanytos kortelės: `demo/korteles.sql`. Bandymai: `supabase/tests/personalas.sql`.
+`personalas.html` (`personalas.js`, `personalas.css`, `personalas.tekstai.js`, modulis `kom`) – narių sąrašas ir nario kortelė `#<narys>`: pareigos, kontaktai, artimieji, dokumentai, pakeitimų žurnalas. Tai vienintelis narių sąrašas: Misijos ima iš jo, savo nekuria. Matantys gauna vardus, pareigas ir dokumentų būseną, kontaktus – tik galintys keisti (`crew_card`). Dokumentų taisyklės yra `doc_kinds`: `travel` – be jo vykti negalima, `yearly` – atnaujinamas kasmet, `dated` – būtina galiojimo data, `optional` – gali ir nebūti. Žurnale (`crew_log`, pildo trigeriai) asmens duomenų reikšmių nėra. Pilnos nario anketos ir mokymų dar nėra. Pramanytos kortelės: `demo/korteles.sql`. Bandymai: `supabase/tests/personalas.sql`.
+
+### Atranka
+
+`atranka.html` (modulis `atr`) – kandidatų sąrašas, kandidato kortelė ir nustatymai; `kandidatas.html` – paties kandidato puslapis. Teisė: mato (vardai ir etapai), keičia (veda atranką), administruoja (dar ir nustato etapus bei dokumentų sąrašą). Vedančiam atranką privalomas kodas iš telefono (`private.strong`).
+
+- Etapai ir dokumentai yra komandos nustatymas (`selection_setup`), kode jų nėra. Lietuvos EMT komandos pradinis sąrašas įrašytas migracijoje.
+- Prieiga: `invite_candidate` grąžina vienkartinį raktą (bazėje lieka tik maiša, galioja 7 dienas), nuoroda `kandidatas.html#k=…`. Paskyrą sukuria funkcija `team` (`join_info`, `join`); turinčiam paskyrą nauja nuoroda keičia tik slaptažodį ir neveikia, jei žmogus jau turi kitų teisių. Laiškų sistema nesiunčia.
+- Kopija (PDF, JPG, PNG iki 5 MB) laikoma `candidate_docs.file` ir po patikros pašalinama, nebent komanda įjungė „Palikti priimtų dokumentų kopijas“. Kiekvienas atidarymas įrašomas į `candidate_log`.
+- Iš paskutinio etapo `make_member` sukuria narį Personale: perkelia kontaktus ir priimtus dokumentus, paskyra lieka ta pati (`crew.user_id`).
+
+#### Pilna nario anketa
+
+Kandidatas ją pildo savo puslapyje dalimis nuo komandos pasirinkto etapo; vedantis atranką priima arba grąžina. Lentelė `member_forms`, funkcijos `my_form`, `save_my_form`, `candidate_form`, `check_form`, `crew_form`, `form_health`.
+
+- Dalys ir klausimai yra komandos nustatymas (`selection_setup`: `form`, `form_stage`), kode jų nėra. Klausimas su `map` tapus nariu įrašomas į nario kortelę.
+- Sveikatos dalys (`health`) saugomos atskirame stulpelyje. Jas mato tik turintys teisę „Narių sveikata“ (modulis `svk`, lygiai tik nemato ir mato), kurią duoda tik sistemos administratorius ir kuriai būtinas kodas iš telefono. Vedantis atranką mato tik tai, kad jos užpildytos. Kiekvienas atidarymas įrašomas į `candidate_log`.
+- Nutraukus atranką atsakymai ištrinami. Tapus nariu anketa lieka prie nario (`member_forms.crew_id`).
+- Rodymas bendras: `anketa.js`, tekstai `anketa.tekstai.js`.
+
+Pasikeitus `supabase/functions/team`, funkciją reikia įdiegti iš naujo. Bandymai: `supabase/tests/atranka.sql`.
+
+### Komandos sudarymas
+
+Misijos dalis `sudarymas.html#<misija>/<rotacija>`: kas vyksta, kokiomis pareigomis ir kas tai patvirtino. Lentelės `team_sheets`, `team_picks`, `team_notices`, funkcijos `team_state`, `team_pick`, `team_unpick`, `team_answer`, `demo_team_notice`, `team_submit`, `team_approve`, `team_reopen`, `team_file`.
+
+- Parinkti galima tik atsakiusį „gali“ ir tik į jo pagrindines arba papildomas pareigas. Vietų skaičius imamas iš misijos sudėties.
+- Pateikti misijos sudėties negalima, jei bent vienas parinktas žmogus neturi galiojančių dokumentų. Pratybose tik įspėjama.
+- Pateikta sudėtis užrakinama ir išsaugoma nuorašu, iš jo spausdinamas lapas pasirašyti. Atrakinus patvirtinimas nebegalioja.
+- Vardus mato tik galintys keisti misiją, kiti mato tik skaičius. Žurnale vardų nėra.
+- Pranešimas parinktiems yra parodomasis: niekas neišsiunčiama, veikia tik DEMO aplinkoje.
+
+Bandymai: `supabase/tests/sudarymas.sql`.
 
 ### Klinika
 

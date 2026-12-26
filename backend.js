@@ -135,6 +135,10 @@ window.EMT = (() => {
           })),
         };
       },
+      /* „LEMTis dėžės“; null – šioje aplinkoje dar neįjungtos */
+      boxes: async team => { const r = await sb.rpc('base_boxes', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      boxPrepare: async (mission, name) => ok(await sb.rpc('base_prepare', { p_id: mission, p_name: name })),
+      boxLost: async mission => ok(await sb.rpc('base_lost', { p_id: mission })),
       log: async (team, before) => { let q = sb.from('audit_log').select('*').eq('team_id', team).order('id', { ascending: false }).limit(100); if (before) q = q.lt('id', before); return ok(await q); },
       setRight: async (team, user, module, level) => ok(await sb.rpc('set_right', { p_team: team, p_user: user, p_module: module, p_level: level })),
       setItem: async (item, user, level) => ok(await sb.rpc('set_item_right', { p_item: item, p_user: user, p_level: level })),
@@ -168,11 +172,48 @@ window.EMT = (() => {
       demoCallout: async (id, channels, message) => ok(await sb.rpc('demo_callout', { p_id: id, p_channels: channels, p_message: message })),
       answer: async (id, no, member, answer) => ok(await sb.rpc('set_answer', { p_id: id, p_no: no, p_member: member, p_answer: answer || null })),
     },
+    /* komandos sudarymas: parinktieji, jų atsakymai, sudėties tvirtinimas (no – rotacija) */
+    roster: {
+      state: async id => ok(await sb.rpc('team_state', { p_id: id })),
+      pick: async (id, no, version, list) => ok(await sb.rpc('team_pick', { p_id: id, p_no: no, p_version: version, p_list: list })),
+      unpick: async (id, no, version, crew) => ok(await sb.rpc('team_unpick', { p_id: id, p_no: no, p_version: version, p_crew: crew })),
+      answer: async (id, no, version, crew, state) => ok(await sb.rpc('team_answer', { p_id: id, p_no: no, p_version: version, p_crew: crew, p_state: state })),
+      demoNotice: async (id, no, version, v) => ok(await sb.rpc('demo_team_notice', { p_id: id, p_no: no, p_version: version, p_channels: v.channels, p_message: v.message, p_rest: v.rest })),
+      submit: async (id, no, version) => ok(await sb.rpc('team_submit', { p_id: id, p_no: no, p_version: version })),
+      approve: async (id, no, version, v) => ok(await sb.rpc('team_approve', { p_id: id, p_no: no, p_version: version, p_by: v.by, p_doc: v.doc, p_on: v.on || null, p_name: v.name || '', p_data: v.data || '' })),
+      reopen: async (id, no, version) => ok(await sb.rpc('team_reopen', { p_id: id, p_no: no, p_version: version })),
+      file: async (id, no) => ok(await sb.rpc('team_file', { p_id: id, p_no: no })),
+    },
     /* personalas: narių sąrašas matantiems, kortelė su kontaktais – tik galintiems keisti */
     crew: {
       list: async team => ok(await sb.rpc('crew_list', { p_team: team })),
       card: async id => ok(await sb.rpc('crew_card', { p_id: id })),
       save: async (team, id, from, p) => ok(await sb.rpc('save_crew', { p_team: team, p_id: id, p_from: from, p })),
+    },
+    /* atranka: kandidatai, jų dokumentai ir komandos nustatymai */
+    selection: {
+      list: async team => ok(await sb.rpc('selection_list', { p_team: team })),
+      card: async id => ok(await sb.rpc('candidate_card', { p_id: id })),
+      setup: async (team, from, p) => ok(await sb.rpc('save_selection', { p_team: team, p_from: from, p })),
+      save: async (team, id, from, p) => ok(await sb.rpc('save_candidate', { p_team: team, p_id: id, p_from: from, p })),
+      stage: async (id, from, to) => ok(await sb.rpc('set_candidate_stage', { p_id: id, p_from: from, p_to: to })),
+      end: async (id, on) => ok(await sb.rpc('end_candidate', { p_id: id, p_on: on })),
+      invite: async id => ok(await sb.rpc('invite_candidate', { p_id: id })),
+      check: async (id, doc, version, good, until, comment) => ok(await sb.rpc('check_candidate_doc', { p_id: id, p_doc: doc, p_version: version, p_ok: good, p_until: until || null, p_comment: comment })),
+      file: async (id, doc) => ok(await sb.rpc('candidate_file', { p_id: id, p_doc: doc })),
+      member: async (id, by, on) => ok(await sb.rpc('make_member', { p_id: id, p_approved_by: by, p_approved_on: on })),
+      /* paties kandidato puslapis */
+      mine: async () => ok(await sb.rpc('my_selection')),
+      send: async (doc, version, v) => ok(await sb.rpc('send_my_doc', { p_doc: doc, p_version: version, p_answer: v.answer || '', p_until: v.until || null, p_name: v.name || '', p_data: v.data || '' })),
+    },
+    /* pilna nario anketa: pildo kandidatas, tikrina vedantis atranką; sveikatos dalis atiduodama atskirai */
+    form: {
+      mine: async () => ok(await sb.rpc('my_form')),
+      save: async (version, answers, send) => ok(await sb.rpc('save_my_form', { p_version: version, p_answers: answers, p_send: send })),
+      candidate: async id => ok(await sb.rpc('candidate_form', { p_id: id })),
+      check: async (id, version, good, comment) => ok(await sb.rpc('check_form', { p_id: id, p_version: version, p_ok: good, p_comment: comment })),
+      crew: async id => ok(await sb.rpc('crew_form', { p_crew: id })),
+      health: async id => ok(await sb.rpc('form_health', { p_form: id })),
     },
     /* klinika: lentelės tiesiogiai neskaitomos, duomenų bazė atiduoda tik tai, ką žmogui leidžia jo pareigos klinikoje */
     clinic: {

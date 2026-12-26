@@ -8,11 +8,13 @@ LEMTis serveris misijos bazėje, veikiantis be interneto. Žmonės prie jo jungi
 
 Kiekvienu metu misiją keičia tik viena pusė:
 
-1. **Ruošiama.** Sistemos administratorius debesyje parengia dėžę (`base_prepare`) ir gauna vienkartinį kodą. `./lemtis.sh paimti` įrašo misiją į dėžę.
+1. **Ruošiama.** Sistemos administratorius debesyje („Administravimas“ → „Dėžės“) paruošia dėžę misijai ir gauna kodą. `./lemtis.sh paimti` įrašo misiją į dėžę.
 2. **Misijoje.** Keičiama tik dėžėje. Debesyje misija matoma, bet neredaguojama. Dėžė kas minutę siunčia pakeitimus; nesant ryšio jie laukia eilėje.
 3. **Grąžinta.** `./lemtis.sh grazinti` išsiunčia likusius įrašus ir sulygina abi puses. Tik joms sutapus debesyje vėl galima dirbti, o dėžė užsirakina.
 
-Pametus dėžę, debesyje ji pažymima prarasta (`base_lost`): kodas nustoja galioti, misija vėl keičiama debesyje.
+Tame pačiame lange matyti visų dėžių būsena, paskutinis atsiliepimas ir dar neišsiųstų įrašų skaičius. Pametus dėžę, ji ten pažymima prarasta: kodas nustoja galioti, misija vėl keičiama debesyje.
+
+**Kelios dėžės** gali dirbti vienu metu, jei kiekviena turi savo misiją. Dvi dėžės toje pačioje misijoje negalimos (atsarginė tik perima darbą). Komandai bendri dalykai – nariai, standartinė sudėtis, klinikos kortelės laukai – keičiami tik debesyje, todėl dėžės viena kitai netrukdo. Kortelės laukus sutvarkykite prieš paruošdami dėžę.
 
 **Kas nekeliauja į dėžę:** slaptažodžiai, telefono kodai, narių kortelės (kontaktai, sveikata), biudžetas. Žmonės gauna laikinus slaptažodžius, o administratoriai dėžėje telefoną susieja iš naujo.
 
@@ -20,7 +22,7 @@ Pametus dėžę, debesyje ji pažymima prarasta (`base_lost`): kodas nustoja gal
 
 ## Išbandyti savo „Mac“ kompiuteryje
 
-Nieko trinti nereikia. Reikia apie 20 GB laisvos vietos, 8 GB atminties ir „macOS 13“ ar naujesnės. „Mac“ kompiuteryje rinkinys dar neišbandytas.
+Nieko trinti nereikia. Reikia apie 20 GB laisvos vietos, 8 GB atminties ir „macOS 13“ ar naujesnės. Išbandyta su „macOS 13.6.9“, „Intel“ procesoriumi ir „Rancher Desktop 1.25“.
 
 1. Įdiekite nemokamą [„Rancher Desktop“](https://rancherdesktop.io). Pirmą kartą paleidę išjunkite „Kubernetes“, pasirinkite „dockerd (moby)“ ir palaukite, kol programa pasileis.
 2. Atsisiųskite šios šakos kodą („Code“ → „Download ZIP“) ir išskleiskite.
@@ -66,7 +68,7 @@ Joje iš anksto paleidžiamas tik `idiegti`. Sugedus pagrindinei: ją išjunkite
 - Dėžėje viena misija. Kitai reikia `pasalinti` ir `idiegti`.
 - LEMTis versija debesyje ir dėžėje turi sutapti (tikrinamos lentelės). Misijos metu debesies lentelių nekeisti.
 - Kompiuterio diską būtina užšifruoti („FileVault“, „LUKS“): duomenų bazė pačiame diske nešifruojama.
-- Neišbandyta: tikras „Wi-Fi“ ir telefonai, „Mac“, elektros dingimas, kelių dienų darbas.
+- Neišbandyta: tikras „Wi-Fi“ ir telefonai, elektros dingimas, kelių dienų darbas.
 - Prieš tikrus duomenis būtina saugumo patikra ir atsakingas IT žmogus.
 
 ## Bandymai

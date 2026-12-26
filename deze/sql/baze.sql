@@ -27,7 +27,7 @@ begin
   if m.state = 'grizo' then raise exception 'mission_returned'; end if;
   if m.state = 'pakeista' then raise exception 'box_replaced'; end if;
   if m.state is distinct from 'misijoje' then raise exception 'not_started'; end if;
-  if r ->> s is distinct from (case when s = 'team_id' then m.team_id else m.mission_id end) then raise exception 'other_mission'; end if;
+  if r ->> s is distinct from m.mission_id then raise exception 'other_mission'; end if;
   return case when tg_op = 'DELETE' then old else new end;
 end $$;
 -- Nariai, jų dokumentai ir komandos sąrašai tvarkomi tik debesyje: bazėje įrašyti pakeitimai į Lietuvą nepatektų
@@ -38,7 +38,7 @@ do $$ declare t deze.tables; n text; begin
     execute format('create trigger a_deze_lock before insert or update or delete on public.%I for each row execute function deze.base_lock(%L)', t.name, t.scope);
     execute format('create trigger z_deze_note after insert or update or delete on public.%I for each row execute function deze.base_note()', t.name);
   end loop;
-  foreach n in array array['teams', 'team_comp', 'crew', 'crew_cards', 'crew_docs', 'stock_checks'] loop
+  foreach n in array array['teams', 'team_comp', 'crew', 'crew_cards', 'crew_docs', 'stock_checks', 'clinic_templates'] loop
     execute format('create trigger a_deze_cloud before insert or update or delete on public.%I for each statement execute function deze.base_cloud_only()', n);
   end loop;
 end $$;
@@ -64,11 +64,13 @@ begin
   -- paketas imamas iš naujo: senas išvalomas
   delete from deze.outbox; delete from deze.me;
   for n in select name from deze.tables order by sort desc loop execute format('delete from public.%I', n); end loop;
-  delete from public.crew_docs; delete from public.stock_checks; delete from public.crew; delete from public.item_rights; delete from public.rights;
+  delete from public.clinic_templates; delete from public.crew_docs; delete from public.stock_checks; delete from public.crew; delete from public.item_rights; delete from public.rights;
   insert into public.teams select * from jsonb_populate_record(null::public.teams, p -> 'team') on conflict (id) do update set name = excluded.name, lang = excluded.lang;
   delete from public.team_comp where team_id = team;
   if jsonb_typeof(p -> 'comp') = 'object' then insert into public.team_comp select * from jsonb_populate_record(null::public.team_comp, p -> 'comp'); end if;
   insert into public.crew select * from jsonb_populate_recordset(null::public.crew, p -> 'crew');
+  update public.crew set user_id = null where user_id is not null and not exists (select 1 from public.members m where m.user_id = crew.user_id);
+  insert into public.clinic_templates select * from jsonb_populate_recordset(null::public.clinic_templates, p -> 'templates');
   insert into public.crew_docs select * from jsonb_populate_recordset(null::public.crew_docs, p -> 'docs');
   insert into public.stock_checks select * from jsonb_populate_recordset(null::public.stock_checks, p -> 'stock');
   for r in select value from jsonb_array_elements(p -> 'data' -> 0 -> 'rows') loop perform deze.put('module_items', 'W', r, mission); end loop;
@@ -79,7 +81,7 @@ begin
   end loop;
   for d in select value from jsonb_array_elements(p -> 'data') loop
     for r in select value from jsonb_array_elements(d -> 'rows') loop
-      perform deze.put(d ->> 'table', 'W', r, case when (select scope from deze.tables where name = d ->> 'table') = 'team_id' then team else mission end);
+      perform deze.put(d ->> 'table', 'W', r, mission);
     end loop;
   end loop;
   -- Žurnalų numeriai dėžėje prasideda nuo savo ruožo, kad nesutaptų su debesyje sukurtais
@@ -91,11 +93,15 @@ begin
   return mission;
 end $$;
 
--- Kitas siuntinys. Pacientų įrašai be leidimo nesiunčiami, siunčiami tik dienos skaičiai.
+-- Kitas siuntinys: iki 200 pakeitimų ir ne daugiau kaip apie 4 MB (didesnis įrašas, pvz., su dokumento kopija, keliauja vienas).
+-- Pacientų įrašai be leidimo nesiunčiami, siunčiami tik dienos skaičiai.
 create function deze.next() returns jsonb language sql stable set search_path = '' as $$
-  with w as (select o.* from deze.outbox o join deze.tables t on t.name = o.tbl, deze.me m where o.sent_at is null and (m.patients or not t.patient))
-  select jsonb_build_object('p_gen', (select gen from deze.me), 'p_version', deze.version(), 'p_waiting', greatest((select count(*) from w) - 200, 0),
-    'p_changes', coalesce((select jsonb_agg(jsonb_build_object('seq', seq, 'table', tbl, 'op', op, 'row', row) order by seq) from (select * from w order by seq limit 200) x), '[]'),
+  with w as (select o.seq, o.tbl, o.op, o.row from deze.outbox o join deze.tables t on t.name = o.tbl, deze.me m where o.sent_at is null and (m.patients or not t.patient) order by o.seq limit 200),
+    s as (select *, sum(octet_length(row::text)) over (order by seq) size, row_number() over (order by seq) i from w),
+    x as (select * from s where i = 1 or size <= 4000000)
+  select jsonb_build_object('p_gen', (select gen from deze.me), 'p_version', deze.version(),
+    'p_waiting', (select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl, deze.me m where o.sent_at is null and (m.patients or not t.patient)) - (select count(*) from x),
+    'p_changes', coalesce((select jsonb_agg(jsonb_build_object('seq', seq, 'table', tbl, 'op', op, 'row', row) order by seq) from x), '[]'),
     'p_counts', coalesce((select jsonb_agg(c order by c ->> 'day') from (select jsonb_build_object('day', day, 'all', count(*), 'left', count(*) filter (where status = 'isejo')) c from public.clinic_visits group by day) y), '[]'))
 $$;
 create function deze.done(p_seqs jsonb) returns integer language plpgsql set search_path = '' as $$
@@ -151,7 +157,7 @@ begin
           x := jsonb_set(x, '{row}', to_jsonb(v));
         end if;
       end if;
-      perform deze.put(t.name, 'W', x -> 'row', case when t.scope = 'team_id' then m.team_id else m.mission_id end);
+      perform deze.put(t.name, 'W', x -> 'row', m.mission_id);
     end if;
     n := n + 1;
   end loop;

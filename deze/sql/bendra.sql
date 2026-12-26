@@ -7,8 +7,10 @@
 create schema deze;
 revoke all on schema deze from public;
 
--- Kas keliauja iš dėžės į debesį. scope – stulpelis, pagal kurį tikrinama, kad įrašas tikrai šios misijos (ar komandos).
+-- Kas keliauja iš dėžės į debesį: tik vienos misijos įrašai. scope – stulpelis, kuriame yra misijos numeris.
 -- log – žurnalas: įrašai tik pridedami. patient – pacientų duomenys, jie siunčiami tik atskirai leidus.
+-- Komandai bendrų dalykų (nariai, sudėtis, kortelės laukai) čia nėra: jie keičiami tik debesyje, todėl kelios
+-- tos pačios komandos dėžės skirtingose misijose viena kitai netrukdo.
 create table deze.tables (name text primary key, sort smallint not null unique, scope text not null, log boolean not null default false, patient boolean not null default false);
 insert into deze.tables values
   ('module_items', 1, 'id', false, false),
@@ -17,17 +19,19 @@ insert into deze.tables values
   ('callouts', 4, 'mission_id', true, false),
   ('rotations', 5, 'mission_id', false, false),
   ('rotation_answers', 6, 'mission_id', false, false),
-  ('clinic_templates', 7, 'team_id', true, false),
-  ('clinics', 8, 'mission_id', false, false),
-  ('clinic_staff', 9, 'mission_id', false, false),
-  ('clinic_visits', 10, 'mission_id', false, true),
-  ('clinic_log', 11, 'mission_id', true, true);
+  ('team_sheets', 7, 'mission_id', false, false),
+  ('team_picks', 8, 'mission_id', false, false),
+  ('team_notices', 9, 'mission_id', true, false),
+  ('clinics', 10, 'mission_id', false, false),
+  ('clinic_staff', 11, 'mission_id', false, false),
+  ('clinic_visits', 12, 'mission_id', false, true),
+  ('clinic_log', 13, 'mission_id', true, true);
 
 -- Ar abi pusės naudoja tą pačią LEMTis versiją: skiriantis lentelėms duomenų perduoti negalima
 create function deze.version() returns text language sql stable set search_path = '' as $$
   select md5(string_agg(c.table_name || '.' || c.column_name || ':' || c.data_type, ',' order by c.table_name collate "C", c.column_name collate "C"))
   from information_schema.columns c
-  where c.table_schema = 'public' and c.table_name in (select name from deze.tables union all select unnest(array['teams', 'members', 'team_people', 'rights', 'item_rights', 'crew', 'crew_docs', 'stock_checks', 'team_comp']))
+  where c.table_schema = 'public' and c.table_name in (select name from deze.tables union all select unnest(array['teams', 'members', 'team_people', 'rights', 'item_rights', 'crew', 'crew_docs', 'stock_checks', 'team_comp', 'clinic_templates']))
 $$;
 
 create function deze.pk(p_table text) returns text[] language sql stable set search_path = '' as $$
@@ -39,7 +43,7 @@ create function deze.key(p_table text, p_row jsonb) returns jsonb language sql s
   select jsonb_object_agg(k, p_row -> k) from unnest(deze.pk(p_table)) k
 $$;
 
--- Įrašo vieną eilutę. p_scope – misija arba komanda, kuriai eilutė privalo priklausyti.
+-- Įrašo vieną eilutę. p_scope – misija, kuriai eilutė privalo priklausyti.
 -- Pirma bandoma pakeisti, tik tada kurti: kuriant veikia automatiniai veiksmai (pvz., įrašoma standartinė sudėtis).
 create function deze.put(p_table text, p_op text, p_row jsonb, p_scope text) returns void language plpgsql set search_path = '' as $$
 declare t deze.tables; keys text[] := deze.pk(p_table); cols text; sets text; same text; n integer;
@@ -64,12 +68,12 @@ begin
 end $$;
 
 -- Kiek įrašų ir ar jie visiškai vienodi: abi pusės suskaičiuoja ir palygina prieš grąžinant misiją
-create function deze.sums(p_mission text, p_team text, p_patients boolean) returns jsonb language plpgsql stable set search_path = '' set timezone = 'UTC' as $$
+create function deze.sums(p_mission text, p_patients boolean) returns jsonb language plpgsql stable set search_path = '' set timezone = 'UTC' as $$
 declare t deze.tables; res jsonb := '{}'; one jsonb;
 begin
   for t in select * from deze.tables where p_patients or not patient order by sort loop
     execute format('select jsonb_build_object(''n'', count(*), ''sum'', coalesce(md5(string_agg(h, '''' order by h)), '''')) from (select md5(to_jsonb(x)::text) h from public.%I x where x.%I = $1) y', t.name, t.scope)
-      into one using case when t.scope = 'team_id' then p_team else p_mission end;
+      into one using p_mission;
     res := res || jsonb_build_object(t.name, one);
   end loop;
   return res;

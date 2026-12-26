@@ -4,7 +4,8 @@ window.TEKSTAI = {
     system: 'LEMTis', systemAbout: 'Lietuvos EMT komandos informacinė sistema',
     modules: {
       proj: ['Projektai', 'Biudžetas, pirkimai, vykdymas'], inv: ['Inventorius', 'Sandėliai, išdavimas, normos'],
-      kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
+      kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], atr: ['Atranka', 'Kandidatai, jų dokumentai, kelias iki nario'],
+      svk: ['Narių sveikata', 'Kraujo grupė, skiepai, vaistai, alergijos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
     },
     levels: ['Nemato', 'Mato', 'Keičia', 'Administruoja'],
 
@@ -16,7 +17,7 @@ window.TEKSTAI = {
     newPassword: 'Naujas slaptažodis (bent 10 simbolių)', repeat: 'Pakartokite', pwShort: 'Slaptažodis turi būti bent 10 simbolių.', pwDiffer: 'Slaptažodžiai nesutampa.', pwDone: 'Slaptažodis pakeistas',
     codeTitle: 'Patvirtinkite, kad tai Jūs', codeText: 'Įveskite 6 skaitmenų kodą iš telefono programėlės.', code: '6 skaitmenų kodas', confirm: 'Patvirtinti',
     codeLost: 'Neturite telefono? Kitas sistemos administratorius gali atstatyti Jūsų kodą.',
-    enrollTitle: 'Susiekite savo telefoną', enrollText: 'Galite keisti kitų žmonių teises, todėl prisijungiant reikės ir kodo iš telefono. Tai padaroma vieną kartą.',
+    enrollTitle: 'Susiekite savo telefoną', enrollText: 'Galite keisti kitų žmonių teises arba matyti jų dokumentus, todėl prisijungiant reikės ir kodo iš telefono. Tai padaroma vieną kartą.',
     enroll1: 'Telefone įsidiekite kodų programėlę, pvz., „Google Authenticator“ arba „Microsoft Authenticator“.',
     enroll2: 'Programėlėje pasirinkite „Pridėti paskyrą“ ir nuskaitykite šį kodą.', enrollKey: 'Negalite nuskaityti? Įrašykite raktą ranka:',
     enroll3: 'Įrašykite 6 skaitmenis, kuriuos rodo programėlė.', qrAlt: 'QR kodas telefono programėlei',
@@ -35,7 +36,7 @@ window.TEKSTAI = {
     notices: 'Pranešimai', noticesNone: 'Naujų pranešimų nėra.', ownChange: '{who} pakeitė savo paties teises', ok: 'Susipažinau',
 
     /* administravimas */
-    tabPeople: 'Žmonės ir teisės', tabLog: 'Pakeitimų žurnalas', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
+    tabPeople: 'Žmonės ir teisės', tabLog: 'Pakeitimų žurnalas', tabBoxes: 'Dėžės', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
     edit: 'Redaguoti', org: 'Organizacija, kuriai atstovauja', noOrg: 'organizacija nenurodyta', viewAs: 'Žiūrėti šio žmogaus akimis', viewAsTitle: 'Ką mato {name}', viewAsText: 'Taip atrodo šio žmogaus pradžios langas. Pats žmogus apie tai nesužino, nieko pakeisti čia negalima.', noAppsHe: 'Šis žmogus nemato jokios aplikacijos.',
     resetPw: 'Naujas slaptažodis', resetCode: 'Atstatyti telefono kodą', turnOff: 'Išjungti prieigą', turnOn: 'Įjungti prieigą', remove: 'Ištrinti paskyrą',
     isOff: 'Prieiga išjungta', tempPw: 'Dar nesusikūrė savo slaptažodžio', adminsSystem: 'Administruoja sistemą', adminsModule: 'Administruoja: {list}', noAdmin: 'Be administratoriaus teisių',
@@ -47,7 +48,15 @@ window.TEKSTAI = {
     log: {
       right: '{target}, {module}: {from} → {to}', item_right: '{target}, {item}: {from} → {to}', sys_true: '{target}: paskirtas sistemos administratoriumi', sys_false: '{target}: nebe sistemos administratorius',
       active_true: '{target}: prieiga įjungta', active_false: '{target}: prieiga išjungta', person: '{target}: pakeisti duomenys ({change})', account_created: '{target}: sukurta paskyra', account_deleted: '{target}: ištrinta paskyra',
-      password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas',
+      password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas', selection_setup: 'pakeisti atrankos etapai arba dokumentų sąrašas',
+    },
+    boxes: {
+      title: 'LEMTis dėžės', note: 'Serveriai, kurie misijos bazėje veikia be interneto. Kol misija dėžėje, čia ją galima tik peržiūrėti.', none: 'Dėžių dar nėra.', off: 'Šioje aplinkoje dėžės dar neįjungtos.',
+      states: { ruosiama: 'Ruošiama', misijoje: 'Misijoje', grizo: 'Grąžinta', prarasta: 'Prarasta' }, spare: 'dirba atsarginė', mission: 'Misija: {name}',
+      waitingFor: 'Laukia, kol dėžėje bus įvestas kodas. Paruošta {at}.', seen: 'Paskutinį kartą atsiliepė {at}.', quiet: 'Neatsiliepia ilgiau nei 10 min.', quietNote: 'Dažniausiai tai reiškia, kad bazėje nėra interneto. Dėžė gali veikti toliau.',
+      synced: 'Viskas išsiųsta.', waiting: 'Dar neišsiųsta įrašų: {n}.', patients: 'Pacientų: {n}.', back: 'Grąžinta {at}, duomenys sutapo.', lostAt: 'Pažymėta prarasta {at}. Paskutinį kartą atsiliepė: {seen}.', never: 'niekada',
+      add: 'Paruošti dėžę', addTitle: 'Nauja dėžė', name: 'Dėžės pavadinimas', pick: 'Misija', pickOne: 'Pasirinkite misiją', noMissions: 'Nėra misijos, kurią būtų galima perduoti.', make: 'Gauti kodą', bad: 'Įrašykite pavadinimą ir pasirinkite misiją.',
+      codeTitle: 'Dėžės kodas', codeText: 'Kodas rodomas tik dabar. Įveskite jį dėžėje, kai ji paprašys (./lemtis.sh paimti). Kas turi šį kodą, gali paimti misijos duomenis.', lost: 'Pažymėti prarasta',
     },
     logName: 'vardas „{from}“ → „{to}“', logOrg: 'organizacija „{from}“ → „{to}“', empty: 'nenurodyta',
 
@@ -57,6 +66,7 @@ window.TEKSTAI = {
     critical: 'Kritinis veiksmas, {n} patvirtinimas iš 2', again: 'Patvirtinkite dar kartą', typeWord: 'Kad patvirtintumėte antrą kartą, įrašykite', word: 'TIKRAI', go: 'Tęsti',
     ask: {
       sysOn: ['Ar tikrai skirti sistemos administratoriumi?', '{name} galės kviesti žmones ir keisti teises visuose moduliuose, taip pat ir Jūsų. Prisijungiant reikės kodo iš telefono.', 'Taip, skirti'],
+      boxLost: ['Ar tikrai pažymėti dėžę prarasta?', '„{name}“, misija „{mission}“. Dėžės kodas nustos galioti ir ji nieko nebeatsiųs. Dar neišsiųsti įrašai liks tik joje ir jos kopijose. Misiją vėl bus galima keisti čia.', 'Taip, dėžė prarasta'],
       sysOff: ['Ar tikrai atimti sistemos administratoriaus teises?', '{name} nebegalės kviesti žmonių ir keisti teisių.', 'Taip, atimti teises'],
       modOn: ['Ar tikrai skirti modulio administratoriumi?', '{name} galės viską keisti modulyje „{module}“ ir suteikti jo teises kitiems. Prisijungiant reikės kodo iš telefono.', 'Taip, skirti'],
       modOff: ['Ar tikrai atimti modulio administratoriaus teises?', '{name} nebeadministruos modulio „{module}“. Nauja teisė: {level}.', 'Taip, atimti teises'],
@@ -84,7 +94,7 @@ window.TEKSTAI = {
         grizimas: ['Grįžimas', 'Kelionė namo, įrangos sutikrinimas, žmonių priežiūra.'],
         po: ['Po misijos', 'Išlaidos, kompensavimas, pamokos, atsargų papildymas.'],
       },
-      parts: 'Misijos dalys', partsNote: 'Kiekviena dalis atidaroma atskirame lange.', partList: { klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, kortelės laukai'] },
+      parts: 'Misijos dalys', partsNote: 'Kiekviena dalis atidaroma atskirame lange.', partList: { sudarymas: ['Komandos sudarymas', 'Kas vyksta, kokiomis pareigomis, sudėties tvirtinimas'], klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, kortelės laukai'] },
       log: 'Misijos žurnalas', logNote: 'Kas ir kada pakeitė, Lietuvos laiku. Įrašų ištrinti negali niekas.',
       roles: { vadovas: 'Komandos vadovas', pavaduotojas: 'Vadovo pavaduotojas', med_vadovas: 'Medicinos vadovas', log_vadovas: 'Logistikos vadovas', rysiai: 'Ryšių karininkas', saugumas: 'Saugumo karininkas', gydytojas: 'Gydytojas', slaugytojas: 'Slaugytojas', paramedikas: 'Paramedikas', logistas: 'Logistas', wash: 'Logistas (WASH)', med_logistas: 'Medicinos logistas' },
       groups: { valdymo: 'Valdymo grupė', klinikine: 'Klinikinė grupė', logistikos: 'Logistikos grupė', kita: 'Kitos pareigos' },
@@ -107,12 +117,13 @@ window.TEKSTAI = {
       },
       poll: {
         title: 'Kas gali vykti', note: 'Klauskite iš karto kelioms rotacijoms. Atsakymą, gautą kitaip, įrašykite patys.', hidden: 'Vardus mato tik galintys keisti šią misiją.', rot: '{n} rotacija', noDates: 'datos nenurodytos', dates: 'Datos', add: 'Pridėti rotaciją', from: 'Nuo', to: 'Iki', can: 'Gali: {n}', canOf: '{name}: {n} iš {all}', canExtra: '{name}: {n}', lack: 'Dar trūksta', full: 'Visoms pareigoms žmonių užtenka.', rest: 'Negali: {no}, nežino: {maybe}, neatsakė: {wait}',
-        send: 'Siųsti apklausą', sendDemo: 'Parodomasis siuntimas: niekas iš tikrųjų neišsiunčiama, o atsakymai sugalvojami.', ways: 'Kaip klausti', message: 'Žinutė', sendGo: 'Siųsti parodomąją', sent: 'Parodomoji apklausa paruošta', pickWay: 'Pasirinkite bent vieną būdą ir parašykite žinutę.',
+        build: 'Parinkti žmones į komandą', send: 'Siųsti apklausą', sendDemo: 'Parodomasis siuntimas: niekas iš tikrųjų neišsiunčiama, o atsakymai sugalvojami.', ways: 'Kaip klausti', message: 'Žinutė', sendGo: 'Siųsti parodomąją', sent: 'Parodomoji apklausa paruošta', pickWay: 'Pasirinkite bent vieną būdą ir parašykite žinutę.',
         channels: { sms: 'SMS', pastas: 'El. paštas', skambutis: 'Skambutis, tekstą perskaito balsas', whatsapp: 'WhatsApp (planuojama vėliau)' }, short: { sms: 'SMS', pastas: 'el. paštas', whatsapp: 'WhatsApp', skambutis: 'skambutis', ranka: 'įrašyta ranka' },
         text: '{drill}LEMT: {name}, {country}. Ar galite vykti? {rots}. Atsakykite kiekvienai rotacijai: galiu, negaliu arba dar nežinau.', last: 'Paskutinė apklausa: {date}, {by}. {ways}. Žmonių: {n}.',
         now: 'Apklausos dabar', nowNote: 'Misijos, į kurias dar neišvykta.', nowNone: 'Dabar apklausų nėra. Jos atsiras sukūrus misiją.',
         answers: { gali: 'Gali', nezino: 'Dar nežino', negali: 'Negali' }, wait: 'Neatsakė', noDocs: 'dokumentai netvarkingi', empty: 'Narių dar nėra. Juos pridėsite modulyje „Personalas“.',
       },
+      teamLogs: { picked: '{no} rotacija: parinko žmonių: {n}', unpicked: '{no} rotacija: pašalino parinktą žmogų', answer: '{no} rotacija: įrašė parinkto žmogaus atsakymą', notice: '{no} rotacija: parodomai pranešė parinktiems ({n}), kitiems ({rest})', sent: '{no} rotacija: pateikė sudėtį tvirtinti, žmonių: {n}', approved: '{no} rotacija: įrašė sudėties patvirtinimą. Patvirtino: {by}, {on}. Dokumentas: {doc}', reopened: '{no} rotacija: atrakino sudėtį, ankstesnis patvirtinimas nebegalioja' },
       logs: { base_prepared: 'paruošė perdavimą į „LEMTis dėžę“', base_lost: 'pažymėjo, kad „LEMTis dėžė“ prarasta', callout: 'išsiuntė parodomąją apklausą ({what}), žmonių: {n}', rotationNew: 'pridėjo {n} rotaciją ({from} – {to})', rotation: 'pakeitė {n} rotacijos datas ({from} – {to})', created: 'sukūrė misiją', edited: 'pakeitė: {what}', stage: 'pakeitė etapą: „{from}“ → „{to}“' }, fields: { name: 'pavadinimą', country: 'šalį', place: 'vietą', notified_on: 'žinios datą', situation: 'aprašymą', requested_at: 'prašymo gavimo laiką', comp: 'komandos sudėtį', tz: 'laiko juostą', clocks: 'laikrodžius' },
     },
 
