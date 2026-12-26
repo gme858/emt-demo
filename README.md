@@ -54,7 +54,7 @@ Laikas: `missions.tz` – misijos vietos laiko juosta (pasirenkama kuriant misij
 
 ### Personalas
 
-`personalas.html` (`personalas.js`, `personalas.css`, `personalas.tekstai.js`, modulis `kom`) – narių sąrašas ir nario kortelė `#<narys>`: pareigos, kontaktai, artimieji, dokumentai, pakeitimų žurnalas. Tai vienintelis narių sąrašas: Misijos ima iš jo, savo nekuria. Matantys gauna vardus, pareigas ir dokumentų būseną, kontaktus – tik galintys keisti (`crew_card`). Nuotrauką (`crew_photos`, `crew_photo`, `save_crew_photo`) mato matantys kortelę, keičia galintys keisti; langas ją apkarpo į kvadratą (1000 × 1000 taškų JPG; rodoma apskrita, kaip LEMT gairių komandos pažymėjime) ir pašalina originale buvusius vietos duomenis, saugoma tik dabartinė. Dokumentų taisyklės yra `doc_kinds`: `travel` – be jo vykti negalima, `yearly` – atnaujinamas kasmet, `dated` – būtina galiojimo data, `optional` – gali ir nebūti. Žurnale (`crew_log`, pildo trigeriai) asmens duomenų reikšmių nėra. Pilnos nario anketos ir mokymų dar nėra. Pramanytos kortelės: `demo/korteles.sql`. Bandymai: `supabase/tests/personalas.sql`.
+`personalas.html` (`personalas.js`, `personalas.css`, `personalas.tekstai.js`, modulis `kom`) – narių sąrašas ir nario kortelė `#<narys>`: pareigos, kontaktai, artimieji, dokumentai, pakeitimų žurnalas. Tai vienintelis narių sąrašas: Misijos ima iš jo, savo nekuria. Matantys gauna vardus, pareigas ir dokumentų būseną, kontaktus – tik galintys keisti (`crew_card`). Nuotrauką (`crew_photos`, `crew_photo`, `save_crew_photo`) mato matantys kortelę, keičia galintys keisti; langas ją apkarpo į kvadratą (1000 × 1000 taškų JPG; rodoma apskrita, kaip LEMT gairių komandos pažymėjime) ir pašalina originale buvusius vietos duomenis, saugoma tik dabartinė. Dokumentų kopijos (`crew_files`, funkcijos `crew_file_list`, `crew_file`, `add_crew_file`, `drop_crew_file`): PDF arba nuotrauka iki 5 MB, atidaro galintys keisti, sveikatos dokumentus (`doc_kinds.health`) – tik turintys teisę `svk`; kiekvienas atidarymas įrašomas į `crew_log`. Galinčiam keisti Personalą privalomas kodas iš telefono. Dokumentų taisyklės yra `doc_kinds`: `travel` – be jo vykti negalima, `yearly` – atnaujinamas kasmet, `dated` – būtina galiojimo data, `optional` – gali ir nebūti. Žurnale (`crew_log`, pildo trigeriai) asmens duomenų reikšmių nėra. Pilnos nario anketos ir mokymų dar nėra. Pramanytos kortelės: `demo/korteles.sql`. Bandymai: `supabase/tests/personalas.sql`.
 
 ### Atranka
 
@@ -63,7 +63,7 @@ Laikas: `missions.tz` – misijos vietos laiko juosta (pasirenkama kuriant misij
 - Etapai ir dokumentai yra komandos nustatymas (`selection_setup`), kode jų nėra. Lietuvos EMT komandos pradinis sąrašas įrašytas migracijoje.
 - Prieiga: `invite_candidate` grąžina vienkartinį raktą (bazėje lieka tik maiša, galioja 7 dienas), nuoroda `kandidatas.html#k=…`. Paskyrą sukuria funkcija `team` (`join_info`, `join`); turinčiam paskyrą nauja nuoroda keičia tik slaptažodį ir neveikia, jei žmogus jau turi kitų teisių. Laiškų sistema nesiunčia.
 - Kopija (PDF, JPG, PNG iki 5 MB) laikoma `candidate_docs.file` ir po patikros pašalinama, nebent komanda įjungė „Palikti priimtų dokumentų kopijas“. Kiekvienas atidarymas įrašomas į `candidate_log`.
-- Iš paskutinio etapo `make_member` sukuria narį Personale: perkelia kontaktus ir priimtus dokumentus, paskyra lieka ta pati (`crew.user_id`).
+- Iš paskutinio etapo `make_member` sukuria narį Personale: perkelia kontaktus, priimtus dokumentus ir jų kopijas (`private.member_files`), paskyra lieka ta pati (`crew.user_id`).
 
 #### Pilna nario anketa
 
@@ -109,6 +109,7 @@ Misijos dalis `dokumentai.html#<misija>[/<aplankas>]`, be misijos rodomas žmogu
 - Lygiai: nemato, mato, papildo (taiso ir trina tik savo), taiso visus, trina visus. Aplankas turi teisę visiems misijos nariams ir atskiras teises žmonėms; poaplankis be savo nustatymo naudoja aukštesnio.
 - Misijos narys yra patvirtinęs dalyvavimą arba esantis pateiktoje sudėtyje. Jam nereikia Misijų modulio teisės. Vien matantys misiją aplankų nemato, galintys ją keisti tvarko viską.
 - Sistemos padedami dokumentai (`private.folder_auto`): pasirašyta komandos sudėtis, narių pasų ir vairuotojo pažymėjimų kopijos iš Personalo. Naujo modulio dokumentai pridedami čia. Sveikatos dokumentų aplankuose nėra.
+- Narių dokumentų aplankai yra griežti (`strict`): numatytai prieinami tik galintiems keisti misiją, failams atidaryti būtinas kodas iš telefono.
 - Failai iki 5 MB, tipas tikrinamas pagal turinį. Nauja versija senosios neištrina, ištrintą dokumentą gali grąžinti galintys keisti misiją.
 - Pacientų duomenų į aplankus nekelti.
 

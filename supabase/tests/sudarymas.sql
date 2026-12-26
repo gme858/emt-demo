@@ -55,7 +55,7 @@ create function bandymas.r(m text default 'm', n integer default 1) returns json
 create function bandymas.rink(k text, o text, m text default 'm') returns void language sql as $$ select public.team_pick(bandymas.g(m), 1, bandymas.v(m), jsonb_build_array(jsonb_build_object('crew', bandymas.g(k), 'post', o))) $$;
 
 -- 1. Teisės
-select bandymas.kaip('b.kom', false);
+select bandymas.kaip('b.kom');
 select bandymas.draudziama($$select public.team_state(bandymas.g('m'))$$, 'mission_not_found', 'be Misiju teises lango nemato');
 select bandymas.kaip('b.kitas');
 select bandymas.draudziama($$select public.team_state(bandymas.g('m'))$$, 'mission_not_found', 'kita komanda nemato');
@@ -69,7 +69,7 @@ select bandymas.draudziama('select * from public.team_picks', 'permission denied
 select bandymas.draudziama('select * from public.team_sheets', 'permission denied', 'lapai tiesiogiai neskaitomi');
 
 -- 2. Parinkimas
-select bandymas.kaip('b.keicia', false);
+select bandymas.kaip('b.keicia');
 select bandymas.draudziama($$select bandymas.rink('g1', 'gydytojas')$$, 'cannot_go', 'neatsakiusio neparenka');
 select public.set_answer(bandymas.g('m'), 1, bandymas.g(k), 'gali') from unnest(array['g1', 'g2', 's1', 'l1']) k;
 select bandymas.draudziama($$select bandymas.rink('l1', 'gydytojas')$$, 'wrong_post', 'i netinkamas pareigas neparenka');
@@ -116,10 +116,10 @@ select bandymas.lygu((bandymas.r() ->> 'status') || coalesce(bandymas.r() ->> 'a
 select bandymas.lygu((select count(*) from public.mission_log where mission_id = bandymas.g('m') and detail #>> '{team,by}' = 'Direktorius'), 2::bigint, 'zurnale lieka, kas tvirtino');
 
 -- 5. Pranešimas ir pratybos
-reset role; alter table if exists public.demo_aplinka rename to demo_nera; select bandymas.kaip('b.keicia', false);
+reset role; alter table if exists public.demo_aplinka rename to demo_nera; select bandymas.kaip('b.keicia');
 select public.set_answer(bandymas.g('p'), 1, bandymas.g('g2'), 'gali');
 select bandymas.draudziama($$select public.demo_team_notice(bandymas.g('p'), 1, 0, array['sms'], 'x', '')$$, 'only_demo', 'tikroje bazeje parodomojo siuntimo nera');
-reset role; create table public.demo_aplinka (); select bandymas.kaip('b.keicia', false);
+reset role; create table public.demo_aplinka (); select bandymas.kaip('b.keicia');
 select bandymas.draudziama($$select public.demo_team_notice(bandymas.g('p'), 1, 0, array['sms'], 'x', '')$$, 'nobody', 'nera kam pranesti');
 select bandymas.rink('g2', 'gydytojas', 'p');
 select public.demo_team_notice(bandymas.g('p'), 1, bandymas.v('p'), array['sms'], 'Vykstate', 'Rezervas');

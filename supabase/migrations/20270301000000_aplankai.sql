@@ -8,16 +8,17 @@
 --  * misijos narys – patvirtinęs dalyvavimą arba esantis pateiktoje ar patvirtintoje sudėtyje;
 --  * galintys keisti misiją tvarko aplankus ir teises, jiems prieinama viskas; vien matantys misiją aplankų nemato;
 --  * ištrintas dokumentas lieka ir gali būti grąžintas; nauja versija senosios nepakeičia, o pridedama šalia;
+--  * narių dokumentų aplankai (strict) numatytai atviri tik galintiems keisti misiją, o failams atidaryti visada reikia kodo iš telefono;
 --  * nario paso ir vairuotojo pažymėjimo kopijos rodomos iš Personalo, čia jos nekopijuojamos;
 --  * viskas įrašoma į aplankų žurnalą, ne į misijos žurnalą.
 
--- list: [{k: pastovus raktas, n: pavadinimas, e: laukiami dokumentai, s: poaplankiai}]
+-- list: [{k: pastovus raktas, n: pavadinimas, e: laukiami dokumentai, x: griežtas aplankas, s: poaplankiai}]
 create table public.folder_templates (team_id text primary key references public.teams(id), list jsonb not null);
 insert into public.folder_templates values ('lt-emt', $json$[
  {"k":"pre","n":"01 Pre-mission information"},
  {"k":"admin","n":"02 Admin","s":[
   {"k":"cards","n":"Business cards"},
-  {"k":"copies","n":"Copies of important documents","s":[{"k":"licences","n":"Driving licences"},{"k":"passports","n":"Passports"}]},
+  {"k":"copies","n":"Copies of important documents","s":[{"k":"licences","n":"Driving licences","x":true},{"k":"passports","n":"Passports","x":true}]},
   {"k":"insurance","n":"Insurance"},
   {"k":"team","n":"General Team Information","e":["ANNEX68 Fact Sheet Module EMT1 LEMT","Prezentacija apie komandą"]},
   {"k":"travel","n":"Travel arrangement"}]},
@@ -61,6 +62,8 @@ create table public.mission_folders (
   expected jsonb not null default '[]',
   -- null – kaip aukštesniame aplanke
   base smallint check (base between 0 and 4),
+  -- asmens dokumentai: failams atidaryti būtinas kodas iš telefono
+  strict boolean not null default false,
   sort integer not null,
   version integer not null default 1,
   active boolean not null default true,
@@ -126,7 +129,7 @@ create function private.make_folders(p_id text, p_parent text, p_list jsonb) ret
 declare e jsonb; n integer; i text;
 begin
   for e, n in select v, o from jsonb_array_elements(p_list) with ordinality x(v, o) loop
-    insert into public.mission_folders (mission_id, parent_id, key, name, expected, base, sort) values (p_id, p_parent, e ->> 'k', e ->> 'n', coalesce(e -> 'e', '[]'), case when p_parent is null then 2 end, n * 10) returning id into i;
+    insert into public.mission_folders (mission_id, parent_id, key, name, expected, base, strict, sort) values (p_id, p_parent, e ->> 'k', e ->> 'n', coalesce(e -> 'e', '[]'), case when e ? 'x' then 0 when p_parent is null then 2 end, e ? 'x', n * 10) returning id into i;
     if e ? 's' then perform private.make_folders(p_id, i, e -> 's'); end if;
   end loop;
 end $$;
@@ -140,6 +143,15 @@ create trigger mission_folders_new after insert on public.missions for each row 
 select private.make_folders(m.id, null, t.list) from public.missions m join public.module_items i on i.id = m.id join public.folder_templates t on t.team_id = i.team_id;
 
 -- ============ Teisės ============
+-- Kodas iš telefono privalomas ir galinčiam keisti bent vieną misiją (jis mato narių dokumentus), ir gavusiam teisę į griežtą aplanką
+create or replace function private.strong(u uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.team_people where user_id = u and active and sys)
+      or exists (select 1 from public.rights r join public.team_people p using (team_id, user_id) where r.user_id = u and p.active and (r.level = 3 or (r.module in ('atr', 'kom', 'mis') and r.level = 2) or r.module in ('svk', 'kvs')))
+      or exists (select 1 from public.item_rights e join public.missions m on m.id = e.item_id where e.user_id = u and e.level >= 2)
+      or exists (select 1 from public.folder_rights q join public.mission_folders f on f.id = q.folder_id where q.user_id = u and q.level > 0 and f.strict and f.active)
+$$;
+create function private.folder_code(p_folder text) returns void language plpgsql stable security definer set search_path = '' as $$
+begin perform private.need(coalesce(auth.jwt() ->> 'aal', '') = 'aal2' or not exists (select 1 from public.mission_folders where id = p_folder and strict), 'need_code'); end $$;
 create function private.mission_crew(p_id text) returns setof text language sql stable security definer set search_path = '' as $$
   select crew_id from public.team_picks where mission_id = p_id and state = 'confirmed'
   union
@@ -206,7 +218,7 @@ begin
   with recursive v as materialized (select f.*, private.folder_level(f.id) l from public.mission_folders f where f.mission_id = p_id and f.active),
   -- aplankas, kurio pats žmogus nemato, rodomas tik kaip kelias iki matomo poaplankio
   up as (select id, parent_id from v where l > 0 union select v.id, v.parent_id from v join up on up.parent_id = v.id)
-  select jsonb_agg(jsonb_build_object('id', v.id, 'parent', v.parent_id, 'key', v.key, 'name', v.name, 'level', v.l, 'version', v.version, 'expected', case when v.l > 0 then v.expected else '[]' end,
+  select jsonb_agg(jsonb_build_object('id', v.id, 'parent', v.parent_id, 'key', v.key, 'name', v.name, 'level', v.l, 'strict', v.strict, 'version', v.version, 'expected', case when v.l > 0 then v.expected else '[]' end,
       'docs', case when v.l = 0 then '[]' else coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'title', d.title, 'slot', d.slot, 'version', d.version, 'mine', d.by_user = auth.uid(),
           'files', (select jsonb_agg(jsonb_build_object('no', x.no, 'name', x.name, 'type', x.type, 'size', x.size, 'at', x.at, 'by', x.by_name) order by x.no desc) from public.mission_doc_files x where x.doc_id = d.id)) order by d.title, d.at)
         from public.mission_docs d where d.folder_id = v.id and d.active), '[]') end,
@@ -237,7 +249,7 @@ begin
     end loop;
     perform private.need(d < 4, 'too_deep');
     perform private.need((select count(*) < 300 from public.mission_folders where mission_id = p_id), 'too_long');
-    insert into public.mission_folders (mission_id, parent_id, name, expected, base, sort) values (p_id, p_parent, n, to_jsonb(e), case when p_parent is null then 2 end,
+    insert into public.mission_folders (mission_id, parent_id, name, expected, base, strict, sort) values (p_id, p_parent, n, to_jsonb(e), case when p_parent is null then 2 end, coalesce((select strict from public.mission_folders where id = p_parent), false),
       (select coalesce(max(sort), 0) + 10 from public.mission_folders where mission_id = p_id and parent_id is not distinct from p_parent)) returning id into i;
     perform private.folder_log(p_id, 'folder_new', jsonb_build_object('name', n));
     return i;
@@ -370,18 +382,21 @@ begin
   select * into d from public.mission_docs where id = p_doc and active;
   -- Ištrintas ir svetimas dokumentas atsako vienodai
   perform private.need(private.folder_level(d.folder_id) >= 1, 'no_file');
+  perform private.folder_code(d.folder_id);
   return (select jsonb_build_object('name', f.name, 'type', f.type, 'data', translate(encode(f.data, 'base64'), E'\n', '')) from public.mission_doc_files f where f.doc_id = p_doc and f.no = p_no);
 end $$;
 create function public.folder_auto_open(p_id text, p_kind text, p_ref text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare r jsonb;
+declare r jsonb; g text;
 begin
-  perform private.need(exists (select 1 from private.folder_auto(p_id) a join public.mission_folders f on f.mission_id = p_id and f.key = a.key where a.kind = p_kind and a.ref = p_ref and private.folder_level(f.id) >= 1), 'no_file');
+  select f.id into g from private.folder_auto(p_id) a join public.mission_folders f on f.mission_id = p_id and f.key = a.key where a.kind = p_kind and a.ref = p_ref;
+  perform private.need(private.folder_level(g) >= 1, 'no_file');
+  perform private.folder_code(g);
   r := private.folder_auto_file(p_id, p_kind, p_ref);
   perform private.need(r is not null, 'no_file');
   return r;
 end $$;
 
-revoke execute on function private.make_folders(text, text, jsonb), private.mission_new_folders(), private.mission_crew(text), private.mission_member(text, uuid), private.folder_level(text), private.folder_log(text, text, jsonb), private.folder_manage(text), private.folder_auto(text), private.folder_auto_file(text, text, text),
+revoke execute on function private.make_folders(text, text, jsonb), private.mission_new_folders(), private.mission_crew(text), private.mission_member(text, uuid), private.folder_level(text), private.folder_code(text), private.folder_log(text, text, jsonb), private.folder_manage(text), private.folder_auto(text), private.folder_auto_file(text, text, text),
   private.file_type(bytea, text), private.add_doc_file(text, text, text), private.doc_edit(text, integer, integer), private.doc_log(public.mission_docs, text, jsonb), private.doc_slot(text, text),
   public.folder_missions(), public.folder_state(text), public.folder_save(text, text, text, integer, text, text[]), public.folder_remove(text, integer), public.folder_set_rights(text, integer, integer, jsonb), public.doc_add(text, text, text, text, text),
   public.doc_new_version(text, integer, text, text), public.doc_save(text, integer, text, text, text), public.doc_remove(text, integer), public.doc_restore(text, integer), public.doc_file(text, integer), public.folder_auto_open(text, text, text) from public, anon, authenticated;

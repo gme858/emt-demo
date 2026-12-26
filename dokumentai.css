@@ -6,4 +6,4 @@
 .li .grow .mut{display:block}.li .grow b{overflow-wrap:anywhere}.old{flex:1 1 100%}.old summary{cursor:pointer;min-height:32px;font-weight:600;color:var(--green)}.old .li{padding:8px 0 8px 14px}
 .li .tag.none{background:var(--bg);color:var(--mut)}
 #rlist{display:grid;gap:10px}.rr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:center;font-weight:600}.rr .f{margin:0}
-@media(max-width:620px){.li .b{flex:1 1 130px}.rr{grid-template-columns:minmax(0,1fr);gap:4px}.head .b{width:auto}}
+@media(max-width:620px){.li .b{flex:1 1 130px}.rr{grid-template-columns:minmax(0,1fr);gap:4px}.head .grow{flex-basis:100%}.head .b{flex:1 1 auto;width:auto}}
