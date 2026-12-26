@@ -81,13 +81,14 @@ function kelias(r) {
       ${part ? `<p class="tip warn">${s('dangers', { list: [D.ships.some(x => !x.full) && V('noWeight').replace(/\.$/, '').toLowerCase(), r.bags.unweighed && `${V('bagsN').toLowerCase()} ${V('unweighed', { n: r.bags.unweighed })}`].filter(Boolean).join('; ') })}</p>` : ''}
       ${APLIKACIJOS(team).some(a => a.id === 'inv' && a.href) ? `<p style="margin-top:14px"><a class="b go" href="inventorius.html#m/${esc(route().id)}">${s('openShips')}</a></p>` : ''}</section>`;
 }
+const crashOn = () => !window.EMT_CONFIG?.base;
 function leg(g, before) {
   const st = legState(g), gap = before && !before.cancelled && !g.cancelled && before.arrive_at && g.depart_at ? (new Date(g.depart_at) - new Date(before.arrive_at)) / 6e4 : 0;
   const time = (name, plan, fact, tz) => `<div><span class="mut">${s(name)}</span><b>${plan ? esc(at(plan, tz)) : s('noTime')}</b>${fact ? `<span>${s(name === 'depart' ? 'leftAt' : 'cameAt', { date: L.show(fact, tz) })}</span>` : ''}</div>`;
   return `${gap > 0 && gap < 2880 ? `<p class="stop">${s('stop', { name: g.origin, n: span(gap) })}</p>` : ''}<article class="leg ${st}"><div class="row"><h4 class="grow">${esc(g.origin)} → ${esc(g.target)}</h4>${tag(V('states.' + st), { done: 'good', road: 'soon', plan: 'none', off: 'none' }[st] || '')}</div>
     <p class="mut">${esc([V('ways')[g.way], V('whats')[g.what], g.what !== 'cargo' && V('people', { n: g.n }), g.carrier, g.organizer && `${V('organizer').toLowerCase()}: ${g.organizer}`].filter(Boolean).join(' · '))}</p>
-    <div class="times">${time('depart', g.depart_at, g.left_at, g.depart_tz)}${time('arrive', g.arrive_at, g.came_at, g.arrive_tz)}</div>${g.note ? `<p class="pre">${esc(g.note)}</p>` : ''}
-    ${edit() ? `<div class="row acts2">${st === 'off' ? btn('on', V('on'), '', g.id) : `${!g.left_at ? btn('left', V('left'), 'g', g.id) : !g.came_at ? btn('came', V('came'), 'p', g.id) : ''}${btn('leg', T('vyk.edit'), '', g.id, ` aria-label="${s('edit')}: ${esc(g.origin)} → ${esc(g.target)}"`)}${g.left_at ? btn('undo', V('undo'), '', g.id) : btn('off', V('off'), '', g.id)}`}</div>` : ''}</article>`;
+    <div class="times">${time('depart', g.depart_at, g.left_at, g.depart_tz)}${time('arrive', g.arrive_at, g.came_at, g.arrive_tz)}</div>${g.note ? `<p class="pre">${esc(g.note)}</p>` : ''}${PATIKRA.list(g.checks || [], g.depart_tz)}
+    ${edit() ? `<div class="row acts2">${st === 'off' ? btn('on', V('on'), '', g.id) : `${!g.left_at ? btn('left', V('left'), 'g', g.id) : !g.came_at ? btn('came', V('came'), 'p', g.id) : ''}${btn('leg', T('vyk.edit'), '', g.id, ` aria-label="${s('edit')}: ${esc(g.origin)} → ${esc(g.target)}"`)}${g.left_at ? btn('undo', V('undo'), '', g.id) : btn('off', V('off'), '', g.id)}`}</div>${st !== 'off' && PATIKRA.ROAD.includes(g.way) ? `<div class="row acts2">${g.came_at ? '' : btn('car', T('isv.car.title'), '', g.id, ` aria-label="${t('isv.car.title')}: ${esc(g.origin)} → ${esc(g.target)}"`)}${crashOn() ? (g.left_at ? btn('crash', T('isv.crash'), 'bad', g.id, ` aria-label="${t('isv.crash')}: ${esc(g.origin)} → ${esc(g.target)}"`) : '') + (g.crashes ? `<a class="b go" href="registras.html#${esc(encodeURIComponent(route().id))}">${t('isv.crashOpen')}</a>` : '') : ''}</div>` : ''}` : ''}</article>`;
 }
 function zmones(r) {
   const none = r.n ? '' : `<section class="box"><p>${s('nobody')}</p><p style="margin-top:14px"><a class="b go" href="sudarymas.html#${esc(route().id)}/${r.no}">${s('toTeam')}</a></p></section>`;
@@ -210,6 +211,8 @@ function print() {
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
   start, out: () => api.signOut(), close: () => dlg.close(), print, info: editInfo, leg: b => editLeg(b.dataset.id), left: b => mark('left', b.dataset.id), came: b => mark('came', b.dataset.id),
+  car: b => { const g = find('legs', b.dataset.id); PATIKRA.legCheck(g, p => done('check', g.id, p)); },
+  crash: b => { const g = find('legs', b.dataset.id); PATIKRA.crash({ tz: g.depart_tz, vehicle: g.checks.length === 1 ? g.checks[0].vehicle : '' }, async p => { await api.event.incident(route().id, { ...p, leg: g.id }); await load(); toast(T('reg.crash.sent')); }); },
   undo: b => { const g = find('legs', b.dataset.id); sure(V('undoSure'), `<p>${esc(g.origin)} → ${esc(g.target)}</p>`, V('undo'), () => done('mark', g.id, g.version, 'undo', null)); },
   off: b => { const g = find('legs', b.dataset.id); sure(V('offSure'), `<p>${s('offText', { from: g.origin, to: g.target })}</p>`, V('off'), () => done('mark', g.id, g.version, 'off', null)); },
   on: b => { const g = find('legs', b.dataset.id); direct(done('mark', g.id, g.version, 'on', null)); },
