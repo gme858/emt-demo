@@ -9,11 +9,12 @@ const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, when = x => L.show(x, L.HOME);
 const stageName = s => T('mis.stages')[s]?.[0] || s;
 
-let access = null, team = null, stages = [], list = [], log = [], poll = null, brief = null, logOf = '', ready = null;
+let access = null, team = null, stages = [], list = [], log = [], poll = null, brief = null, logOf = '', ready = null, closing = null;
 const isAdmin = () => team.levels[M] === 3, open1 = () => list.find(x => x.id === location.hash.slice(1).split('/')[0]);
 /* misijos rotacijų langas: #<misija>/rotacijos */
 const onRots = () => location.hash.endsWith('/rotacijos');
 /* parengtis yra visos komandos, todėl jos nemato žmogus, kuriam atverta tik viena misija */
+const onArchive = () => location.hash === '#archyvas';
 const seesReady = () => team.levels[M] >= 1, onReady = () => location.hash === '#parengtis' && seesReady();
 
 let toastTimer = 0;
@@ -34,11 +35,13 @@ async function start() {
   }
 }
 async function load() {
-  list = await api.missions.list(team.id);
+  const [all, closings] = await Promise.all([api.missions.list(team.id), api.missions.closings(team.id)]);
+  /* uždaryta misija tik skaitoma, todėl keitimo mygtukų nerodoma */
+  list = all.map(x => closings[x.id] ? { ...x, level: Math.min(x.level, 1), closing: closings[x.id] } : x);
   const x = open1(), here = location.hash;
-  const [rows, answers, state, short] = await Promise.all([x ? api.missions.log(x.id) : [], x ? api.ready.poll(x.id) : null, onReady() ? api.ready.load(team.id) : null, x ? api.missions.brief(x.id) : null]);
+  const [rows, answers, state, short, end] = await Promise.all([x ? api.missions.log(x.id) : [], x ? api.ready.poll(x.id) : null, onReady() ? api.ready.load(team.id) : null, x ? api.missions.brief(x.id) : null, x && (x.stage === 'po' || x.closing) ? api.missions.closing(x.id) : null]);
   if (location.hash !== here) return;
-  log = rows; poll = answers; brief = short; logOf = x?.id || ''; ready = state; draw();
+  log = rows; poll = answers; brief = short; closing = end; logOf = x?.id || ''; ready = state; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
 const quiet = () => { if (team && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
@@ -56,31 +59,60 @@ function shell(body) {
 const at = x => stages.indexOf(x.stage), state = (x, i) => i < at(x) ? 'was' : i === at(x) ? 'now' : '';
 const stageOf = x => m('stageOf', { n: at(x) + 1, all: stages.length, name: stageName(x.stage) });
 
-const tabs = () => seesReady() ? `<nav class="tabs">${[['#', T('mis.title'), !onReady()], ['#parengtis', T('mis.ready.title'), onReady()]].map(([h, n, on]) => `<a href="${h}"${on ? ' aria-current="page"' : ''}>${esc(n)}</a>`).join('')}</nav>` : '';
+const tabs = () => `<nav class="tabs">${[['#', T('mis.title'), !onReady() && !onArchive()], ...(seesReady() ? [['#parengtis', T('mis.ready.title'), onReady()]] : []), ['#archyvas', T('mis.close.archive'), onArchive()]].map(([h, n, on]) => `<a href="${h}"${on ? ' aria-current="page"' : ''}>${esc(n)}</a>`).join('')}</nav>`;
 function draw() {
   /* perpiešus grąžinamas klaviatūros žymeklis į tą pačią vietą */
   const focus = document.activeElement?.dataset?.key, x = open1();
-  if (x && onRots()) drawRots(x); else if (x) drawMission(x); else if (onReady()) drawReady(); else drawList();
+  if (x && onRots()) drawRots(x); else if (x) drawMission(x); else if (onReady()) drawReady(); else if (onArchive()) drawArchive(); else drawList();
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
+const missionRow = x => `<a class="m" href="#${esc(x.id)}"><span>${x.kind === 'pratybos' ? `<span class="tag">${m('drill')}</span> ` : ''}${x.closing ? `<span class="tag">${E('tag')}</span> ` : ''}<b>${esc(x.name)}</b><span class="mut">${esc([x.country, x.place, x.notified_on].filter(Boolean).join(' · '))}</span></span>
+      <span>${stageOf(x)}<span class="bar" aria-hidden="true">${stages.map((_, i) => `<i class="${state(x, i)}"></i>`).join('')}</span></span></a>`;
+function drawArchive() {
+  const old = list.filter(x => x.closing?.archived);
+  shell(`${tabs()}<div class="head"><h2>${E('archive')}</h2><p class="mut">${E(old.length ? 'archiveNote' : 'archiveNone')}</p></div>${old.length ? `<div class="ms">${old.map(missionRow).join('')}</div>` : ''}`);
+}
 function drawList() {
+  const now = list.filter(x => !x.closing?.archived);
   shell(`${tabs()}<div class="row head"><h2 class="grow">${m('all')}</h2>${isAdmin() ? `<button class="b p" data-do="create">${m('create')}</button>` : ''}</div>
     ${location.hash.length > 1 ? `<p class="tip warn">${m('gone')}</p>` : ''}
-    ${list.length ? `<div class="ms">${list.map(x => `<a class="m" href="#${esc(x.id)}"><span>${x.kind === 'pratybos' ? `<span class="tag">${m('drill')}</span> ` : ''}<b>${esc(x.name)}</b><span class="mut">${esc([x.country, x.place, x.notified_on].filter(Boolean).join(' · '))}</span></span>
-      <span>${stageOf(x)}<span class="bar" aria-hidden="true">${stages.map((_, i) => `<i class="${state(x, i)}"></i>`).join('')}</span></span></a>`).join('')}</div>`
+    ${now.length ? `<div class="ms">${now.map(missionRow).join('')}</div>`
       : `<p class="box">${isAdmin() ? m('noneAdmin') : `${m('none')} ${m('noneSee')}`}</p>`}`);
 }
 function drawMission(x) {
   const edit = x.level >= 2, row = (name, value, none) => `<dt>${esc(name)}</dt><dd${value ? '' : ' class="mut"'}>${esc(value || none)}</dd>`;
   shell(`<a class="back" href="#">← ${m('all')}</a>
-    ${x.kind === 'pratybos' ? `<p class="drill"><b>${m('drill')}.</b> ${m('drillNote')}</p>` : ''}
+    ${x.kind === 'pratybos' ? `<p class="drill"><b>${m('drill')}.</b> ${m('drillNote')}</p>` : ''}${closeBox(x)}
     <div class="row head"><h2 class="grow">${esc(x.name)}</h2>${edit ? `<button class="b" data-do="edit">${t('edit')}</button>` : ''}</div>
     ${logOf === x.id ? clockBox(x) : ''}
     <section class="box"><ol class="st">${stages.map((s, i) => `<li class="${state(x, i)}"${s === x.stage ? ' aria-current="step"' : ''}><span>${i + 1}</span>${esc(stageName(s))}</li>`).join('')}</ol>
       <div class="row cur"><div class="grow"><span class="mut">${m('now')}</span><h3>${esc(stageName(x.stage))}</h3><p>${esc(T('mis.stages')[x.stage]?.[1])}</p>${deadline(x)}<p class="mut">${m('building')}</p></div>${edit ? `<button class="b p" data-do="stage">${m('changeStage')}</button>` : ''}</div></section>
     ${parts(x)}
-    <section class="box"><div class="row"><h3 class="grow">${m('about')}</h3>${logOf === x.id && brief.can_set ? `<button class="b" data-do="lead">${m(brief.lead ? 'setLead' : 'addLead')}</button>` : ''}</div><dl>${logOf === x.id ? row(T('mis.lead'), brief.lead, T('mis.noLead')) : ''}${row(T('mis.country'), x.country)}${row(T('mis.place'), x.place, T('mis.noPlace'))}${logOf === x.id ? row(T('mis.tz'), L.label(poll.time.tz)) : ''}${row(T('mis.notified'), x.notified_on)}${row(T('mis.situation'), x.situation, T('mis.noSituation'))}</dl></section>
+    <section class="box"><div class="row"><h3 class="grow">${m('about')}</h3>${logOf === x.id && brief.can_set && !x.closing ? `<button class="b" data-do="lead">${m(brief.lead ? 'setLead' : 'addLead')}</button>` : ''}</div><dl>${logOf === x.id ? row(T('mis.lead'), brief.lead, T('mis.noLead')) : ''}${row(T('mis.country'), x.country)}${row(T('mis.place'), x.place, T('mis.noPlace'))}${logOf === x.id ? row(T('mis.tz'), L.label(poll.time.tz)) : ''}${row(T('mis.notified'), x.notified_on)}${row(T('mis.situation'), x.situation, T('mis.noSituation'))}</dl></section>
     <section class="box"><h3>${m('log')}</h3><p class="mut" style="margin:-6px 0 10px">${m('logNote')}</p>${logOf === x.id ? log.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b> ${esc(logText(r))}</span></div>`).join('') : `<p class="mut">${t('loading')}</p>`}</section>`);
+}
+/* ---------- uždarymas ir archyvas ---------- */
+const E = (key, v) => m('close.' + key, v);
+function closeBox(x) {
+  if (logOf !== x.id || !closing) return '';
+  const c = closing;
+  if (c.closed_at) return `<section class="box shut"><div class="row"><div class="grow"><h3>${E(c.archived ? 'archived' : 'closed')}</h3><p>${E('by', { name: c.by, at: when(c.closed_at) })} ${E(c.archived ? 'kept' : 'until', { archive: c.archive_on })}</p>${c.note ? `<p class="mut">${esc(c.note)}</p>` : ''}</div>${c.can ? `<button class="b" data-do="reopen">${E('reopen')}</button>` : ''}</div></section>`;
+  return `<section class="box shut"><div class="row"><div class="grow"><h3>${E('title')}</h3><p>${E('how', { date: c.ended_on, archive: c.archive_on })}</p>${c.can ? c.at_base ? `<p class="tip warn">${E('atBase')}</p>` : '' : `<p class="mut">${E('later')}</p>`}</div>${c.can && !c.at_base ? `<button class="b p" data-do="shut">${E('go')}</button>` : ''}</div></section>`;
+}
+/* pirmiausia parodoma, kas nebaigta, tada perklausiama */
+function shutMission(x) {
+  const left = Object.entries(closing.open).filter(([, n]) => n);
+  form(T('mis.close.go'), `${left.length ? `<div class="tip warn"><b>${E('open')}</b><ul>${left.map(([k, n]) => `<li>${E('opens.' + k, { n })}</li>`).join('')}</ul>${E('openNote')}</div>` : `<p class="tip">${E('none')}</p>`}<label>${E('note')}<textarea class="f" name="note" maxlength="1000" rows="3"></textarea></label>`, T('mis.close.next'), async data => {
+    const note = data.get('note');
+    form(T('mis.close.sure'), `<p>${E('sureText', { name: x.name })}</p>`, T('mis.close.yes'), async () => { await api.missions.close(x.id, x.version, note); toast(T('mis.close.done')); await load(); });
+    return true;
+  });
+}
+function reopenMission(x) {
+  form(T('mis.close.reopen'), `<p>${E('reopenText')}</p><label>${E('reason')}<textarea class="f" name="reason" maxlength="1000" rows="3"></textarea></label>`, T('mis.close.reopenYes'), async data => {
+    if (!data.get('reason').trim()) return T('mis.close.needReason');
+    await api.missions.reopen(x.id, data.get('reason')); toast(T('mis.close.reopened')); await load();
+  });
 }
 /* misijos dalys pagal grupes */
 const PARTS = { administravimas: ['rotacijos', 'dokumentai'], klinika: ['klinika'], logistika: ['inventorius', 'vykimas'] };
@@ -248,6 +280,7 @@ const removeStock = s => form(T('mis.ready.removeSure', { name: s.name }), '', T
 async function change(run) { try { await run(); toast(T('saved')); } catch (e) { console.warn(e); toast(errT(e)); } await load().catch(e => toast(errT(e))); }
 
 function logText({ action, detail: d }) {
+  if (d.closing) return T('mis.close.logs.' + d.closing.what) + (d.closing.note ? `: ${d.closing.note}` : '');
   if (d.team) return T('mis.teamLogs.' + d.team.what, { ...d.team, doc: d.team.doc || T('empty') });
   if (d.trip) return T('mis.tripLogs.' + d.trip.what, d.trip);
   if (action === 'callout') return T('mis.logs.callout', { what: ways(d.channels), n: d.people });
@@ -339,7 +372,7 @@ function changeStage(x) {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), create: newMission, addfold: addFolder, subfold: addFolder, step1: () => step(1), edit: () => { if (logOf === open1().id) editMission(open1()); }, stage: () => changeStage(open1()), lead: () => editLead(open1()),
+  start, out: () => api.signOut(), close: () => dlg.close(), create: newMission, addfold: addFolder, subfold: addFolder, step1: () => step(1), edit: () => { if (logOf === open1().id) editMission(open1()); }, stage: () => changeStage(open1()), lead: () => editLead(open1()), shut: () => shutMission(open1()), reopen: () => reopenMission(open1()),
   comp: () => { const x = open1(); editComp(T('mis.comp.title'), poll.comp, poll.roles, poll.groups, (from, to) => api.missions.comp(x.id, from, to)); },
   teamComp: () => editComp(T('mis.comp.team'), ready.comp, ready.roles.map(r => r.id), readyGroups(), (from, to) => api.missions.teamComp(team.id, from, to)),
   extra: () => { $('cextra').insertAdjacentHTML('beforeend', extraRow()); $('cextra').lastElementChild.querySelector('input').focus(); $('dform').oninput(); },
