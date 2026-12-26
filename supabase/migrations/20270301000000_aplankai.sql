@@ -3,6 +3,7 @@
 --
 -- Taisyklės:
 --  * lygiai: 0 – nemato, 1 – mato, 2 – papildo (įkelia, taiso ir šalina savo dokumentus), 3 – taiso visus, 4 – taiso ir šalina visus;
+--  * kuriant misiją galima pasirinkti, kurių aplankų reikia, pridėti savų ir nustatyti jų teises; tai galima įsiminti kaip komandos struktūrą;
 --  * numatytoji teisė (base) galioja visiems misijos nariams; atskiram žmogui galima duoti kitą, taip pat ir ne misijos nariui;
 --  * poaplankis be savo nustatymo naudoja aukštesnio aplanko teises; arčiau esantis nustatymas svarbesnis;
 --  * misijos narys – patvirtinęs dalyvavimą arba esantis pateiktoje ar patvirtintoje sudėtyje;
@@ -12,43 +13,43 @@
 --  * nario paso ir vairuotojo pažymėjimo kopijos rodomos iš Personalo, čia jos nekopijuojamos;
 --  * viskas įrašoma į aplankų žurnalą, ne į misijos žurnalą.
 
--- list: [{k: pastovus raktas, n: pavadinimas, e: laukiami dokumentai, x: griežtas aplankas, s: poaplankiai}]
+-- list: [{k: pastovus raktas, n: pavadinimas, b: teisė visiems misijos nariams, e: laukiami dokumentai, x: griežtas aplankas, off: nesiūlomas, s: poaplankiai}]
 create table public.folder_templates (team_id text primary key references public.teams(id), list jsonb not null);
 insert into public.folder_templates values ('lt-emt', $json$[
- {"k":"pre","n":"01 Pre-mission information"},
- {"k":"admin","n":"02 Admin","s":[
+ {"k":"pre","b":1,"n":"01 Pre-mission information"},
+ {"k":"admin","b":1,"n":"02 Admin","s":[
   {"k":"cards","n":"Business cards"},
-  {"k":"copies","n":"Copies of important documents","s":[{"k":"licences","n":"Driving licences","x":true},{"k":"passports","n":"Passports","x":true}]},
+  {"k":"copies","n":"Copies of important documents","s":[{"k":"licences","b":0,"n":"Driving licences","x":true},{"k":"passports","b":0,"n":"Passports","x":true}]},
   {"k":"insurance","n":"Insurance"},
   {"k":"team","n":"General Team Information","e":["ANNEX68 Fact Sheet Module EMT1 LEMT","Prezentacija apie komandą"]},
   {"k":"travel","n":"Travel arrangement"}]},
- {"k":"contacts","n":"03 Contacts","s":[
-  {"k":"contacts_ext","n":"External contacts","e":["ANNEX54 External Contacts"]},
+ {"k":"contacts","b":1,"n":"03 Contacts","s":[
+  {"k":"contacts_ext","b":2,"n":"External contacts","e":["ANNEX54 External Contacts"]},
   {"k":"contacts_int","n":"Internal contacts","s":[{"k":"contacts_team","n":"Team member contacts"},{"k":"contacts_hq","n":"HQ contacts"}]}]},
- {"k":"logbook","n":"04 Logbook","e":["ANNEX53 Mission Logbook"]},
- {"k":"reports","n":"05 Reports","s":[
+ {"k":"logbook","b":2,"n":"04 Logbook","e":["ANNEX53 Mission Logbook"]},
+ {"k":"reports","b":1,"n":"05 Reports","s":[
   {"k":"sitrep_emtcc","n":"SitRep to EMTCC or ERCC","e":["ANNEX16 MDS-SIM","ANNEX16 MDS-SIM Definitions"]},
   {"k":"sitrep_hq","n":"SitRep to HQ","e":["ANNEX13 Daily Reporting Form"]},
   {"k":"sitrep_lema","n":"SitRep from LEMA"},
   {"k":"sitrep_other","n":"SitRep from Others"}]},
- {"k":"coordination","n":"06 Coordination","s":[{"k":"maps","n":"Maps"},{"k":"weather","n":"Weather information"}]},
- {"k":"media","n":"07 Media","s":[{"k":"media_pack","n":"Media pack"},{"k":"media_plan","n":"Media plan"},{"k":"media_statements","n":"Media Statements"},{"k":"photos","n":"Photos"},{"k":"videos","n":"Videos"},{"k":"vip","n":"VIP visits"}]},
- {"k":"safety","n":"08 Safety and Security","s":[
+ {"k":"coordination","b":2,"n":"06 Coordination","s":[{"k":"maps","n":"Maps"},{"k":"weather","n":"Weather information"}]},
+ {"k":"media","b":1,"n":"07 Media","s":[{"k":"media_pack","n":"Media pack"},{"k":"media_plan","n":"Media plan"},{"k":"media_statements","n":"Media Statements"},{"k":"photos","b":2,"n":"Photos"},{"k":"videos","b":2,"n":"Videos"},{"k":"vip","n":"VIP visits"}]},
+ {"k":"safety","b":1,"n":"08 Safety and Security","s":[
   {"k":"safety_plan","n":"Team Plan","e":["ANNEX4 Safety and Security Plan UNDAC"]},
   {"k":"safety_hq","n":"Info from HQ","e":["ANNEX6 Risk Assessment Template"]},
   {"k":"safety_other","n":"Info from Others"},
-  {"k":"incidents","n":"Incidents","e":["ANNEX7 LEMT Incident Report Form"]}]},
- {"k":"meetings","n":"09 Meetings","s":[{"k":"meetings_ext","n":"External Meetings","e":["ANNEX55 Meeting Agenda General"]},{"k":"meetings_int","n":"Internal Meetings","e":["ANNEX56 Meeting Agenda Team"]}]},
- {"k":"handover","n":"10 Handover","e":["ANNEX37 Donation in Kind Form"]},
- {"k":"rdc","n":"11 RDC","e":["ANNEX15 Emergency Medical Team Registration Form","ANNEX20 Emergency Medical Team Exit Form"]},
- {"k":"complaints_ethical","n":"12 Complaints and Ethical","s":[
+  {"k":"incidents","b":0,"n":"Incidents","e":["ANNEX7 LEMT Incident Report Form"]}]},
+ {"k":"meetings","b":2,"n":"09 Meetings","s":[{"k":"meetings_ext","n":"External Meetings","e":["ANNEX55 Meeting Agenda General"]},{"k":"meetings_int","n":"Internal Meetings","e":["ANNEX56 Meeting Agenda Team"]}]},
+ {"k":"handover","b":1,"n":"10 Handover","e":["ANNEX37 Donation in Kind Form"]},
+ {"k":"rdc","b":1,"n":"11 RDC","e":["ANNEX15 Emergency Medical Team Registration Form","ANNEX20 Emergency Medical Team Exit Form"]},
+ {"k":"complaints_ethical","b":0,"n":"12 Complaints and Ethical","s":[
   {"k":"complaints","n":"Complaints","e":["ANNEX17 Complaint Record and Investigation Form","ANNEX18 Complaints Log"]},
   {"k":"ethical","n":"Ethical","e":["ANNEX66 Ethical Committee"]}]},
- {"k":"medical","n":"13 Medical","e":["ANNEX23 Birth Certificate","ANNEX24 Certificate of Death","ANNEX26 Birth Register","ANNEX27 Death Register","ANNEX65 Instruction to patient for medication use"]},
- {"k":"pharmacy","n":"14 Medical equipment and pharmacy","e":["ANNEX28 Regulated Drugs Register","ANNEX29 Vaccination Register","ANNEX35 Laboratory form","ANNEX34 Daily medicines Refrigerator Monitoring form","Priemonių sąrašas (Excel)"]},
- {"k":"logistics","n":"15 Logistics","e":["ANNEX41 Vehicle Logbook","ANNEX40 Accident Report Form","ANNEX38 Loss and Damage Report","Priemonių sąrašas (Excel)"]},
- {"k":"wash","n":"16 WASH","e":["ANNEX10 Water Quality Log","ANNEX44 Waste management log","ANNEX46 Vector Control Checklist"]},
- {"k":"finances","n":"17 Finances","e":["ANNEX47 Procurement Journal","ANNEX49 GMPT kasos tvarka EMT","ANNEX49 Request for Procurement"]}
+ {"k":"medical","b":1,"n":"13 Medical","e":["ANNEX23 Birth Certificate","ANNEX24 Certificate of Death","ANNEX26 Birth Register","ANNEX27 Death Register","ANNEX65 Instruction to patient for medication use"]},
+ {"k":"pharmacy","b":2,"n":"14 Medical equipment and pharmacy","e":["ANNEX28 Regulated Drugs Register","ANNEX29 Vaccination Register","ANNEX35 Laboratory form","ANNEX34 Daily medicines Refrigerator Monitoring form","Priemonių sąrašas (Excel)"]},
+ {"k":"logistics","b":2,"n":"15 Logistics","e":["ANNEX41 Vehicle Logbook","ANNEX40 Accident Report Form","ANNEX38 Loss and Damage Report","Priemonių sąrašas (Excel)"]},
+ {"k":"wash","b":2,"n":"16 WASH","e":["ANNEX10 Water Quality Log","ANNEX44 Waste management log","ANNEX46 Vector Control Checklist"]},
+ {"k":"finances","b":0,"n":"17 Finances","e":["ANNEX47 Procurement Journal","ANNEX49 GMPT kasos tvarka EMT","ANNEX49 Request for Procurement"]}
 ]$json$);
 
 create table public.mission_folders (
@@ -128,17 +129,51 @@ revoke update, delete, truncate on public.folder_log from service_role;
 create function private.make_folders(p_id text, p_parent text, p_list jsonb) returns void language plpgsql security definer set search_path = '' as $$
 declare e jsonb; n integer; i text;
 begin
-  for e, n in select v, o from jsonb_array_elements(p_list) with ordinality x(v, o) loop
-    insert into public.mission_folders (mission_id, parent_id, key, name, expected, base, strict, sort) values (p_id, p_parent, e ->> 'k', e ->> 'n', coalesce(e -> 'e', '[]'), case when e ? 'x' then 0 when p_parent is null then 2 end, e ? 'x', n * 10) returning id into i;
+  for e, n in select v, o from jsonb_array_elements(p_list) with ordinality x(v, o) where v -> 'off' is null loop
+    insert into public.mission_folders (mission_id, parent_id, key, name, expected, base, strict, sort) values (p_id, p_parent, e ->> 'k', e ->> 'n', coalesce(e -> 'e', '[]'), coalesce((e ->> 'b')::smallint, case when p_parent is null then 2 end), e ? 'x', n * 10) returning id into i;
     if e ? 's' then perform private.make_folders(p_id, i, e -> 's'); end if;
   end loop;
 end $$;
 create function private.mission_new_folders() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  perform private.make_folders(new.id, null, t.list) from public.folder_templates t join public.module_items i on i.team_id = t.team_id where i.id = new.id;
+  -- create_mission_folders palieka kuriančiojo pasirinktą struktūrą
+  perform private.make_folders(new.id, null, coalesce(nullif(current_setting('lemtis.folders', true), '')::jsonb, (select t.list from public.folder_templates t join public.module_items i on i.team_id = t.team_id where i.id = new.id), '[]'));
   return null;
 end $$;
 create trigger mission_folders_new after insert on public.missions for each row execute function private.mission_new_folders();
+-- Kuriančiojo sąrašas sutikrinamas: raktai, laukiami dokumentai ir griežtumas imami tik iš komandos struktūros
+create function private.clean_folders(p_known jsonb, p_list jsonb, p_depth integer default 1, p_strict boolean default false) returns jsonb language plpgsql immutable set search_path = '' as $$
+declare e jsonb; k jsonb; o jsonb := '[]'; x boolean;
+begin
+  perform private.need(jsonb_typeof(p_list) = 'array', 'bad_request');
+  perform private.need(p_depth <= 4 or p_list = '[]', 'too_deep');
+  for e in select v from jsonb_array_elements(p_list) v loop
+    perform private.need(length(trim(coalesce(e ->> 'n', ''))) between 1 and 120, 'need_name');
+    perform private.need(coalesce(e ->> 'b', case when p_depth = 1 then 'x' else '0' end) ~ '^[0-4]$', 'bad_request');
+    k := coalesce((select v from jsonb_array_elements(p_known) v where v ->> 'k' = e ->> 'k'), '{}');
+    x := p_strict or k ? 'x';
+    o := o || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('k', k -> 'k', 'n', trim(e ->> 'n'), 'b', (e ->> 'b')::integer, 'e', k -> 'e', 'x', case when x then true end, 'off', case when (e ->> 'off')::boolean then true end))
+      || case when jsonb_array_length(coalesce(e -> 's', '[]')) > 0 then jsonb_build_object('s', private.clean_folders(p_known, e -> 's', p_depth + 1, x)) else '{}' end);
+  end loop;
+  return o;
+end $$;
+create function public.folder_template(p_team text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.need(private.my_level(p_team, 'mis') = 3, 'denied');
+  return coalesce((select list from public.folder_templates where team_id = p_team), '[]');
+end $$;
+-- p_remember: šią struktūrą siūlyti ir kitoms misijoms
+create function public.create_mission_folders(p_team text, p_kind text, p_name text, p_country text, p_place text, p_notified date, p_situation text, p_tz text, p_folders jsonb, p_remember boolean) returns text language plpgsql security definer set search_path = '' as $$
+declare i text; l jsonb;
+begin
+  l := private.clean_folders((select coalesce(jsonb_agg(v), '[]') from jsonb_path_query(public.folder_template(p_team), 'strict $.** ? (@.type() == "object" && exists(@.k))') v), p_folders);
+  perform private.need((select count(*) <= 200 and count(v ->> 'k') = count(distinct v ->> 'k') from jsonb_path_query(l, 'strict $.** ? (@.type() == "object")') v), 'too_long');
+  perform set_config('lemtis.folders', l::text, true);
+  i := public.create_mission(p_team, p_kind, p_name, p_country, p_place, p_notified, p_situation, p_tz);
+  perform set_config('lemtis.folders', '', true);
+  if p_remember then insert into public.folder_templates values (p_team, l) on conflict (team_id) do update set list = excluded.list; end if;
+  return i;
+end $$;
 -- Jau esančios misijos
 select private.make_folders(m.id, null, t.list) from public.missions m join public.module_items i on i.id = m.id join public.folder_templates t on t.team_id = i.team_id;
 
@@ -396,9 +431,9 @@ begin
   return r;
 end $$;
 
-revoke execute on function private.make_folders(text, text, jsonb), private.mission_new_folders(), private.mission_crew(text), private.mission_member(text, uuid), private.folder_level(text), private.folder_code(text), private.folder_log(text, text, jsonb), private.folder_manage(text), private.folder_auto(text), private.folder_auto_file(text, text, text),
+revoke execute on function private.make_folders(text, text, jsonb), private.clean_folders(jsonb, jsonb, integer, boolean), public.folder_template(text), public.create_mission_folders(text, text, text, text, text, date, text, text, jsonb, boolean), private.mission_new_folders(), private.mission_crew(text), private.mission_member(text, uuid), private.folder_level(text), private.folder_code(text), private.folder_log(text, text, jsonb), private.folder_manage(text), private.folder_auto(text), private.folder_auto_file(text, text, text),
   private.file_type(bytea, text), private.add_doc_file(text, text, text), private.doc_edit(text, integer, integer), private.doc_log(public.mission_docs, text, jsonb), private.doc_slot(text, text),
   public.folder_missions(), public.folder_state(text), public.folder_save(text, text, text, integer, text, text[]), public.folder_remove(text, integer), public.folder_set_rights(text, integer, integer, jsonb), public.doc_add(text, text, text, text, text),
   public.doc_new_version(text, integer, text, text), public.doc_save(text, integer, text, text, text), public.doc_remove(text, integer), public.doc_restore(text, integer), public.doc_file(text, integer), public.folder_auto_open(text, text, text) from public, anon, authenticated;
-grant execute on function public.folder_missions(), public.folder_state(text), public.folder_save(text, text, text, integer, text, text[]), public.folder_remove(text, integer), public.folder_set_rights(text, integer, integer, jsonb), public.doc_add(text, text, text, text, text),
+grant execute on function public.folder_template(text), public.create_mission_folders(text, text, text, text, text, date, text, text, jsonb, boolean), public.folder_missions(), public.folder_state(text), public.folder_save(text, text, text, integer, text, text[]), public.folder_remove(text, integer), public.folder_set_rights(text, integer, integer, jsonb), public.doc_add(text, text, text, text, text),
   public.doc_new_version(text, integer, text, text), public.doc_save(text, integer, text, text, text), public.doc_remove(text, integer), public.doc_restore(text, integer), public.doc_file(text, integer), public.folder_auto_open(text, text, text) to authenticated;

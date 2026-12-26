@@ -105,7 +105,7 @@ Bandymai: `supabase/tests/vykimas.sql`.
 
 Misijos dalis `dokumentai.html#<misija>[/<aplankas>]`, be misijos rodomas žmogui prieinamų misijų sąrašas. Lentelės `folder_templates` (komandos aplankų struktūra), `mission_folders`, `folder_rights`, `mission_docs`, `mission_doc_files`, `folder_log`, funkcijos `folder_*` ir `doc_*`.
 
-- Sukūrus misiją arba pratybas, aplankai atsiranda patys pagal komandos struktūrą. Kiekvienas turi pastovų raktą (`key`): pagal jį sistema žino, kur dėti dokumentą, net jei aplankas pervadintas.
+- Sukūrus misiją arba pratybas, aplankai atsiranda patys pagal komandos struktūrą. Kuriantysis mato visą struktūrą, gali atsisakyti aplankų, pridėti savų ir nustatyti teises (`create_mission_folders`), taip pat įsiminti tai kitoms misijoms. Kiekvienas turi pastovų raktą (`key`): pagal jį sistema žino, kur dėti dokumentą, net jei aplankas pervadintas.
 - Lygiai: nemato, mato, papildo (taiso ir trina tik savo), taiso visus, trina visus. Aplankas turi teisę visiems misijos nariams ir atskiras teises žmonėms; poaplankis be savo nustatymo naudoja aukštesnio.
 - Misijos narys yra patvirtinęs dalyvavimą arba esantis pateiktoje sudėtyje. Jam nereikia Misijų modulio teisės. Vien matantys misiją aplankų nemato, galintys ją keisti tvarko viską.
 - Sistemos padedami dokumentai (`private.folder_auto`): pasirašyta komandos sudėtis, narių pasų ir vairuotojo pažymėjimų kopijos iš Personalo. Naujo modulio dokumentai pridedami čia. Sveikatos dokumentų aplankuose nėra.

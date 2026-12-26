@@ -49,7 +49,9 @@ select bandymas.narys('g1', 'B Gyd', 'gydytojas', 'b.narys'), bandymas.narys('l1
 select bandymas.kaip('b.kitas');
 insert into bandymas.k select 'mk', public.create_mission('kita', 'misija', 'K misija', 'Šalis', '', current_date, '');
 select bandymas.kaip('b.adm');
-insert into bandymas.k select 'm', public.create_mission('lt-emt', 'misija', 'B misija', 'Šalis', '', current_date, '');
+-- pagrindiniams bandymams visi aplankai atverti, išskyrus narių dokumentus
+create function bandymas.atverti(l jsonb) returns jsonb language sql as $$ select jsonb_agg((x - 'b' - 's') || jsonb_build_object('b', 2) || case when x ? 's' then jsonb_build_object('s', (select jsonb_agg((y - 'b' - 's') || case when y ? 's' then jsonb_build_object('s', (select jsonb_agg(case when z ? 'x' then z else z - 'b' end) from jsonb_array_elements(y -> 's') z)) else '{}' end) from jsonb_array_elements(x -> 's') y)) else '{}' end) from jsonb_array_elements(l) x $$;
+insert into bandymas.k select 'm', public.create_mission_folders('lt-emt', 'misija', 'B misija', 'Šalis', '', current_date, '', 'Europe/Vilnius', bandymas.atverti(public.folder_template('lt-emt')), false);
 reset role;
 create function bandymas.s() returns jsonb language sql as $$ select public.folder_state(bandymas.g('m')) $$;
 create function bandymas.f(raktas text) returns jsonb language sql as $$ select x from jsonb_array_elements(bandymas.s() -> 'folders') x where x ->> 'key' = raktas $$;
@@ -185,6 +187,28 @@ select public.folder_remove(bandymas.fid('wash'), 2);
 select bandymas.lygu(bandymas.f('wash') is null, true, 'tuscias pasalinamas');
 select bandymas.kaip('b.kitas');
 select bandymas.draudziama($$select public.folder_save(bandymas.g('mk'), bandymas.fid('rdc'), null, 1, 'A', '{}')$$, 'conflict', 'svetimos misijos aplanko per savo misija nepakeisi');
+
+-- 5a. Struktūra kuriant misiją
+select bandymas.kaip('b.keicia');
+select bandymas.draudziama($$select public.folder_template('lt-emt')$$, 'denied', 'strukturos nemato negalintis kurti misijos');
+select bandymas.kaip('b.adm');
+insert into bandymas.k select 'n0', public.create_mission('lt-emt', 'misija', 'N0', 'Šalis', '', current_date, '');
+select bandymas.lygu((select jsonb_object_agg(x ->> 'key', x -> 'base') from jsonb_array_elements(public.folder_state(bandymas.g('n0')) -> 'folders') x where x ->> 'key' in ('finances', 'logbook', 'pre', 'insurance', 'passports')), '{"finances":0,"logbook":2,"pre":1,"insurance":null,"passports":0}'::jsonb, 'pradines teises is strukturos');
+insert into bandymas.k select 'n1', public.create_mission_folders('lt-emt', 'misija', 'N1', 'Šalis', '', current_date, '', 'Europe/Vilnius', '[{"k":"admin","n":"02 Admin","b":3,"s":[{"k":"passports","n":"Pasai","b":0,"s":[{"n":"Vizos"}]},{"k":"cards","n":"Business cards","off":true}]},{"k":"logbook","n":"04","b":2},{"k":"netikras","n":"18 USAR","b":1,"x":true},{"k":"wash","n":"16","b":2,"off":true}]', true);
+select bandymas.lygu((select jsonb_agg(x ->> 'name' order by x ->> 'name') from jsonb_array_elements(public.folder_state(bandymas.g('n1')) -> 'folders') x), '["02 Admin","04","18 USAR","Pasai","Vizos"]'::jsonb, 'sukuriami tik pasirinkti ir savi');
+select bandymas.lygu((select jsonb_agg(x ->> 'name' order by x ->> 'name') from jsonb_array_elements(public.folder_state(bandymas.g('n1')) -> 'folders') x where (x ->> 'strict')::boolean), '["Pasai","Vizos"]'::jsonb, 'grieztumas tik is strukturos ir paveldimas');
+select bandymas.lygu((select x -> 'expected' from jsonb_array_elements(public.folder_state(bandymas.g('n1')) -> 'folders') x where x ->> 'key' = 'logbook'), '["ANNEX53 Mission Logbook"]'::jsonb, 'laukiami dokumentai is strukturos');
+select bandymas.lygu(jsonb_array_length(public.folder_template('lt-emt')), 4, 'struktura isiminta su nepasirinktais');
+insert into bandymas.k select 'n2', public.create_mission('lt-emt', 'misija', 'N2', 'Šalis', '', current_date, '');
+select bandymas.lygu(jsonb_array_length(public.folder_state(bandymas.g('n2')) -> 'folders'), 5, 'kita misija kuriama pagal isiminta struktura');
+create function bandymas.kurk(l jsonb, t text default 'lt-emt') returns text language sql as $$ select public.create_mission_folders(t, 'misija', 'X', 'Šalis', '', current_date, '', 'Europe/Vilnius', l, false) $$;
+select bandymas.draudziama($$select bandymas.kurk('[{"n":" ","b":1}]')$$, 'need_name', 'aplankas be pavadinimo');
+select bandymas.draudziama($$select bandymas.kurk('[{"n":"A"}]')$$, 'bad_request', 'pagrindinis be teises');
+select bandymas.draudziama($$select bandymas.kurk('[{"n":"A","b":9}]')$$, 'bad_request', 'neteisinga teise');
+select bandymas.draudziama($$select bandymas.kurk('[{"n":"A","b":1,"s":[{"n":"B","s":[{"n":"C","s":[{"n":"D","s":[{"n":"E"}]}]}]}]}]')$$, 'too_deep', 'per giliai kuriant');
+select bandymas.draudziama($$select bandymas.kurk('[{"k":"logbook","n":"A","b":1},{"k":"logbook","n":"B","b":1}]')$$, 'too_long', 'raktas nesikartoja');
+select bandymas.draudziama($$select bandymas.kurk('[]', 'kita')$$, 'denied', 'kitai komandai nekuria');
+select bandymas.lygu((select count(*)::int from public.module_items where name = 'X'), 0, 'nepavykus misija nesukuriama');
 
 -- 6. Sistemos padedami dokumentai
 select bandymas.kaip('b.adm');

@@ -154,6 +154,7 @@ window.EMT = (() => {
       list: async team => ok(await sb.rpc('my_missions', { p_team: team })),
       log: async id => ok(await sb.from('mission_log').select('*').eq('mission_id', id).order('id', { ascending: false }).limit(200)),
       create: async (team, m) => ok(await sb.rpc('create_mission', { p_team: team, p_kind: m.kind, p_name: m.name, p_country: m.country, p_place: m.place, p_notified: m.notified_on, p_situation: m.situation, p_tz: m.tz })),
+      createWith: async (team, m, folders, remember) => ok(await sb.rpc('create_mission_folders', { p_team: team, p_kind: m.kind, p_name: m.name, p_country: m.country, p_place: m.place, p_notified: m.notified_on, p_situation: m.situation, p_tz: m.tz, p_folders: folders, p_remember: remember })),
       edit: async (id, version, m) => ok(await sb.rpc('edit_mission', { p_id: id, p_version: version, p_name: m.name, p_country: m.country, p_place: m.place, p_notified: m.notified_on, p_situation: m.situation })),
       comp: async (id, from, comp) => ok(await sb.rpc('save_mission_comp', { p_id: id, p_from: from, p_comp: comp })),
       teamComp: async (team, from, comp) => ok(await sb.rpc('save_team_comp', { p_team: team, p_from: from, p_comp: comp })),
@@ -188,6 +189,7 @@ window.EMT = (() => {
     },
     folders: {
       mine: async () => ok(await sb.rpc('folder_missions')),
+      template: async team => ok(await sb.rpc('folder_template', { p_team: team })),
       state: async id => ok(await sb.rpc('folder_state', { p_id: id })),
       save: async (id, f) => ok(await sb.rpc('folder_save', { p_id: id, p_folder: f.id ?? null, p_parent: f.parent ?? null, p_version: f.version ?? null, p_name: f.name, p_expected: f.expected })),
       remove: async (folder, version) => ok(await sb.rpc('folder_remove', { p_folder: folder, p_version: version })),

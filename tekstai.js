@@ -87,6 +87,8 @@ window.TEKSTAI = {
 
     /* misijos */
     mis: {
+      folders: { title: 'Kokie aplankai bus sukurti', note: 'Nuimkite varnelę nuo nereikalingų arba pridėkite savų. Vėliau viską galės keisti misijos vadovas.', next: 'Toliau: aplankai', back: 'Grįžti', add: 'Naujas aplankas', addIn: 'Pridėti poaplankį: {name}', name: 'Naujo aplanko pavadinimas', needName: 'Įrašykite naujo aplanko pavadinimą arba nuimkite varnelę.', count: 'Pasirinkta aplankų: {n}',
+        level: 'Ką gali misijos nariai', like: 'Kaip aukščiau', levels: ['Nemato', 'Mato', 'Mato ir papildo', 'Taiso visus', 'Taiso ir trina visus'], levelNote: 'Šalia aplanko nurodyta, ką jame gali visi misijos nariai. Galintys keisti misiją visada mato ir tvarko viską.', remember: 'Siūlyti šią struktūrą ir kitoms misijoms', rememberNote: 'Kitą kartą aplankai ir teisės jau bus tokie.' },
       title: 'Misijos', create: 'Nauja misija', none: 'Misijų dar nėra.', noneAdmin: 'Misijų dar nėra. Pirmą sukursite mygtuku „Nauja misija“.', noneSee: 'Naują misiją sukuria Misijų modulio administratorius.', all: 'Visos misijos', gone: 'Šios misijos nebėra arba jos nematote.',
       kind: 'Kas tai', kinds: { misija: 'Misija', pratybos: 'Pratybos' }, kindNote: 'Vėliau pakeisti negalėsite.', drill: 'PRATYBOS', drillNote: 'Tai ne tikra misija.',
       name: 'Pavadinimas', country: 'Šalis', place: 'Vieta (jei žinoma)', notified: 'Kada gauta žinia', situation: 'Kas įvyko (trumpai)', about: 'Apie misiją', noPlace: 'dar nežinoma', noSituation: 'Neaprašyta',
