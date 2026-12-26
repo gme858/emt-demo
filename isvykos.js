@@ -28,10 +28,10 @@ async function start() {
   }
 }
 async function load() {
-  const { id, one } = route(), next = await api.outing.state(id), o = next.outings?.find(x => x.id === one);
+  const { id, one } = route(), [next, away] = await Promise.all([api.outing.state(id), api.outing.away(id)]), o = next.outings?.find(x => x.id === one);
   const ev = o && !o.other ? await api.outing.events(one) : null;
   if (route().id !== id || route().one !== one) return;
-  D = next; events = ev; skew = new Date(D.now) - Date.now(); got = Date.now(); draw();
+  D = next; D.away = away; events = ev; skew = new Date(D.now) - Date.now(); got = Date.now(); draw();
 }
 let loading = false;
 /* kol atidarytas dialogas, duomenys atnaujinami, bet langas neperpiešiamas (žr. draw) */
@@ -53,6 +53,9 @@ function why(o) {
   const back = mins(o.back_at), late = mins(o.last_ok) - r.check_min;
   return [back > 0 ? V('why.back', { n: back }) : back === 0 ? V('why.back1') : '', late > 0 ? V('why.check', { n: late }) : late === 0 ? V('why.check1') : '', o.recall_at && !o.recall_ok_at ? V('why.recall', { n: mins(o.recall_at) }) : ''].filter(Boolean).join(' ');
 }
+/* trumpas išėjimas ir darbas klinikoje; klinikoje žmogaus vieta žinoma, todėl pasibaigęs laikas tik primenamas */
+const awayAlert = a => { const m = mins(a.back_at), r = D.away.rules; return m < 0 ? 0 : a.kind === 'clinic' ? 1 : m >= r.boss_min ? 3 : m >= r.contact_min ? 2 : 1; };
+const awayNow = kind => (D.away.list || []).filter(a => !a.ended_at && (!kind || a.kind === kind)), awayName = a => a.kind === 'clinic' ? V('aw.clinic') : a.place;
 const desk = () => D.me.duty || D.me.boss, dueAt = o => new Date(+new Date(o.last_ok) + D.rules.check_min * 6e4);
 const post = p => !p ? '' : p.startsWith('x:') ? p.slice(2) : T('mis.roles')[p] || p, count = o => o.people?.length ?? o.n;
 
@@ -77,7 +80,7 @@ const sorted = list => [...list].sort((a, b) => alertOf(b) - alertOf(a) || new D
 function draw() {
   if ($('dlg').open) return;
   const focus = document.activeElement?.dataset?.key, menu = document.querySelector('.menu [aria-expanded=true]'); if (menu) return;
-  const all = D.outings || [], out = all.filter(o => o.state === 'out'), late = out.filter(o => alertOf(o) > 1), o = route().one && all.find(x => x.id === route().one && !x.other);
+  const all = D.outings || [], out = all.filter(o => o.state === 'out'), late = [...out.filter(o => alertOf(o) > 1), ...(D.me.full ? awayNow().filter(a => awayAlert(a) > 1) : [])], o = route().one && all.find(x => x.id === route().one && !x.other);
   document.title = `${late.length ? `(${late.length}) ` : ''}${V('title')}`;
   const top = `${Date.now() - got > OLD ? `<p class="lost" role="alert">${s('offline', { at: hm(got + skew) })}</p>` : ''}<a class="back" href="${o ? link() : hasMis ? `misijos.html#${esc(route().id)}` : 'aktyvios.html'}">← ${o ? s('all') : hasMis ? s('backTo', { name: D.name }) : s('backMine')}</a>${D.kind === 'pratybos' ? `<p class="drill"><b>${t('mis.drill')}.</b> ${t('mis.drillNote')}</p>` : ''}`;
   shell(top + (o ? card(o) : main(all, out, late)));
@@ -87,13 +90,13 @@ const stat = (name, n, cls = '') => `<div class="rot ${cls}"><span>${s('stats.' 
 function main(all, out, late) {
   const full = D.me.full, asked = all.filter(o => o.state === 'asked' && !o.other), mine = all.filter(o => o.mine && ['asked', 'allowed', 'out'].includes(o.state)), plans = all.filter(o => ['plan', 'allowed'].includes(o.state) || (o.state === 'asked' && o.other));
   const past = all.filter(o => ['done', 'cancelled', 'refused'].includes(o.state)).reverse(), days = [...new Set(plans.filter(o => o.leave_at).map(o => dayOf(o.leave_at)))], wait = plans.filter(o => !o.leave_at);
-  const head = `<div class="head row"><div class="grow"><h2>${esc(D.name)}</h2><p class="mut">${esc([D.country, D.place].filter(Boolean).join(' · '))}</p><p>${s('local')}: <b>${esc(hm(now()))}</b>${L.offset(tz()) === L.offset(L.HOME) ? '' : ` <span class="mut">(${s('home', { at: L.time(new Date(now()), L.HOME) })})</span>`}</p></div>${D.me.edit ? btn('rules', V('rules')) : ''}</div>`;
-  const stats = `<div class="rots">${stat('out', D.out)}${stat('base', Math.max(0, D.all - D.out))}${full ? stat('late', late.length, late.length ? 'alarm' : '') + stat('asked', asked.length, asked.length ? 'lack' : '') : ''}</div>`;
+  const head = `<div class="head row"><div class="grow"><h2>${esc(D.name)}</h2><p class="mut">${esc([D.country, D.place].filter(Boolean).join(' · '))}</p><p>${s('local')}: <b>${esc(hm(now()))}</b>${L.offset(tz()) === L.offset(L.HOME) ? '' : ` <span class="mut">(${s('home', { at: L.time(new Date(now()), L.HOME) })})</span>`}</p></div>${full ? btn('settings', V('settings')) : ''}</div>`;
+  const stats = `<div class="rots">${stat('out', D.out)}${stat('short', D.away.short)}${stat('base', Math.max(0, D.all - D.out - D.away.short))}${full ? stat('late', late.length, late.length ? 'alarm' : '') + (asked.length ? stat('asked', asked.length, 'lack') : '') : ''}</div>`;
   if (!D.outings) return `${head}${stats}<p class="tip" style="margin:0">${s('counts')}</p>${duty()}`;
   const add = full || D.me.crew ? btn('add', V('add'), 'p') : '';
-  return `${head}${mine.map(panel).join('')}${stats}
-    ${full ? `<section class="box"><div class="row"><h3 class="grow">${s('now')}</h3>${add}</div>${out.length ? sorted(out).map(row).join('') : `<p class="mut">${s('none')}</p>`}</section>
-    ${asked.length ? `<section class="box"><h3>${s('wait')}</h3>${asked.map(row).join('')}</section>` : ''}` : ''}
+  const parts = full && { out: `<section class="box"><div class="row"><h3 class="grow">${s('now')}</h3>${add}</div>${out.length ? sorted(out).map(row).join('') : `<p class="mut">${s('none')}</p>`}</section>${asked.length ? `<section class="box"><h3>${s('wait')}</h3>${asked.map(row).join('')}</section>` : ''}`, short: awayPart('short'), clinic: awayPart('clinic') };
+  return `${head}${mine.map(panel).join('')}${self(mine)}${stats}
+    ${full ? order().map(k => parts[k]).join('') : ''}
     ${duty()}
     <section class="box"><div class="row"><h3 class="grow">${s('plans')}</h3>${full ? '' : add}</div>${plans.length ? '' : `<p class="mut">${s('noPlans')}</p>`}${days.map(d => `<h4 class="day">${esc(L.day(new Date(plans.find(o => o.leave_at && dayOf(o.leave_at) === d).leave_at), tz()))}</h4>${plans.filter(o => o.leave_at && dayOf(o.leave_at) === d).map(row).join('')}`).join('')}${wait.length ? `<h4 class="day">${s('later')}</h4>${wait.map(row).join('')}` : ''}</section>
     <section class="box"><h3>${s('past')}</h3>${past.length ? past.map(o => `<a class="li go" href="${link(o.id)}"><span class="grow"><b>${esc(o.place)}</b><span class="mut">${esc([o.left_at ? `${clock(o.left_at)} – ${o.ended_at ? short(o.ended_at) : ''}` : o.leave_at && clock(o.leave_at), V('people', { n: count(o) })].filter(Boolean).join(' · '))}</span></span>${badge(o)}</a>`).join('') : `<p class="mut">${s('noPast')}</p>`}</section>
@@ -103,6 +106,24 @@ function row(o) {
   const a = alertOf(o), text = why(o), when = o.state === 'out' ? V('until', { at: short(o.back_at) }) : o.leave_at ? `${hm(o.leave_at)} – ${dayOf(o.leave_at) === dayOf(o.back_at) ? hm(o.back_at) : clock(o.back_at)}` : '';
   const body = `<div class="row"><b class="grow">${esc(o.place)}</b>${badge(o)}</div><p>${esc([when, V('people', { n: count(o) }), o.other ? V('other') : o.people.map(p => p.name).join(', ')].filter(Boolean).join(' · '))}</p>${text ? `<p><strong>${esc(text)}</strong></p>` : ''}${a === 5 && o.help_note ? `<p class="pre"><strong>${esc(o.help_note)}</strong></p>` : ''}${o.contact && a > 1 ? `<p>${s('card.contact')}: <strong>${esc(o.contact)}</strong></p>` : ''}`;
   return o.other ? `<div class="o off">${body}</div>` : `<a class="o ${o.state === 'out' ? 'a' + a : 'off'}" href="${link(o.id)}" data-key="o${esc(o.id)}">${body}</a>`;
+}
+/* ---------- trumpi išėjimai ir klinika ---------- */
+const PARTS = ['out', 'short', 'clinic'], KEEP = 'lemtis-isvyku-tvarka';
+/* dalių tvarką kiekvienas susideda sau, ji prisimenama šiame įrenginyje; pirmos – ilgos išvykos, nes rizikingiausios */
+function order() { let o = []; try { o = JSON.parse(localStorage.getItem(KEEP)) || []; } catch { /* sugadintas įrašas – įprasta tvarka */ } return PARTS.every(k => o.includes(k)) && o.length === 3 ? o : PARTS; }
+function awayBadge(a) { const n = awayAlert(a); return n >= 3 ? tag(V('alerts')[3], 'now') : n === 2 ? tag(V('aw.call')) : n ? tag(V(a.kind === 'clinic' ? 'aw.shift' : 'aw.time'), 'soon') : tag(V(a.kind === 'clinic' ? 'aw.works' : 'aw.fine'), 'good'); }
+function awayPart(kind) {
+  const list = awayNow(kind).sort((a, b) => awayAlert(b) - awayAlert(a) || new Date(a.back_at) - new Date(b.back_at)), past = kind === 'short' ? D.away.list.filter(a => a.ended_at && a.kind === kind).reverse() : [];
+  return `<section class="box"><div class="row"><h3 class="grow">${s('aw.' + kind + 'Title')}${list.length ? ` (${list.length})` : ''}</h3>${btn('awayFor', V('aw.mark'), '', kind, ` aria-label="${s('aw.mark')}: ${s('aw.' + kind + 'Title')}"`)}</div>${list.length ? list.map(a => { const n = awayAlert(a), late = mins(a.back_at);
+    return `<div class="o a${n}"><div class="row"><b class="grow">${esc(a.name)}</b>${awayBadge(a)}</div><p>${esc([a.kind === 'short' && a.place, V(a.kind === 'short' ? 'aw.until' : 'aw.works2', { at: short(a.back_at) }), a.note].filter(Boolean).join(' · '))}</p>${late > 0 && a.kind === 'short' ? `<p><strong>${s('aw.late', { n: late })}${n === 2 ? ` ${s('aw.todo2')}` : n === 3 ? ` ${s('aw.todo3')}` : ''}</strong></p>` : ''}<div class="row">${btn('awayEnd', V(kind === 'short' ? 'aw.back1' : 'aw.end1'), n ? 'p' : '', a.id, ` aria-label="${s(kind === 'short' ? 'aw.back1' : 'aw.end1')}: ${esc(a.name)}"`)}${btn('awayLater', V('aw.longer'), '', a.id, ` aria-label="${s('aw.longer')}: ${esc(a.name)}"`)}</div></div>`; }).join('') : `<p class="mut">${s('aw.' + kind + 'None')}</p>`}
+    ${past.length ? `<details><summary>${s('aw.past', { n: past.length })}</summary>${past.map(a => `<div class="li"><span class="grow"><b>${esc(a.name)}</b><span class="mut">${esc(`${a.place} · ${short(a.out_at)} – ${short(a.ended_at)}`)}</span></span></div>`).join('')}</details>` : ''}</section>`;
+}
+/* paties žmogaus mygtukai: išeinant pakanka dviejų paspaudimų */
+function self(mine) {
+  if (!D.me.crew || !D.people.some(p => p.id === D.me.crew) || mine.some(o => o.state === 'out')) return '';
+  const a = awayNow().find(x => x.mine); if (!a) return `<section class="box"><div class="go2" style="margin:0">${btn('awayShort', V('aw.go'), 'g')}${btn('awayClinic', V('aw.goClinic'))}</div></section>`;
+  const n = awayAlert(a), clinic = a.kind === 'clinic';
+  return `<section class="box me a${n}"><div class="row"><p class="grow mut">${s(clinic ? 'aw.mineClinic' : 'aw.mine')}</p>${awayBadge(a)}</div><strong class="big">${esc(awayName(a))}</strong><p>${s(clinic ? 'aw.works2' : 'aw.until', { at: short(a.back_at) })}</p><div class="go2">${btn('awayEnd', V(clinic ? 'aw.end' : 'aw.back'), 'p wide', a.id)}${btn('awayLater', V('aw.longerMe'), '', a.id)}${clinic ? btn('awayShort', V('aw.go')) : ''}</div></section>`;
 }
 function duty() {
   const mine = D.duty.find(d => d.mine), busy = D.duty.some(d => d.since);
@@ -212,6 +233,36 @@ function rules() {
     form(V('saveSure'), `<p>${s('saveText')}</p>`, T('save'), async () => { await api.outing.rules(route().id, r.version, p); await load(); toast(T('saved')); }); return true;
   });
 }
+const opts = (name, all, value) => `<div class="opts">${all.map(([v, x]) => `<label><input type="radio" name="${name}" value="${esc(v)}"${String(v) === String(value) ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>`;
+const span = m => m < 60 ? V('aw.min', { n: m }) : m === 90 ? V('aw.h15') : V('aw.h', { n: m / 60 }), HOW = { short: [15, 30, 45, 60, 90, 120], clinic: [240, 360, 480, 720] };
+const spans = (kind, value, me) => `<fieldset class="set"><legend><b>${s((kind === 'short' ? 'aw.when' : 'aw.whenClinic') + (me ? 'Me' : ''))}</b></legend>${opts('mins', HOW[kind].map(m => [m, `${span(m)} (${hm(now() + m * 6e4)})`]), value)}</fieldset>`;
+/* other – žymima už kitą žmogų */
+function goAway(kind, other) {
+  const free = D.people.filter(p => !p.out), r = D.away.rules, isShort = kind === 'short';
+  if (other && !free.length) return form(V('aw.mark'), `<p>${s('f.nobody')}</p>`, T('go'), () => {});
+  form(V(other ? 'aw.' + kind + 'Title' : isShort ? 'aw.go' : 'aw.goClinic'), `${other ? pick('crew', V('aw.who'), [['', V('aw.pick')], ...free.map(p => [p.id, p.name])], '') : ''}
+    ${isShort ? `<fieldset class="set"><legend><b>${s('aw.where')}</b></legend>${opts('place', [...r.places.map(x => ['=' + x, x]), ['', V('aw.other')]], null)}</fieldset><div id="other" hidden>${field('other', V('aw.otherName'), '', 'maxlength="120"')}</div>` : ''}${spans(kind, isShort ? 30 : 480, !other)}${field('note', V('noteOpt'), '', 'maxlength="300"')}${isShort ? `<p class="mut" style="margin:0">${s('aw.near')}</p>` : ''}`, V(isShort ? 'aw.goGo' : 'aw.clinicGo'), async d => {
+    if (other && !d.get('crew')) return V('aw.needWho'); const p = d.get('place'), place = p ? p.slice(1) : (d.get('other') || '').trim(); if (isShort && !place) return T('errors.away_place');
+    await api.outing.awayStart(route().id, other ? d.get('crew') : null, kind, place, d.get('note'), +d.get('mins')); await load(); toast(T('saved'));
+  });
+  if (isShort) $('dform').addEventListener('change', e => { if (e.target.name === 'place') { $('other').hidden = e.target.value !== ''; if (!e.target.value) $('dform').other.focus(); } });
+}
+function awayRules() {
+  const r = D.away.rules, n = k => field(k, V('aw.r.' + k), r[k], 'type="number" inputmode="numeric" min="1" max="480"');
+  form(V('aw.rules'), `<p class="mut">${s('rulesNote')}</p>${area('places', V('aw.r.places'), r.places.join('\n'), 2500, V('aw.r.placesNote'))}${n('contact_min')}${n('boss_min')}`, T('save'), async d => {
+    const p = { places: d.get('places').split('\n').map(x => x.trim()).filter(Boolean), contact_min: Math.round(+d.get('contact_min')), boss_min: Math.round(+d.get('boss_min')) };
+    if (!p.places.length || p.places.length > 20) return T('errors.away_places'); if (!(p.contact_min >= 1 && p.contact_min < p.boss_min && p.boss_min <= 480)) return T('errors.away_rules');
+    form(V('saveSure'), `<p>${s('aw.saveText')}</p>`, T('save'), async () => { await api.outing.awayRules(route().id, r.version, p); await load(); toast(T('saved')); }); return true;
+  });
+}
+function arrange() {
+  form(V('aw.order'), `<p class="mut">${s('aw.orderNote')}</p><ol class="ord">${order().map(k => `<li data-part="${k}"><b class="grow">${s(k === 'out' ? 'now' : `aw.${k}Title`)}</b><button type="button" class="b" data-do="up" aria-label="${s('aw.up')}: ${s(k === 'out' ? 'now' : `aw.${k}Title`)}">${s('aw.up')}</button></li>`).join('')}</ol>`, T('save'), () => {
+    try { localStorage.setItem(KEEP, JSON.stringify([...$('dform').querySelectorAll('[data-part]')].map(x => x.dataset.part))); } catch { return T('errors.other'); }
+  });
+}
+function settings() {
+  dlg.innerHTML = `<div class="in"><h2>${s('settings')}</h2><div class="go2">${D.me.edit ? btn('rules', V('rules')) + btn('awayRules', V('aw.rules')) : ''}${btn('arrange', V('aw.order'))}</div><div class="ft"><button type="button" class="b" data-do="close">${t('cancel')}</button></div></div>`; dlg.showModal();
+}
 function toWhom(what) {
   const list = D.can_duty || [];
   if (!list.length) return form(V(what), `<p>${s('noOne')}</p>`, T('go'), () => {});
@@ -223,7 +274,7 @@ const dutyAct = async (what, user = null, id = null) => { await api.outing.duty(
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const of = b => find(b.dataset.id);
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), rules, add: () => editOuting(), edit: b => editOuting(b.dataset.id), kit: b => kit(b.dataset.id), left,
+  start, out: () => api.signOut(), close: () => dlg.close(), settings, rules, awayRules, arrange, add: () => editOuting(), edit: b => editOuting(b.dataset.id), kit: b => kit(b.dataset.id), left,
   allow: b => { const o = of(b); withNote(o, 'allow', V('permitSure'), `<p>${s('permitText', { place: o.place, n: o.people.length, at: short(o.back_at) })}</p>${o.why ? `<p class="tip warn">${s('needLead.' + o.why)}</p>` : ''}`, V('noteOpt'), V('permit')); },
   refuse: b => withNote(of(b), 'refuse', V('refuse') + '?', '', V('reason'), V('refuse'), 'c', true),
   cancel: b => { const o = of(b); withNote(o, 'cancel', V('cancel') + '?', `<p>${s(o.state === 'out' ? 'recallText' : 'cancelText')}</p>`, V('reason'), V('cancel'), 'c', true); },
@@ -235,6 +286,10 @@ const DO = {
   returned: b => { const o = of(b); form(V('returned'), `<p>${s('returnedText', { n: o.people.length })}</p><ul style="margin:0">${o.people.map(p => `<li>${esc(p.name)}</li>`).join('')}</ul>`, V('returnedGo'), () => act(o.id, 'returned')); },
   call: b => { const o = of(b); form(V('call'), `${o.contact ? `<p>${s('card.contact')}: <b>${esc(o.contact)}</b></p>` : ''}${area('note', V('callNote'))}`, V('called'), (d, x) => act(o.id, 'call', { answered: x !== 'no', note: d.get('note') }), 'p', `<button class="b" value="no">${s('notCalled')}</button>`); },
   later: b => { const o = of(b); form(V('delayTitle'), `${when('back', V('f.back'), Math.max(+new Date(o.back_at), now()) + 18e5)}${area('note', V('noteOpt'))}`, T('save'), d => d.get('back') ? act(o.id, 'later', { back_at: L.fromField(d.get('back'), tz()), note: d.get('note') }) : T('errors.outing_times')); },
+  awayShort: () => goAway('short'), awayClinic: () => goAway('clinic'), awayFor: b => goAway(b.dataset.id, true),
+  awayEnd: b => direct(b, async () => { await api.outing.awayAct(+b.dataset.id); await load(); toast(T('saved')); }),
+  awayLater: b => { const a = awayNow().find(x => x.id === +b.dataset.id); form(a.mine ? awayName(a) : `${a.name}: ${awayName(a)}`, spans(a.kind, a.kind === 'short' ? 30 : 240, a.mine), T('save'), async d => { await api.outing.awayAct(a.id, +d.get('mins')); await load(); toast(T('saved')); }); },
+  up: b => { const li = b.closest('li'); li.previousElementSibling?.before(li); b.focus(); },
   dutyStart: b => direct(b, () => dutyAct('start')), dutyAsk: () => toWhom('ask'), dutyHand: () => toWhom('hand'), dutyAccept: b => direct(b, () => dutyAct('accept', null, +b.dataset.id)),
   dutyEnd: b => { const d = D.duty.find(x => x.id === +b.dataset.id); d.since ? form(V('endSure'), `<p>${esc(d.name)}</p>`, V('end'), () => dutyAct('end', null, d.id), 'c') : direct(b, () => dutyAct('end', null, d.id)); },
   here: b => { b.disabled = true; navigator.geolocation.getCurrentPosition(p => { b.disabled = false; const f = $('dform')?.from; if (f) f.value = `${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`; }, () => { b.disabled = false; const e = $('derr'); if (e) { e.textContent = V('f.hereFail'); e.hidden = false; } }, { timeout: 15e3, enableHighAccuracy: true }); },

@@ -5,7 +5,7 @@ window.TEKSTAI = {
     modules: {
       proj: ['Projektai', 'Biudžetas, pirkimai, vykdymas'], inv: ['Inventorius', 'Prekės, dėžės, galiojimas, siuntos'], kvs: ['Kontroliuojami vaistai', 'Jų pavadinimai, kiekiai ir vietos inventoriuje'],
       kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], atr: ['Atranka', 'Kandidatai, jų dokumentai, kelias iki nario'],
-      svk: ['Narių sveikata', 'Kraujo grupė, skiepai, vaistai, alergijos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
+      svk: ['Narių sveikata', 'Kraujo grupė, skiepai, vaistai, alergijos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'], bib: ['Bendri dokumentai', 'SOP, tvarkos, formos visai komandai'],
     },
     levels: ['Nemato', 'Mato', 'Keičia', 'Administruoja'],
 
@@ -36,6 +36,7 @@ window.TEKSTAI = {
     waiting: 'Laukia Jūsų', waitingCount: 'Pranešimų: {n}', waitingChecks: 'Reikia patikrinti: {n}',
     workTitle: 'Kas laukia Jūsų', workText: 'Čia susirenka patvirtinimai, užduotys ir pranešimai iš visų aplikacijų.',
     approvals: 'Laukia mano sprendimo', approvalsNone: 'Šiuo metu niekas nelaukia.', workCheck: 'Patikrinkite: {list}', workForm: 'pilna nario anketa', workSince: 'laukia nuo {date}', workOpen: 'Tikrinti', workOpenOf: 'Tikrinti: {name}', workFailed: 'Nepavyko sužinoti, kas laukia. Atnaujinkite puslapį.', talks: 'Pokalbiai su kandidatais', talkPlan: 'Nuspręskite, ar pokalbis bus, ir suplanuokite jo laiką.', talkMissed: 'Pokalbis neįvyko. Suplanuokite kitą laiką.', talkDue: 'Įrašykite pokalbio rezultatą.', talkAt: 'Pokalbis {at}', talkRemote: 'nuotoliu', talkOpen: 'Atidaryti', waitingTalks: 'Pokalbių: {n}', tasks: 'Mano užduotys', tasksNone: 'Jums paskirtų misijos darbų nėra.', taskDue: 'Atlikti iki {date}', taskLate: 'Vėluoja, iki {date}', taskOpen: 'Misija', taskOpenOf: 'Atidaryti misiją: {name}', waitingTasks: 'Užduočių: {n}',
+    reads: 'Susipažinkite su dokumentais', readDue: '{name}, iki {date}', readLate: '{name}, terminas buvo {date}', readBy: 'Susipažinti iki {date}', readWas: 'Terminas buvo {date}', readMore: 'ir dar {n}', readOpen: 'Skaityti',
     notices: 'Pranešimai', noticesNone: 'Naujų pranešimų nėra.', ownChange: '{who} pakeitė savo paties teises', viewLimit: 'Neįprastai daug atidarytų dokumentų: {who}', ok: 'Susipažinau',
 
     /* modulių jungikliai; parts – misijos dalys, kurias galima išjungti atskirai */
@@ -45,7 +46,7 @@ window.TEKSTAI = {
       off: 'Išjungtas', partOff: 'Išjungta', offBy: 'Išjungė {by}, {at}.', turnOff: 'Išjungti', turnOn: 'Įjungti', turnOffOf: 'Išjungti: {name}', turnOnOf: 'Įjungti: {name}',
       stopOff: 'Pirmiausia išjunkite: {list}. Be šio modulio jie neveikia.', stopOn: 'Pirmiausia įjunkite: {list}.', atBase: 'Misija susieta su misijos serveriu. Išjungti bus galima, kai ji bus grąžinta arba serveris pažymėtas prarastu.',
       with: { mis: 'Kartu išsijungia Klinika, Vykimas ir atvykimas bei Misijos dokumentai.', kom: 'Kartu išsijungia nario pažymėjimai ir narių sveikatos duomenys.', inv: 'Kartu išsijungia kontroliuojamų vaistų sąrašas.', atr: 'Kandidatai nebegalės atidaryti savo puslapio, neveiks ir išsiųstos nuorodos.' },
-      people: 'Teisę turi žmonių: {n}.', use: { mis: 'Nebaigtų misijų ir pratybų: {n}.', kli: 'Neišvykusių pacientų: {n}.', vyk: 'Neatliktų užduočių: {n}.', dok: 'Įkeltų dokumentų: {n}.', kom: 'Aktyvių narių: {n}.', atr: 'Vykstančių atrankų: {n}.', inv: 'Neužbaigtų siuntų: {n}.' },
+      people: 'Teisę turi žmonių: {n}.', use: { mis: 'Nebaigtų misijų ir pratybų: {n}.', kli: 'Neišvykusių pacientų: {n}.', vyk: 'Neatliktų užduočių: {n}.', dok: 'Įkeltų dokumentų: {n}.', kom: 'Aktyvių narių: {n}.', atr: 'Vykstančių atrankų: {n}.', inv: 'Neužbaigtų siuntų: {n}.', bib: 'Įkeltų dokumentų: {n}.' },
       hidden: 'Išjungti moduliai čia nerodomi: {list}. Jų teisės išsaugotos.',
     },
 
@@ -130,7 +131,7 @@ window.TEKSTAI = {
         grizimas: ['Grįžimas', 'Kelionė namo, įrangos sutikrinimas, žmonių priežiūra.'],
         po: ['Po misijos', 'Išlaidos, kompensavimas, pamokos, atsargų papildymas.'],
       },
-      partGroups: { administravimas: 'Administravimas', veikla: 'Veikla vietoje', klinika: 'Klinikos veikla', logistika: 'Logistika' }, partList: { isvykos: ['Išvykos į užduotis', 'Kas išvykęs iš bazės, kada grįš, kas budi ir kas vėluoja'], rotacijos: ['Rotacijos', 'Kas gali vykti, komandos sudėtis, žmonių parinkimas ir tvirtinimas'], dokumentai: ['Dokumentai', 'Misijos aplankai, failai ir teisės juos matyti ar taisyti'], klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, dienos ataskaita'], inventorius: ['Krovinys', 'Dėžės, padėklai, siuntos, krovinio sąrašas'], vykimas: ['Vykimas ir atvykimas', 'Kelionė, krepšiai, ką pasiimti, dokumentai, darbai atvykus'] },
+      partGroups: { administravimas: 'Administravimas', veikla: 'Veikla vietoje', klinika: 'Klinikos veikla', logistika: 'Logistika' }, partList: { isvykos: ['Išvykos į užduotis', 'Kas išvykęs ar trumpam išėjęs, kada grįš, kas budi ir kas vėluoja'], rotacijos: ['Rotacijos', 'Kas gali vykti, komandos sudėtis, žmonių parinkimas ir tvirtinimas'], dokumentai: ['Dokumentai', 'Misijos aplankai, failai ir teisės juos matyti ar taisyti'], klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, dienos ataskaita'], inventorius: ['Krovinys', 'Dėžės, padėklai, siuntos, krovinio sąrašas'], vykimas: ['Vykimas ir atvykimas', 'Kelionė, krepšiai, ką pasiimti, dokumentai, darbai atvykus'] },
       lead: 'Misijos vadovas', noLead: 'neįrašytas', setLead: 'Keisti vadovą', addLead: 'Įrašyti vadovą', leadNote: 'Vadovas leidžia keisti jau išvykusios rotacijos sudėtį. Sąraše yra tik tie, kas gali keisti šią misiją.', leadNone: 'Vadovas neįrašytas', leadSure: 'Ar tikrai keisti misijos vadovą?', leadSureText: 'Dabar vadovas: {from}. Naujas vadovas: {to}.', leadYes: 'Taip, keisti',
       rots: { title: 'Rotacijos', back: 'Į misiją „{name}“', open: 'Atidaryti', forming: 'formuojama, parinkta {n} iš {all}', empty: 'dar neformuojama', sent: 'laukia patvirtinimo, žmonių: {n}', approved: 'patvirtinta, žmonių: {n}', gone: 'išvyko {date}, žmonių: {n}', asks: 'laukia vadovo leidimo: {n}', noLead: 'Misijos vadovas neįrašytas. Kol jo nėra, išvykusios rotacijos sudėties pakeisti negalima.' },
       close: { title: 'Misijos uždarymas', how: 'Misija baigta {date}. Kai viskas sutvarkyta, ją uždarykite: duomenys liks matomi, bet jų nebebus galima keisti. Į archyvą misija pereis {archive}, ne anksčiau kaip po 90 dienų nuo pabaigos.', later: 'Uždaro misijos vadovas arba Misijų administratorius.', atBase: 'Misija perduota misijos serveriui. Uždaryti bus galima, kai ji bus grąžinta.',
@@ -169,6 +170,7 @@ window.TEKSTAI = {
       },
       outNow: 'Išvykę grupės: {n}', outLate: 'vėluoja: {n}', outHelp: 'prašo pagalbos: {n}', outAsked: 'laukia leidimo: {n}',
       outingLogs: { planned: 'suplanavo išvyką į užduotį, žmonių: {n}', asked: 'paprašė leidimo išvykti į užduotį, žmonių: {n}', allow: 'leido išvyką, žmonių: {n}', refuse: 'neleido išvykos', left: 'pažymėjo, kad grupė išvyko, žmonių: {n}', later: 'pratęsė išvykos grįžimo laiką', help: 'išvykoje paprašė pagalbos', helped: 'pažymėjo, kad išvykai suteikta pagalba', report: 'pranešė, kad grįžo iš išvykos', recall: 'atšaukė išvyką, išvykę žmonės turi grįžti: {n}', recalled: 'patvirtino, kad grįžta iš atšauktos išvykos', returned: 'patvirtino, kad visi grįžo iš išvykos, žmonių: {n}', cancel: 'atšaukė išvyką', rules: 'pakeitė išvykų taisykles' },
+      awayLog: 'pakeitė trumpų išėjimų taisykles',
       dutyLogs: { start: 'pradėjo budėti', ask: 'paskyrė budėti: {name}', hand: 'perduoda budėjimą: {name}', accept: 'priėmė budėjimą', declined: 'atšaukė budėjimo perdavimą: {name}', end: 'baigė budėjimą: {name}' },
       tripLogs: {
         leg_new: '{no} rotacija: pridėjo atkarpą „{from} → {to}“', leg_edit: '{no} rotacija: pakeitė atkarpą „{from} → {to}“', leg_left: '{no} rotacija: pažymėjo, kad išvyko „{from} → {to}“', leg_came: '{no} rotacija: pažymėjo, kad atvyko „{from} → {to}“', leg_undo: '{no} rotacija: atšaukė atkarpos „{from} → {to}“ žymą', leg_off: '{no} rotacija: atšaukė atkarpą „{from} → {to}“', leg_on: '{no} rotacija: grąžino atkarpą „{from} → {to}“',

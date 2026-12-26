@@ -74,7 +74,7 @@ select bandymas.kaip('b.sys');
 select bandymas.draudziama($$select bandymas.jungti('svk', false)$$, 'bad_request', 'vien teise esanti dalis nejungiama');
 select bandymas.draudziama($$select bandymas.jungti('nera', false)$$, 'bad_request', 'nezinomas modulis');
 select bandymas.lygu(bandymas.isjungta(), '', 'pradzioje viskas ijungta');
-select bandymas.lygu(jsonb_array_length(public.module_state('lt-emt') -> 'list'), 9, 'sarase tik jungiami moduliai');
+select bandymas.lygu(jsonb_array_length(public.module_state('lt-emt') -> 'list'), 10, 'sarase tik jungiami moduliai');
 select bandymas.lygu((bandymas.eile('atr') ->> 'use')::int >= 1, true, 'matyti, kiek kandidatu vyksta atranka');
 
 -- 2. Inventorius: uzdaromas visiems, duomenys ir teises lieka

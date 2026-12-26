@@ -264,6 +264,10 @@ window.EMT = (() => {
       save: async (id, outing, version, p, ask) => ok(await sb.rpc('outing_save', { p_id: id, p_outing: outing, p_version: version, p, p_ask: ask })),
       act: async (outing, what, p) => ok(await sb.rpc('outing_act', { p_outing: outing, p_what: what, p })),
       duty: async (id, what, user, duty) => ok(await sb.rpc('duty_act', { p_id: id, p_what: what, p_user: user, p_duty: duty })),
+      away: async id => ok(await sb.rpc('away_state', { p_id: id })),
+      awayStart: async (id, crew, kind, place, note, mins) => ok(await sb.rpc('away_start', { p_id: id, p_crew: crew, p_kind: kind, p_place: place, p_note: note, p_mins: mins })),
+      awayAct: async (away, mins = null) => ok(await sb.rpc('away_act', { p_away: away, p_mins: mins })),
+      awayRules: async (id, version, p) => ok(await sb.rpc('away_save_rules', { p_id: id, p_version: version, p })),
       rules: async (id, version, p) => ok(await sb.rpc('outing_save_rules', { p_id: id, p_version: version, p })),
     },
     folders: {
@@ -280,6 +284,18 @@ window.EMT = (() => {
       restore: async (doc, version) => ok(await sb.rpc('doc_restore', { p_doc: doc, p_version: version })),
       file: (doc, no) => safe('doc_file', { p_doc: doc, p_no: no }),
       auto: (id, kind, ref) => safe('folder_auto_open', { p_id: id, p_kind: kind, p_ref: ref }),
+    },
+    /* bendri dokumentai: skaito visa komanda; p – pavadinimas, versija ir iki kada susipažinti */
+    lib: {
+      state: async team => ok(await sb.rpc('lib_state', { p_team: team })),
+      add: (team, p, name, data) => safe('lib_add', { p_team: team, p, p_name: name, p_data: data }),
+      version: (doc, version, p, name, data) => safe('lib_new_version', { p_doc: doc, p_version: version, p, p_name: name, p_data: data }),
+      save: async (doc, version, p) => ok(await sb.rpc('lib_save', { p_doc: doc, p_version: version, p })),
+      active: async (doc, version, on) => ok(await sb.rpc('lib_active', { p_doc: doc, p_version: version, p_on: on })),
+      file: (doc, no) => safe('lib_file', { p_doc: doc, p_no: no }),
+      read: async (doc, no) => ok(await sb.rpc('lib_read', { p_doc: doc, p_no: no })),
+      report: async doc => ok(await sb.rpc('lib_report', { p_doc: doc })),
+      remind: async (doc, n) => ok(await sb.rpc('lib_remind', { p_doc: doc, p_n: n })),
     },
     /* inventorius: visas matomas sąrašas vienu skaitymu; from – keičiamo įrašo versija */
     stock: {

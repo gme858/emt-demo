@@ -9,7 +9,8 @@ const errT = e => T('errors.' + e?.code) || T('errors.other');
 const when = x => new Date(x).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' });
 const modName = id => (T('modules')[id] || T('parts')[id])?.[0] || id, LEVELS = T('levels');
 /* teisė, kuri turi tik du lygius: nemato ir mato */
-const levelsOf = m => ['svk', 'kvs'].includes(m) ? LEVELS.slice(0, 2) : LEVELS;
+/* bendrus dokumentus skaito visi, todėl lygio „Mato“ ten nėra (null) */
+const levelsOf = m => ['svk', 'kvs'].includes(m) ? LEVELS.slice(0, 2) : m === 'bib' ? [LEVELS[1], null, LEVELS[2], LEVELS[3]] : LEVELS;
 
 let access = null, team = null, notices = [], people = [], items = [], picked = '', logRows = [], logMore = false, badge = null;
 
@@ -123,6 +124,8 @@ const toApprove = () => Object.entries(WORK).flatMap(([id, read]) => (work?.[id]
 /* pokalbiai su kandidatais: skaičiuojami tik tie, kur dabar reikia ką nors padaryti */
 const talks = () => work?.talks || [], talksDue = () => talks().filter(x => x.plan || x.due);
 const talkAt = x => new Intl.DateTimeFormat('lt-LT', { timeZone: 'Europe/Vilnius', dateStyle: 'short', timeStyle: 'short' }).format(new Date(x));
+/* dokumentai, su kuriais dar nesusipažinta; pirmas – anksčiausio termino */
+const reads = () => work?.reads || [], readText = x => T(x.late ? 'readLate' : 'readDue', { name: x.title, date: x.due });
 const openTasks = () => (work?.tasks || []).filter(x => !x.done), waitCount = () => toApprove().reduce((n, x) => n + x.n, 0);
 /* varnelė rodoma iškart, po to sąrašas paimamas iš bazės */
 async function workTick(id, on) {
@@ -140,7 +143,7 @@ const page = () => { const h = location.hash.slice(1); return access.platform &&
 
 /* wide – juosta per visą lango plotį virš turinio */
 function shell(title, body, wide = '') {
-  const here = page(), n = notices.length + waitCount() + openTasks().length + talksDue().length + dues.length, cur = on => on ? ' aria-current="page"' : '';
+  const here = page(), n = notices.length + waitCount() + openTasks().length + talksDue().length + dues.length + reads().length, cur = on => on ? ' aria-current="page"' : '';
   const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
   $('app').innerHTML = `<header class="top">
     <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
@@ -171,6 +174,7 @@ function paintHome() {
   const scene = home ? PRADZIA.draw(home, links) : null, rest = scene ? list.filter(a => !scene.shown.includes(a.id)) : list;
   const checks = waitCount(), tasks = openTasks().length, waits = [checks && t('waitingChecks', { n: checks }), tasks && t('waitingTasks', { n: tasks }), talksDue().length && t('waitingTalks', { n: talksDue().length }), dues.length && t('apl.dueTitle'), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
   const wait = waits.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${waits.join(', ')}</span></a>` : '';
+  const due = reads(), learn = due.length ? `<a class="wait${due.some(x => x.late) ? ' late' : due.some(x => x.soon) ? ' soon' : ''}" href="bendri.html${due.length > 1 ? '' : '#' + esc(encodeURIComponent(due[0].id))}"><b>${t('reads')}</b><span>${due.slice(0, 3).map(x => esc(readText(x))).join('<br>')}${due.length > 3 ? `<br>${t('readMore', { n: due.length - 3 })}` : ''}</span></a>` : '';
   const mine = badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : '';
   /* aktyvios kelionės savo lange; dokumentų nuoroda lieka misijoms, kurių ten nebėra */
   const go = trips.map(x => { const g = x.legs.find(y => !y.came_at), n = x.kind === 'pratybos' ? 0 : x.docs.filter(d => d.travel && !['gerai', 'baigiasi'].includes(d.state)).length;
@@ -178,8 +182,8 @@ function paintHome() {
   const trip = go.length ? `<a class="wait" href="aktyvios"><b>${t('trips.title')}</b><span>${go.map(esc).join('<br>')}</span></a>` : '', papers = missions.filter(m => !trips.some(x => x.id === m.id));
   const own = papers.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${papers.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : '';
   const slid = document.querySelector('.path,.strip')?.scrollLeft;
-  if (scene) shell(T('system'), `${trip}${wait}${scene.about}${mine}${own}${rest.length ? `<h2>${t('sit.others')}</h2>${tiles(rest, true)}` : ''}`, scene.top);
-  else shell(T('system'), `${trip}${wait}${mine}<h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : missions.length ? '' : `<p class="box">${t('noApps')}</p>`}${own}`);
+  if (scene) shell(T('system'), `${trip}${learn}${wait}${scene.about}${mine}${own}${rest.length ? `<h2>${t('sit.others')}</h2>${tiles(rest, true)}` : ''}`, scene.top);
+  else shell(T('system'), `${trip}${learn}${wait}${mine}<h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : missions.length ? '' : `<p class="box">${t('noApps')}</p>`}${own}`);
   /* siaurame ekrane etapų kelias slenkamas: rodomas dabartinis etapas, perpiešus lieka ta pati vieta */
   const path = document.querySelector('.path,.strip'), now = path?.querySelector('.now');
   if (path) path.scrollLeft = slid ?? (now ? now.offsetLeft - path.clientWidth / 2 : 0);
@@ -209,6 +213,7 @@ function paintWork() {
     <section class="box"><h3>${t('approvals')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : list.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t('workCheck', { list: x.what.join(', ') })}</div><div class="mut">${esc([T('modules')[x.module][0], x.since && T('workSince', { date: when(x.since) })].filter(Boolean).join(', '))}</div></div><a class="b p lone" href="${esc(x.href)}" data-key="w${esc(x.href)}" aria-label="${t('workOpenOf', { name: x.name })}">${t('workOpen')}</a></div>`).join('') || `<p class="mut">${t('approvalsNone')}</p>`}</section>
     ${talks().length ? `<section class="box"><h3>${t('talks')}</h3>${talks().map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t(x.missed ? 'talkMissed' : x.plan ? 'talkPlan' : x.due ? 'talkDue' : 'talkAt', { at: x.at && talkAt(x.at) })}</div>${x.plan ? '' : `<div class="mut">${esc([x.due ? T('talkAt', { at: talkAt(x.at) }) : '', x.remote ? T('talkRemote') : x.place].filter(Boolean).join(', '))}</div>`}</div><a class="b${x.plan || x.due ? ' p' : ''} go lone" href="atranka.html#${esc(encodeURIComponent(x.id))}" data-key="t${esc(x.id)}" aria-label="${t('workOpenOf', { name: x.name })}">${t('talkOpen')}</a></div>`).join('')}</section>` : ''}
     ${dues.length ? `<section class="box"><h3>${t('apl.dueTitle')}</h3>${dues.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t('apl.dueText', { date: x.until })}</div></div><a class="b p lone" href="#aplinkos" data-key="d${esc(x.id)}">${t('apl.dueOpen')}</a></div>`).join('')}</section>` : ''}
+    ${reads().length ? `<section class="box"><h3>${t('reads')}</h3>${reads().map(x => `<div class="li"><div class="grow"><b>${esc(x.title)}</b><div class="mut">${x.late ? `<strong class="crit">${t('readWas', { date: x.due })}</strong>` : t('readBy', { date: x.due })}</div></div><a class="b p go lone" href="bendri.html#${esc(encodeURIComponent(x.id))}" data-key="r${esc(x.id)}" aria-label="${t('readOpen')}: ${esc(x.title)}">${t('readOpen')}</a></div>`).join('')}</section>` : ''}
     <section class="box"><h3>${t('tasks')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : (work?.tasks || []).map(x => `<div class="todo mine${x.done ? ' done' : ''}"><label><input type="checkbox" data-do="workTick" data-id="${esc(x.id)}" data-key="k${esc(x.id)}"${x.done ? ' checked' : ''}><span class="what"><b>${esc(x.name)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}<span class="mut">${x.late ? `<strong>${t('taskLate', { date: x.due })}</strong>, ` : x.due ? t('taskDue', { date: x.due }) + ', ' : ''}${esc(x.mission)}</span></span></label>${x.ref ? `<a class="go" href="vykimas.html#${esc(encodeURIComponent(x.ref))}/${x.no}/darbai" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('taskOpen')}</a>` : ''}</div>`).join('') || `<p class="mut">${t('tasksNone')}</p>`}</section>
     <section class="box"><h3>${t('notices')}</h3>${notices.map(n => `<div class="li"><div class="grow"><b>${esc(noticeTitle(n.audit_log))}</b><div class="mut">${esc(logText(n.audit_log))}, ${esc(when(n.audit_log.at))}</div></div><button class="b" data-do="read" data-id="${n.id}">${t('ok')}</button></div>`).join('') || `<p class="mut">${t('noticesNone')}</p>`}</section>`);
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
@@ -251,7 +256,7 @@ function person(p) {
     <label class="tip"><input type="checkbox" data-do="sys" data-key="sys" ${p.sys ? 'checked' : ''} ${self || frozen() || (!p.active && !p.sys) ? 'disabled' : ''}><span><b>${t('sys')}</b><span>${t(self ? 'sysSelf' : 'sysNote')}</span></span></label>` : `<p class="tip">${t('moduleOnly')}</p>`}
     ${Object.keys(T('modules')).filter(m => canAdmin(m) && !ISJUNGTA(team, m)).map(m => {
       const level = p.levels[m] || 0, mine = items.filter(i => i.module === m);
-      return `<div class="mod"><div class="row"><h3>${esc(modName(m))}</h3><div class="lv" role="group" aria-label="${esc(modName(m))}">${levelsOf(m).map((name, l) => `<button data-do="level" data-m="${m}" data-l="${l}" data-key="l${m}${l}" aria-pressed="${l === level}" ${frozen() || !team.sys && (l === 3 || level === 3) ? 'disabled' : ''}>${esc(name)}</button>`).join('')}</div></div>
+      return `<div class="mod"><div class="row"><h3>${esc(modName(m))}</h3><div class="lv" role="group" aria-label="${esc(modName(m))}">${levelsOf(m).map((name, l) => name === null ? '' : `<button data-do="level" data-m="${m}" data-l="${l}" data-key="l${m}${l}" aria-pressed="${l === level}" ${frozen() || !team.sys && (l === 3 || level === 3) ? 'disabled' : ''}>${esc(name)}</button>`).join('')}</div></div>
         ${mine.length && level < 3 ? `<div class="ex">${mine.map(i => { const v = p.exceptions[i.id]; return `<label>${esc(i.name)}<select class="f ${v === undefined ? '' : 'on'}" data-do="item" data-id="${esc(i.id)}" data-key="i${esc(i.id)}"${frozen() ? ' disabled' : ''}><option value="">${t('asModule')}</option>${LEVELS.slice(0, 3).map((n, l) => `<option value="${l}" ${l === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}</div>`;
     }).join('')}
     ${team.sys && Object.keys(T('modules')).some(m => ISJUNGTA(team, m)) ? `<p class="tip">${t('switches.hidden', { list: Object.keys(T('modules')).filter(m => ISJUNGTA(team, m)).map(modName).join(', ') })}</p>` : ''}
@@ -272,7 +277,7 @@ async function refresh() {
 const current = () => people.find(p => p.user_id === picked);
 
 function setLevel(m, l) {
-  const p = current(), old = p.levels[m] || 0, run = () => change(() => api.admin.setRight(team.id, p.user_id, m, l)), v = { name: nameOf(p), module: modName(m), level: LEVELS[l] };
+  const p = current(), old = p.levels[m] || 0, run = () => change(() => api.admin.setRight(team.id, p.user_id, m, l)), v = { name: nameOf(p), module: modName(m), level: levelsOf(m)[l] };
   if (l === old) return;
   if (l === 3) confirmed('modOn', v, run, true); else if (old === 3) confirmed('modOff', v, run, true); else run();
 }
@@ -298,13 +303,13 @@ function handOver(name, user, pw) {
   $('copy').onclick = () => navigator.clipboard.writeText(text).then(() => { $('copy').textContent = T('copied'); }, () => { $('copy').textContent = T('copyFail'); });
 }
 const view = p => {
-  const list = Object.fromEntries(Object.entries(p.levels).filter(([m]) => !ISJUNGTA(team, m))), see = items.filter(i => !ISJUNGTA(team, i.module)).map(i => ({ ...i, level: list[i.module] === 3 ? 3 : p.exceptions[i.id] ?? list[i.module] ?? 0 })).filter(i => i.level > 0), apps = APLIKACIJOS({ sys: p.sys, levels: list, items: see });
+  const list = Object.fromEntries(Object.entries(p.levels).filter(([m]) => !ISJUNGTA(team, m))), see = items.filter(i => !ISJUNGTA(team, i.module)).map(i => ({ ...i, level: list[i.module] === 3 ? 3 : p.exceptions[i.id] ?? list[i.module] ?? 0 })).filter(i => i.level > 0), apps = APLIKACIJOS({ sys: p.sys, levels: list, items: see, lib: team.lib && (p.sys || see.length > 0 || Object.keys(list).length > 0) });
   open(`<h2>${t('viewAsTitle', { name: nameOf(p) })}</h2><p class="mut">${t('viewAsText')}</p>${apps.length ? tiles(apps, false) : `<p>${t('noAppsHe')}</p>`}<div class="ft"><button class="b p" data-do="close">${t('done')}</button></div>`, true);
 };
 
 /* ---------- žurnalas ---------- */
 function logText(r) {
-  const d = r.detail, env = r.action === 'env_state' && T('apl.states'), lv = l => l == null ? T('asModule').toLowerCase() : LEVELS[l], q = x => x || T('empty');
+  const d = r.detail, env = r.action === 'env_state' && T('apl.states'), lv = l => l == null ? T('asModule').toLowerCase() : levelsOf(r.module)[l] || LEVELS[l], q = x => x || T('empty');
   const change = [d.name_from !== d.name_to && T('logName', { from: q(d.name_from), to: q(d.name_to) }), d.org_from !== d.org_to && T('logOrg', { from: q(d.org_from), to: q(d.org_to) })].filter(Boolean).join(', ');
   return T('log.' + (['sys', 'active', 'module'].includes(r.action) ? r.action + '_' + d.to : r.action), { target: r.target_name, module: modName(r.module), item: d.item, name: d.name, n: d.n, reason: d.reason, from: env ? env[d.from] : lv(d.from), to: env ? env[d.to] : lv(d.to), change, parts: (d.parts || []).map(p => T('isv.parts')[p]).join(', ') });
 }
