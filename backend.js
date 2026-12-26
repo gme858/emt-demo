@@ -269,6 +269,12 @@ window.EMT = (() => {
       move: async (id, version, to) => ok(await sb.rpc('training_move_part', { p_id: id, p_version: version, p_to: to })),
       to: async (id, version, state) => ok(await sb.rpc('training_set_state', { p_id: id, p_version: version, p_to: state })),
       remind: async (id, version) => ok(await sb.rpc('training_remind', { p_id: id, p_version: version })),
+      programs: async () => ok(await sb.rpc('my_programs')),
+      memberPrograms: async crew => ok(await sb.rpc('member_programs', { p_crew: crew })),
+      record: async (course, who, at) => ok(await sb.rpc('training_record', { p_course: course, p_who: who, p_at: at })),
+      unrecord: async pass => ok(await sb.rpc('training_unrecord', { p_pass: pass })),
+      program: async (team, id, version, p) => ok(await sb.rpc('program_save', { p_team: team, p_id: id, p_version: version, p })),
+      programTo: async (id, version, state) => ok(await sb.rpc('program_set_state', { p_id: id, p_version: version, p_to: state })),
     },
     /* mokymų grupės iš kandidatų: mato Atranka ir Mokymai. Migracijos dar nesant, grąžinama null */
     group: {

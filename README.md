@@ -279,7 +279,14 @@ Langas `mokymai.html`: nario kursai, kas ką baigė ir kursų kūrimas. Lentelė
 - Nebaigtas kursas išvykti į misiją netrukdo, baigti kursai matomi nario kortelėje (`member_training`).
 - Mokymų failai nešifruojami, jiems skirta iki 150 MB komandai. Asmens duomenų ir pacientų nuotraukų nekelti.
 
-Bandymai: `supabase/tests/mokymai.sql`.
+**Programos ir tęstiniai mokymai** (migracija `20270724000000_mokymu_programos.sql`, lentelės `training_programs`, `training_program_items`):
+
+- Kurso dalys dar gali būti tekstas, kursas kitoje svetainėje (žmogus pats pažymi, kad baigė) ir praktiniai mokymai (`meet`), kuriuos patvirtina tik instruktorius mygtuku „Pažymėti baigusius“ (`training_record`).
+- Programa yra kursų rinkinys. Kam skirta programa, tam prieinami ir jos kursai, o privalomos programos kursai tampa privalomi. Tęstinė programa (`months`) savo žmonėms sutrumpina kursų galiojimą (`private.training_end`), taip pat seniau baigtiems.
+- `training_passes` yra **vienintelis įrašas**, kad žmogus baigė mokymus. Jis siejamas su paskyra, nariu arba kandidatu, todėl paskyros nereikia, o kandidatui tapus nariu įrašai pereina į nario kortelę (`member_training`, `member_programs`).
+- Kita dalis (pavyzdžiui, mokymų grupė) įrašą kuria per `private.training_give(..., p_ref)` ir atšaukia per `private.training_untake`. Su tuo pačiu `p_ref` antras įrašas nesukuriamas.
+
+Bandymai: `supabase/tests/mokymai.sql`, `supabase/tests/programos.sql`.
 
 ### Aktyvios misijos (nario langas)
 
