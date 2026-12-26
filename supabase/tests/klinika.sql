@@ -476,6 +476,45 @@ select bandymas.lygu(public.clinic_followup(bandymas.misija()) ? 'nodate', true,
 select bandymas.kaip('k.reg', false);
 select bandymas.lygu((public.clinic_card(bandymas.pac(5)) -> 'data') ?| '{ref,ctrls,slips,perd_vieta}' or public.clinic_card(bandymas.pac(5)) -> 'ref_lack' <> 'null', false, 'registracija siuntimo korteleje nemato');
 
+-- 7g. Gimimai, mirtys ir skysčiai
+create function bandymas.gime(ats jsonb default '{}', kodas uuid default gen_random_uuid()) returns void language sql as $$ select bandymas.prideti(5, 'birth', '{"g_gyvas":"taip","g_lytis":"moteris","g_svoris":"3,2","g_budas":"naturalus","g_vieta":"Klinika","g_prieme":"Jurga"}'::jsonb || ats, now(), kodas) $$;
+create function bandymas.mire(ats jsonb default '{}', kodas uuid default gen_random_uuid()) returns void language sql as $$ select bandymas.prideti(5, 'death', '{"m_kur":"klinikoje","m_vieta":"Klinika","m_diagnoze":"Sepsis","m_priezastis":"Sokas","m_nestumas":"ne"}'::jsonb || ats, now(), kodas) $$;
+select bandymas.rasyti(5, 30, 'vyras');
+select bandymas.kaip('k.reg', false);
+select bandymas.draudziama($$select bandymas.gime()$$, 'denied', 'registracija gimimo neraso');
+select bandymas.draudziama($$select public.clinic_registers(bandymas.misija())$$, 'denied', 'registracija registru nemato');
+select bandymas.kaip('k.med', false);
+select bandymas.draudziama($$select bandymas.gime()$$, 'birth_sex', 'vyrui gimimo neirasysi');
+reset role;
+select bandymas.rasyti(5, 30, 'nescia');
+select bandymas.kaip('k.med', false);
+select bandymas.draudziama($$select bandymas.gime('{"g_svoris":""}')$$, 'missing:g_svoris', 'gyvam naujagimiui butinas svoris');
+select bandymas.draudziama($$select bandymas.gime('{"g_apgar1":"11"}')$$, 'bad_value:g_apgar1', 'Apgar iki 10');
+select bandymas.draudziama($$select bandymas.gime('{"g_apgar5":"7,5"}')$$, 'bad_value:g_apgar1', 'Apgar sveikasis');
+select bandymas.gime('{"g_apgar1":"8","g_apgar5":"9"}', '00000000-0000-4000-8000-0000000000f1');
+select bandymas.gime('{"g_gyvas":"ne","g_svoris":""}', '00000000-0000-4000-8000-0000000000f2');
+select bandymas.draudziama($$select public.clinic_newborn(bandymas.pac(5), bandymas.pv(5), '00000000-0000-4000-8000-0000000000f2', gen_random_uuid())$$, 'conflict', 'negyvam naujagimiui kortele nekuriama');
+select bandymas.lygu(public.clinic_newborn(bandymas.pac(5), bandymas.pv(5), '00000000-0000-4000-8000-0000000000f1', bandymas.pac(77)), bandymas.pac(77), 'naujagimio kortele sukurta');
+select bandymas.lygu(public.clinic_newborn(bandymas.pac(5), 1, '00000000-0000-4000-8000-0000000000f1', bandymas.pac(77)), bandymas.pac(77), 'pakartotas siuntimas antros nesukuria');
+select bandymas.draudziama($$select public.clinic_newborn(bandymas.pac(5), bandymas.pv(5), '00000000-0000-4000-8000-0000000000f1', gen_random_uuid())$$, 'conflict', 'antra kortele tam paciam gimimui negalima');
+select bandymas.lygu(concat_ws(' ', public.clinic_card(bandymas.pac(77)) #>> '{data,age}', public.clinic_card(bandymas.pac(77)) #>> '{data,sex}', public.clinic_card(bandymas.pac(77)) #>> '{data,mother,visit}' = bandymas.pac(5)::text, public.clinic_card(bandymas.pac(77)) #>> '{data,svoris}', bandymas.irasas(5, 'births', 0) #>> '{baby,visit}' = bandymas.pac(77)::text), '0 moteris t 3.2 t', 'naujagimio ir motinos korteles susietos');
+select bandymas.draudziama($$select bandymas.mire('{"m_priezastis":""}')$$, 'missing:m_priezastis', 'mirciai butina priezastis');
+select bandymas.mire('{}', '00000000-0000-4000-8000-0000000000f3');
+select bandymas.draudziama($$select bandymas.mire()$$, 'death_exists', 'antros mirties neirasysi');
+select public.clinic_void(bandymas.pac(5), bandymas.pv(5), 'death', '00000000-0000-4000-8000-0000000000f3', 'Ne tas pacientas');
+select bandymas.lygu(jsonb_array_length(public.clinic_registers(bandymas.misija()) -> 'deaths'), 0, 'klaidinga mirtis i registra nepatenka');
+select bandymas.mire();
+select bandymas.lygu(concat_ws(' ', jsonb_array_length(public.clinic_registers(bandymas.misija()) -> 'deaths'), jsonb_array_length(public.clinic_registers(bandymas.misija()) -> 'births')), '1 2', 'registruose mirtis ir abu gimimai');
+select bandymas.draudziama($$select bandymas.prideti(5, 'fluid', '{"pastaba":"x"}')$$, 'empty_entry', 'tuscias skysciu irasas atmetamas');
+select bandymas.draudziama($$select bandymas.prideti(5, 'fluid', '{"s_burna":"6000"}')$$, 'bad_value:s_burna', 'per didelis kiekis atmetamas');
+select bandymas.prideti(5, 'fluid', '{"s_burna":"120","s_slapimas":"40"}');
+select bandymas.lygu(bandymas.irasas(5, 'fluids', 0) #>> '{v,s_burna}', '120', 'skysciai irasyti');
+select bandymas.kaip('k.keicia');
+select bandymas.lygu(public.clinic_registers(bandymas.misija()) ? 'nodeath', true, 'valdymo grandis mato registrus');
+select bandymas.draudziama($$select public.clinic_newborn(bandymas.pac(5), bandymas.pv(5), '00000000-0000-4000-8000-0000000000f1', gen_random_uuid())$$, 'denied', 'valdymo grandis naujagimio kortelės nekuria');
+select bandymas.kaip('k.reg', false);
+select bandymas.lygu((public.clinic_card(bandymas.pac(5)) -> 'data') ?| '{births,deaths,fluids}' or (public.clinic_card(bandymas.pac(77)) -> 'data') ? 'mother', false, 'registracija gimimu ir mirciu nemato');
+
 -- 8. Netekus misijos netenkama ir klinikos
 select bandymas.kaip('k.adm');
 select public.set_item_right(bandymas.misija(), bandymas.id('k.med'), 0);
