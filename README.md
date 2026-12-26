@@ -278,6 +278,7 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Vėlavimo laipsnį skaičiuoja `private.outing_alert` ir `alertOf` faile `isvykos.js`: keičiant vieną, keisti ir kitą. Langas duomenis atnaujina kas 20 s. Žinutės niekam nesiunčiamos.
 - Laikai ir privalomų daiktų sąrašas – `outing_rules`, atskirai kiekvienai misijai. Kol neišsaugota, galioja reikšmės iš `private.outing_rule`; daiktų sąrašas jose yra pavyzdys.
 - Vietas ir vardus mato budintis, galintys keisti misiją ir patys vykstantieji; kiti misijos nariai – tik suplanuotų išvykų vietą, laiką ir skaičių; stebėtojai – tik skaičius. Todėl į misijos žurnalą vieta ir priežastis nerašoma.
+- Trumpi išėjimai („Išeinu trumpam“) ir darbas klinikoje – `away`, vietos ir laikai `away_rules` (migracija `20270715000000_trumpi_isejimai.sql`): be leidimo ir be grįžimo patvirtinimo, vienu metu žmogus yra vienoje vietoje, o išvykus į užduotį trumpas išėjimas užbaigiamas trigeriu. Įrašai netrinami, bet budintis mato tik pastarosios paros, narys – tik savo. Dalių tvarką kiekvienas keičia sau (`localStorage`).
 - Į misijos serverį išvykos dar nekeliauja, todėl jame šis langas ir nuorodos į jį nerodomi (`EMT_CONFIG.base`).
 - Bandymai: `supabase/tests/isvykos.sql`.
 

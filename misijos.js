@@ -285,6 +285,7 @@ function logText({ action, detail: d }) {
   if (d.team) return T('mis.teamLogs.' + d.team.what, { ...d.team, doc: d.team.doc || T('empty') });
   if (d.trip) return T('mis.tripLogs.' + d.trip.what, d.trip);
   if (d.outing) return T('mis.outingLogs.' + d.outing.what, d.outing);
+  if (d.away) return T('mis.awayLog');
   if (d.duty) return T('mis.dutyLogs.' + d.duty.what, d.duty);
   if (action === 'callout') return T('mis.logs.callout', { what: ways(d.channels), n: d.people });
   if (action === 'rotation') return T('mis.logs.' + (d.new ? 'rotationNew' : 'rotation'), { n: d.no, from: d.from || '…', to: d.to || '…' });
