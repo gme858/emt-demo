@@ -166,7 +166,7 @@ window.EMT = (() => {
     },
     /* pradžios langas: modulių skaičiai pagal teises ir žmogaus išdėstymas; null – šioje aplinkoje dar neįjungta */
     home: {
-      load: async team => { const r = await sb.rpc('home_state', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      load: async (team, mission) => { const r = await sb.rpc('home_state', { p_team: team, ...(mission ? { p_mission: mission } : {}) }); return r.error?.code === 'PGRST202' ? null : ok(r); },
       tick: async (id, ver, done) => ok(await sb.rpc('home_tick', { p_task: id, p_version: ver, p_done: done })),
       save: async (team, l) => ok(await sb.rpc('save_home', { p_team: team, p_order: l.order, p_hidden: l.hidden, p_first: l.first || 'sit' })),
     },

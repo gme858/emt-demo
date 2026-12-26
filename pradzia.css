@@ -9,6 +9,10 @@
 .views{display:flex;gap:4px;padding:4px;border-radius:12px;background:rgba(20,33,28,.12)}
 .views button{min-height:44px;padding:0 18px;border:0;border-radius:9px;background:none;font-weight:600}
 .views button:hover:not([aria-pressed=true]){text-decoration:underline;text-underline-offset:4px}.views [aria-pressed=true]{background:#fff;color:var(--ink)}
+.trips{display:flex;flex-wrap:wrap;gap:8px;padding-top:16px}
+.trips button{flex:0 1 auto;min-height:56px;max-width:100%;padding:7px 16px;border:2px solid transparent;border-radius:9px;background:rgba(255,255,255,.55);color:var(--ink);display:grid;text-align:left;line-height:1.25;overflow-wrap:anywhere}
+.trips span{font-size:16px}.trips button:hover:not([aria-pressed=true]){border-color:var(--ink)}.trips [aria-pressed=true]{background:#fff;border-color:var(--ink)}.onpath .trips [aria-pressed=true]{border-color:#f6b903}
+.trips label{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-weight:600;max-width:100%}.trips .f{width:auto;max-width:100%;margin:0;color:var(--ink)}
 .sit .say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 32px;align-items:end;padding-top:20px}
 .sit .say h2{font:800 clamp(38px,6vw,72px)/1 "Sofia Sans Condensed","Sofia Sans",sans-serif;text-wrap:balance}
 .sit .say p{grid-column:1/-1;font-size:20px;max-width:68ch}
