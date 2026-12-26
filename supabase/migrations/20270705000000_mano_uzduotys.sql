@@ -1,5 +1,5 @@
 -- „Mano užduotys“: misijos darbai, kurių atsakingas yra pats prisijungęs žmogus.
--- Paleidžiama vieną kartą po 20270703000000_mano_darbai.sql.
+-- Paleidžiama vieną kartą po 20270704000000_veiksmu_zurnalas.sql.
 --
 -- Taisyklės:
 --  * užduotis mano, kol esu veikiantis komandos narys, paskirtas atsakingu ir vis dar vykstu ta rotacija;
