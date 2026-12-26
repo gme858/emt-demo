@@ -323,6 +323,7 @@ window.EMT = (() => {
       add: async (id, list) => ok(await sb.rpc('job_add', { p_id: id, p_list: list })),
       templates: async id => ok(await sb.rpc('job_templates', { p_id: id })),
       list: async (id, list, steps) => ok(await sb.rpc('job_list', { p_id: id, p_list: list, p_steps: steps })),
+      listAdd: async (id, list, after, p) => ok(await sb.rpc('job_list_add', { p_id: id, p_list: list, p_after: after, p })),
       listOff: async (id, list) => ok(await sb.rpc('job_list_off', { p_id: id, p_list: list })),
       mark: async (job, day, state, note) => ok(await sb.rpc('job_mark', { p_job: job, p_day: day, p_state: state, p_note: note })),
     },
@@ -336,6 +337,18 @@ window.EMT = (() => {
       form: async (id, seen, p) => ok(await sb.rpc('incident_form', { p_incident: id, p_seen: seen, p })),
       book: async id => ok(await sb.rpc('event_book', { p_id: id })),
       act: async (id, what, note) => ok(await sb.rpc('incident_act', { p_incident: id, p_what: what, p_note: note })),
+    },
+    /* pacientų skundai ir blaivumo patikra */
+    complaint: {
+      state: async id => ok(await sb.rpc('complaint_state', { p_id: id })),
+      add: async (id, p) => ok(await sb.rpc('complaint_add', { p_id: id, p })),
+      note: async (complaint, note) => ok(await sb.rpc('complaint_note', { p_complaint: complaint, p_note: note })),
+      study: async (complaint, seen, p) => ok(await sb.rpc('complaint_study', { p_complaint: complaint, p_seen: seen, p })),
+    },
+    sober: {
+      state: async id => ok(await sb.rpc('sober_state', { p_id: id })),
+      add: async (id, p) => ok(await sb.rpc('sober_add', { p_id: id, p })),
+      off: async (check, note) => ok(await sb.rpc('sober_void', { p_check: check, p_note: note })),
     },
     /* vietų planai: bazės ir klinikos brėžiniai, ženklai */
     plan: {

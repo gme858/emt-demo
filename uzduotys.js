@@ -77,7 +77,7 @@ function draw() {
 function listBox({ name, all }, fold) {
   const open = all.filter(x => !x.mark), marked = all.filter(x => x.mark), inner = (id, text, list) => list.length ? fold(id + name, text, list.map(row).join('')).replace('<section class="box">', '<div class="sub">').replace('</section>', '</div>') : '';
   return `<section class="box"><div class="row"><h3 class="grow">${esc(name)}</h3><span class="tag">${s('lists.ofAll', { n: marked.filter(x => x.mark.state === 'done').length, all: all.length })}</span></div><progress max="${all.length}" value="${marked.length}" aria-label="${esc(name)}"></progress>
-    ${open.length ? open.slice(0, 3).map(row).join('') : `<p>${s('lists.whole')}</p>`}${inner('lr', V('lists.rest', { n: open.length - 3 }), open.slice(3))}${inner('lm', V('lists.marked', { n: marked.length }), marked)}${open.length && D.me.edit ? `<div class="row">${btn('listOff', V('lists.off'), 't', name, ` aria-label="${s('lists.off')}: ${esc(name)}"`)}</div>` : ''}</section>`;
+    ${open.length ? open.slice(0, 3).map(row).join('') : `<p>${s('lists.whole')}</p>`}${inner('lr', V('lists.rest', { n: open.length - 3 }), open.slice(3))}${inner('lm', V('lists.marked', { n: marked.length }), marked)}${open.length && D.me.edit ? `<div class="row">${btn('listAdd', V('lists.own'), 't', name, ` aria-label="${s('lists.own')}: ${esc(name)}"`)}${btn('listOff', V('lists.off'), 't', name, ` aria-label="${s('lists.off')}: ${esc(name)}"`)}</div>` : ''}</section>`;
 }
 const stat = (name, n, cls = '') => `<div class="rot ${cls}"><span>${s('stats.' + name)}</span><strong>${n}</strong></div>`;
 function row(x) {
@@ -113,14 +113,16 @@ const pick = (name, label, all, value) => `<label>${esc(label)}<select class="f"
 const area = (name, label, value = '', max = 500, note = '') => `<label>${esc(label)}<textarea class="f" name="${name}" maxlength="${max}">${esc(value)}</textarea>${note ? `<span class="mut">${esc(note)}</span>` : ''}</label>`;
 const opts = (name, all, value) => `<div class="opts">${all.map(([v, x]) => `<label><input type="radio" name="${name}" value="${esc(v)}"${String(v) === String(value) ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>`;
 const saved = async () => { await load(); toast(T('saved')); }, find = id => D.jobs.find(j => j.id === id), roles = () => Object.entries(T('mis.roles'));
-function edit(id) {
-  const j = id && find(id), daily = !!j?.daily, to = { roles: j?.roles || [], crew_ids: j?.crew_ids || [] }, people = [...D.people]; j?.crew_ids.forEach((x, i) => { if (!people.some(p => p.id === x)) people.push({ id: x, name: names(j)[i] }); });
+/* list – savas darbas įterpiamas į paruoštą sąrašą */
+function edit(id, list) {
+  const j = id && find(id), steps = list ? D.jobs.filter(x => x.list === list).sort((a, b) => a.step - b.step) : [], daily = !!j?.daily, to = { roles: j?.roles || [], crew_ids: j?.crew_ids || [] }, people = [...D.people]; j?.crew_ids.forEach((x, i) => { if (!people.some(p => p.id === x)) people.push({ id: x, name: names(j)[i] }); });
   const chips = (name, title, list) => `<details class="to"${name === 'roles' || to[name].length ? ' open' : ''}><summary>${esc(title)}<span class="mut" data-n="${name}"></span></summary><div class="opts">${list.map(([v, x]) => `<label><input type="checkbox" name="${name}" value="${esc(v)}"${to[name].includes(v) ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div></details>`;
-  form(V(j ? 'edit' : 'add'), `${field('name', V('f.name'), j?.name, 'maxlength="200"')}<fieldset class="set"><legend><b>${s('f.who')}</b></legend><p id="to" aria-live="polite"></p><p class="mut">${s('f.whoNote')}</p>${chips('roles', V('f.roles'), roles())}${chips('crew_ids', V('f.people'), people.map(p => [p.id, p.name]))}</fieldset>
-    ${j ? '' : `<fieldset class="set"><legend><b>${s('f.how')}</b></legend>${opts('daily', [['', V('f.once')], ['1', V('f.daily')]], '')}</fieldset>`}
-    <div data-if="once"${daily ? ' hidden' : ''}>${field('due', V('f.due'), j?.due_at ? L.toField(j.due_at, tz()) : '', 'type="datetime-local"', V('f.dueNote'))}</div>
+  form(list ? `${V('lists.own')}: ${list}` : V(j ? 'edit' : 'add'), `${field('name', V('f.name'), j?.name, 'maxlength="200"')}<fieldset class="set"><legend><b>${s('f.who')}</b></legend><p id="to" aria-live="polite"></p><p class="mut">${s('f.whoNote')}</p>${chips('roles', V('f.roles'), roles())}${chips('crew_ids', V('f.people'), people.map(p => [p.id, p.name]))}</fieldset>
+    ${list ? pick('after', V('lists.after'), [['0', V('lists.first')], ...steps.map(x => [String(x.step), `${x.step}. ${x.name}`])], String(steps.at(-1).step)) : ''}${j || list ? '' : `<fieldset class="set"><legend><b>${s('f.how')}</b></legend>${opts('daily', [['', V('f.once')], ['1', V('f.daily')]], '')}</fieldset>`}
+    <div data-if="once"${daily || list ? ' hidden' : ''}>${field('due', V('f.due'), j?.due_at ? L.toField(j.due_at, tz()) : '', 'type="datetime-local"', V('f.dueNote'))}</div>
     <div class="two" data-if="daily"${daily ? '' : ' hidden'}>${field('at_time', V('f.time'), j?.at_time?.slice(0, 5) || '08:00', 'type="time"')}${field('to_day', V('f.to'), j?.to_day, 'type="date"', V('f.toNote'))}</div>${area('note', V('f.note'), j?.note, 1000)}`, T('save'), async d => {
     const every = j ? daily : !!d.get('daily'); if (!d.get('name').trim()) return T('errors.job_name'); if (every && !d.get('at_time')) return T('errors.job_time');
+    if (list) { await api.job.listAdd(route().id, list, +d.get('after'), { name: d.get('name'), note: d.get('note'), roles: d.getAll('roles'), crew_ids: d.getAll('crew_ids') }); return saved(); }
     await api.job.save(route().id, j?.id || null, j?.version ?? null, { name: d.get('name'), note: d.get('note'), daily: every, roles: d.getAll('roles'), crew_ids: d.getAll('crew_ids'), ...(every ? { at_time: d.get('at_time'), to_day: d.get('to_day') } : { due_at: d.get('due') ? L.fromField(d.get('due'), tz()) : '' }) }); await saved();
   }, 'p', j ? `<button type="button" class="b bad" data-do="remove" data-id="${esc(j.id)}">${s('remove')}</button>` : '');
   const f = $('dform'), show = () => {
@@ -142,18 +144,20 @@ async function lists() {
   const all = await api.job.templates(route().id), of = k => all.find(x => x.key === k);
   if (!all.length) return form(V('lists.add'), `<p>${s('lists.empty')}</p>`, T('go'), () => {});
   form(V('lists.add'), `<p class="mut">${s('lists.note')}</p><fieldset class="pick"><legend><b>${s('lists.which')}</b></legend>${all.map((x, i) => `<label><input type="radio" name="k" value="${esc(x.key)}"${i ? '' : ' checked'}><span>${esc(x.name)}</span><span class="mut">${s('lists.count', { n: x.steps.length })}</span></label>`).join('')}</fieldset>
-    <details id="look"><summary>${s('lists.look')}</summary><ol></ol></details>${field('list', V('lists.name'), '', 'maxlength="80"', V('lists.nameNote'))}`, V('lists.go'), async d => {
-    if (!d.get('list').trim()) return T('errors.job_list'); await api.job.list(route().id, d.get('list'), of(d.get('k')).steps); await saved();
+    <details id="look"><summary></summary><p class="mut">${s('lists.lookNote')}</p><fieldset class="pick"></fieldset></details>${field('list', V('lists.name'), '', 'maxlength="80"', V('lists.nameNote'))}`, V('lists.go'), async d => {
+    if (!d.get('list').trim()) return T('errors.job_list'); const on = new Set(d.getAll('step').map(Number)); if (!on.size) return V('packNone');
+    await api.job.list(route().id, d.get('list'), of(d.get('k')).steps.filter((x, i) => on.has(i))); await saved();
   });
-  const f = $('dform'), show = () => { const x = of(f.elements.k.value); f.elements.list.value = x.name; f.querySelector('ol').innerHTML = x.steps.map(j => `<li>${esc(j.name)} <span class="mut">${esc((j.roles || [j.role]).filter(Boolean).map(role).join(', ') || V('all'))}</span></li>`).join(''); };
-  f.addEventListener('change', e => { if (e.target.name === 'k') show(); }); show();
+  const f = $('dform'), count = () => { f.querySelector('#look summary').textContent = V('lists.look', { n: f.querySelectorAll('[name=step]:checked').length, all: f.querySelectorAll('[name=step]').length }); };
+  const show = () => { const x = of(f.elements.k.value); f.elements.list.value = x.name; f.querySelector('#look .pick').innerHTML = x.steps.map((j, i) => `<label><input type="checkbox" name="step" value="${i}" checked><span>${esc(j.name)}</span><span class="mut">${esc((j.roles || [j.role]).filter(Boolean).map(role).join(', ') || V('all'))}</span></label>`).join(''); count(); };
+  f.addEventListener('change', e => { if (e.target.name === 'k') show(); if (e.target.name === 'step') count(); }); show();
 }
 const mark = async (key, state, note = '') => { const [id, day] = key.split('|'); await api.job.mark(id, day, state, note); await saved(); };
 
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), add: () => edit(), edit: b => edit(b.dataset.id), pack, lists: b => direct(b, lists),
+  start, out: () => api.signOut(), close: () => dlg.close(), add: () => edit(), edit: b => edit(b.dataset.id), pack, lists: b => direct(b, lists), listAdd: b => edit(null, b.dataset.id),
   listOff: b => { const name = b.dataset.id, n = D.jobs.filter(j => j.list === name && !once(j, D.today).mark).length; form(V('lists.offSure'), `<p><b>${esc(name)}</b></p><p>${s('lists.offText', { n })}</p>`, V('lists.off'), async () => { await api.job.listOff(route().id, name); await saved(); }, 'c'); }, own: b => { own = !!b.dataset.id; draw(); },
   done: b => direct(b, () => mark(b.dataset.id, 'done')), open: b => direct(b, () => mark(b.dataset.id, 'open')),
   not: b => { const key = b.dataset.id; form(find(key.split('|')[0]).name, area('note', V('why')), V('didNot'), d => d.get('note').trim() ? mark(key, 'not', d.get('note')) : T('errors.need_reason')); },

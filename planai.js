@@ -22,7 +22,6 @@ async function start() {
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code) return location.replace('app');
     hasMis = APLIKACIJOS(team).some(a => a.id === 'mis');
-    if (window.TEKSTAI[team.lang]?.plan) window.TKalba = document.documentElement.lang = team.lang;
     if (!route().id) return location.replace(hasMis ? 'misijos.html' : 'aktyvios.html');
     await load();
   } catch (e) {
