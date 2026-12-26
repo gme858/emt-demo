@@ -91,10 +91,10 @@ function doc(f, d) {
   return `<div class="li"><span class="grow"><b>${esc(d.title)}</b><span class="mut">${esc([d.slot !== d.title && d.slot, about(x)].filter(Boolean).join(' · '))}</span></span>${open(x, '')}${canFix(f, d) ? btn('editDoc', V('edit'), '', d.id, ` aria-label="${s('edit')}: ${esc(d.title)}"`) : ''}
     ${old.length ? `<details class="old"><summary>${s('versions', { n: old.length })}</summary>${old.map(y => `<div class="li"><span class="grow">${s('version', { n: y.no })}<span class="mut">${esc(about(y))}</span></span>${open(y, '')}</div>`).join('')}</details>` : ''}</div>`;
 }
-const level = n => n == null ? V('like') : V('levels')[n].toLowerCase();
+const level = n => n == null ? V('like') : KALBA.low(V('levels')[n]);
 function logText({ action, detail: d }) {
   if (action !== 'rights') return V('logs.' + action, d);
-  const what = [d.base && `${V('base').toLowerCase()} – ${level(d.base.to)}`, ...d.people.map(p => `${p.name} – ${p.to == null ? KALBA.low(V('asAll')) : level(p.to)}`)].filter(Boolean).join('; ');
+  const what = [d.base && `${KALBA.low(V('base'))} – ${level(d.base.to)}`, ...d.people.map(p => `${p.name} – ${p.to == null ? KALBA.low(V('asAll')) : level(p.to)}`)].filter(Boolean).join('; ');
   return V('logs.rights', { name: d.name, what });
 }
 const journal = () => `<section class="box"><h3>${s('log')}</h3><p class="mut" style="margin:-6px 0 10px">${s('logNote')}</p>${D.log.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b> ${esc(logText(r))}</span></div>`).join('') || `<p class="mut">${s('logNone')}</p>`}</section>`;
