@@ -28,15 +28,15 @@ function valueText(f, v) {
   if (v === undefined || v === null || v === '') return '';
   if (f.type === 'yn') return v === 'taip' ? K('yes') : K('no');
   if (f.type === 'gks') { const n = v.split('/'); return `${n.reduce((s, x) => s + +x, 0)} (${v.replaceAll('/', ' + ')})`; }
-  return f.type === 'pick' ? optOf(f, v) : f.type === 'num' ? String(v).replace('.', ',') : v;
+  return f.type === 'pick' ? optOf(f, v) : f.type === 'num' ? KALBA.dec(v) : v;
 }
 /* pastovių kortelės vietų reikšmės */
 const fixedText = (id, v) => v === null || v === undefined || v === '' ? '' : id === 'sex' ? K('sex')[v] : id === 'why' ? K('why')[v] : id === 'allergy' ? K('allergy')[v] : id === 'triage' ? K('color')[v][0] : id === 'informed' ? K(v ? 'yes' : 'no') : String(v);
 
 function errText(e, fields) {
   const [code, id] = String(e?.code || '').split(':');
-  if (code === 'missing') return K('missing', { name: labelOf(id, fields).toLowerCase() });
-  if (code === 'bad_value') return K('badValue', { name: labelOf(id, fields).toLowerCase() });
+  if (code === 'missing') return K('missing', { name: KALBA.low(labelOf(id, fields)) });
+  if (code === 'bad_value') return K('badValue', { name: KALBA.low(labelOf(id, fields)) });
   return K('errors')[code] || T('errors.' + code) || T('errors.other');
 }
 
@@ -46,7 +46,6 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code || !APLIKACIJOS(team).some(a => a.id === 'mis')) return location.replace('app');
-    if (window.TEKSTAI[team.lang]?.klin) window.TKalba = document.documentElement.lang = team.lang;
     if (!route().id) return location.replace('misijos.html');
     await load();
   } catch (e) { failed(e); }
@@ -99,7 +98,7 @@ const who = v => [v.sex && K('sex')[v.sex], v.age === null ? K('ageNone') : K('y
 /* paciento be vardo numerį suteikia duomenų bazė */
 const titleOf = (name, no) => name || (no ? K('unknownNo', { n: no }) : K('noName'));
 const colorTag = c => `<span class="col${c ? ' c-' + c : ''}">${esc(c ? K('color')[c][0] : K('noTriage'))}</span>`;
-const lackText = (list, fields) => K('lack', { list: list.map(id => labelOf(id, fields).toLowerCase()).join(', ') });
+const lackText = (list, fields) => K('lack', { list: list.map(id => KALBA.low(labelOf(id, fields))).join(', ') });
 function rowOf(v) {
   const tags = [v.urgent && ['', K('urgentTag')], v.risk && !v.isolate && ['soon', K('scr.tag')], v.isolate && ['', K('isolate')], v.allergy === 'yra' && ['', K('allergyTag')], v.missing.length && ['soon', lackText(v.missing, st.template.fields)]].filter(Boolean);
   return `<a class="q" href="#${esc(st.mission.id)}/p/${esc(v.id)}" data-key="${esc(v.id)}">${colorTag(v.triage)}<span><b>${esc(titleOf(v.name, v.unknown_no))}</b><span class="mut">${esc(v.no)} · ${esc(who(v))}</span>${tags.length ? `<span class="tags">${tags.map(([c, x]) => `<span class="tag ${c}">${esc(x)}</span>`).join('')}</span>` : ''}</span>
@@ -145,7 +144,7 @@ function fieldInput(f, v = '') {
   if (f.type === 'gks') { const p = v.split('/'); return `<fieldset class="set all" style="display:block"><legend>${esc(name)}${must(f.req)}</legend><div class="trio">${[4, 5, 6].map((max, i) => `<div><span class="mut">${esc(K('gks')[i])}</span><select class="f" name="${n}" aria-label="${esc(name)}: ${esc(K('gks')[i])}"><option value=""></option>${Array.from({ length: max }, (_, j) => max - j).map(o => `<option${String(o) === p[i] ? ' selected' : ''}>${o}</option>`).join('')}</select></div>`).join('')}</div></fieldset>`; }
   if (f.type === 'area') return label(`<textarea class="f" name="${n}" rows="3" maxlength="4000">${esc(v)}</textarea>`, true);
   if (f.type === 'date') return label(`<input class="f" type="date" name="${n}" value="${esc(v)}">`);
-  return label(`<input class="f" name="${n}" autocomplete="off" maxlength="${f.type === 'text' ? 300 : 12}" ${f.type === 'num' ? 'inputmode="decimal"' : ''} ${f.type === 'bp' ? `placeholder="${k('bpHint')}"` : ''} value="${esc(f.type === 'num' ? String(v).replace('.', ',') : v)}">`);
+  return label(`<input class="f" name="${n}" autocomplete="off" maxlength="${f.type === 'text' ? 300 : 12}" ${f.type === 'num' ? 'inputmode="decimal"' : ''} ${f.type === 'bp' ? `placeholder="${k('bpHint')}"` : ''} value="${esc(f.type === 'num' ? KALBA.dec(v) : v)}">`);
 }
 /* užkrečiamųjų ligų atranka: arba bent vienas požymis, arba „Nieko iš šių“ */
 const scrText = s => s ? s.yes.map(c => K('scr.codes')[c]).join('; ') || K('scr.noneText') : '';
@@ -169,7 +168,7 @@ const readReg = (d, fields) => ({ name: d.get('unknown') ? '' : d.get('name').tr
 function register(v = {}, key = newKey(), note = '') {
   const { version, fields } = st.template, id = st.mission.id;
   form(K('register'), (note ? `<p class="tip warn" style="margin:0">${esc(note)}</p>` : '') + scrBody(v.scr && (v.scr.none || v.scr.yes.length) ? v.scr : null) + regBody(v, fields), K(medic() ? 'registerTriage' : 'register'), async (d, only) => {
-    const p = { ...readReg(d, fields), scr: readScr(d) }; let no; if (!p.scr.none && !p.scr.yes.length) return K('missing', { name: labelOf('scr').toLowerCase() });
+    const p = { ...readReg(d, fields), scr: readScr(d) }; let no; if (!p.scr.none && !p.scr.yes.length) return K('missing', { name: KALBA.low(labelOf('scr')) });
     try { no = await api.clinic.register(id, key, version, p); }
     catch (e) {
       if (e.code !== 'template_changed') return errText(e, fields);
@@ -208,7 +207,7 @@ function editReg() {
 /* note – ką tik užregistruoto paciento numeris: rūšiuoti galima iškart arba vėliau */
 function editTriage(c = card, note = '') {
   const d = c.data;
-  form(`${K('sec.tri')}: ${titleOf(d.name, c.unknown_no)}`, `${note ? `<p class="tip good" role="status" style="margin:0">${esc(note)}</p>` : ''}${c.risk ? `<p class="tip warn" style="margin:0">${k('scr.triage', { list: scrText(d.scr).toLowerCase() })}</p>` : ''}<fieldset class="set"><legend>${k('colorQ')}${must(true)}</legend>${Object.entries(K('color')).map(([key, [name, note]]) => `<label class="hue ${{ raudona: 'r', geltona: 'y', zalia: 'g' }[key]}"><input type="radio" name="triage" value="${key}"${key === c.triage ? ' checked' : ''}><b>${esc(name)}</b><span>${esc(note)}</span></label>`).join('')}</fieldset>
+  form(`${K('sec.tri')}: ${titleOf(d.name, c.unknown_no)}`, `${note ? `<p class="tip good" role="status" style="margin:0">${esc(note)}</p>` : ''}${c.risk ? `<p class="tip warn" style="margin:0">${k('scr.triage', { list: KALBA.low(scrText(d.scr)) })}</p>` : ''}<fieldset class="set"><legend>${k('colorQ')}${must(true)}</legend>${Object.entries(K('color')).map(([key, [name, note]]) => `<label class="hue ${{ raudona: 'r', geltona: 'y', zalia: 'g' }[key]}"><input type="radio" name="triage" value="${key}"${key === c.triage ? ' checked' : ''}><b>${esc(name)}</b><span>${esc(note)}</span></label>`).join('')}</fieldset>
     <p class="mut">${k('triageRed')}</p>${choice('allergy', K('allergyQ'), K('allergy'), d.allergy, true)}<label id="altext" ${d.allergy === 'yra' ? '' : 'hidden'}>${k('allergyText')}<input class="f" name="allergy_text" maxlength="300" autocomplete="off" value="${esc(d.allergy_text)}"></label>${inputs(c.fields, 'tri', d)}`, K('triageSave'), async x => {
     try { await api.clinic.saveTriage(c.id, c.version, { triage: x.get('triage'), allergy: x.get('allergy'), allergy_text: x.get('allergy_text'), fields: readFields(x, c.fields, 'tri') }); } catch (e) { return errText(e, c.fields); }
     dlg.close(); toast(K('triageDone', { no: c.no })); if (c.status === 'rusiavimas' && route().view === 'p') location.hash = st.mission.id; else await load(); return true;
@@ -279,16 +278,16 @@ function voidEntry(b) {
 /* ---------- vaistai ir skiepai ---------- */
 const tagCd = v => v.v_kontr === 'taip' ? ` <span class="tag">${k('med.cd')}</span>` : '';
 const secondText = v => v.v_antras ? K('med.second', { name: v.v_antras }) : v.v_be_antro ? K('med.alone', { why: v.v_be_antro }) : '';
-const qty = v => v.v_kiekis ? `${v.v_kiekis.replace('.', ',')} ${K('opts').v_vienetas[v.v_vienetas] || ''}`.trim() : '';
-const low = (id, v) => optOf({ id }, v).toLowerCase();
-const dayTable = v => ['v_rytas', 'v_pietus', 'v_vakaras', 'v_naktis'].filter(id => v[id]).map(id => `${labelOf(id).toLowerCase()} ${v[id]}`).join(', ');
+const qty = v => v.v_kiekis ? `${KALBA.dec(v.v_kiekis)} ${K('opts').v_vienetas[v.v_vienetas] || ''}`.trim() : '';
+const low = (id, v) => KALBA.low(optOf({ id }, v));
+const dayTable = v => ['v_rytas', 'v_pietus', 'v_vakaras', 'v_naktis'].filter(id => v[id]).map(id => `${KALBA.low(labelOf(id))} ${v[id]}`).join(', ');
 function medBox(c, edit) {
   const all = c.data.given || [], rx = [...(c.data.rx || [])].sort((a, b) => !!a.void - !!b.void || new Date(b.at) - new Date(a.at)), loose = all.filter(g => !g.v.v_rx);
-  const gave = (g, name) => `<div class="gv${g.void ? ' void' : ''}"><div class="grow"><b>${esc(when(g.at))}</b> ${name ? `${esc(g.v.v_vaistas)}${tagCd(g.v)}, ` : ''}${k(g.v.v_kur === 'namo' ? 'med.gaveOut' : 'med.gave').toLowerCase()} ${esc(g.v.v_doze)}${name ? `, ${esc(low('v_kelias', g.v.v_kelias))}` : ''}<span class="mut" style="display:block">${esc([g.by, secondText(g.v), qty(g.v), g.v.v_partija && K('med.lot', { x: g.v.v_partija }), g.v.v_alergija && `${labelOf('v_alergija').toLowerCase()}: ${g.v.v_alergija}`, g.v.pastaba].filter(Boolean).join(' · '))}</span>${voidNote(g)}</div>${voidBtn('given', g, edit)}</div>`;
+  const gave = (g, name) => `<div class="gv${g.void ? ' void' : ''}"><div class="grow"><b>${esc(when(g.at))}</b> ${name ? `${esc(g.v.v_vaistas)}${tagCd(g.v)}, ` : ''}${KALBA.low(k(g.v.v_kur === 'namo' ? 'med.gaveOut' : 'med.gave'))} ${esc(g.v.v_doze)}${name ? `, ${esc(low('v_kelias', g.v.v_kelias))}` : ''}<span class="mut" style="display:block">${esc([g.by, secondText(g.v), qty(g.v), g.v.v_partija && K('med.lot', { x: g.v.v_partija }), g.v.v_alergija && `${KALBA.low(labelOf('v_alergija'))}: ${g.v.v_alergija}`, g.v.pastaba].filter(Boolean).join(' · '))}</span>${voidNote(g)}</div>${voidBtn('given', g, edit)}</div>`;
   const byTime = list => [...list].sort((a, b) => new Date(b.at) - new Date(a.at));
   const one = r => { const v = r.v, mine = byTime(all.filter(g => g.v.v_rx === r.id)), home = v.v_kur === 'namo';
     return `<div class="ent"><div class="row"><div class="grow${r.void ? ' void' : ''}"><b style="font-size:18px">${esc(v.v_vaistas)}</b>${tagCd(v)}${!r.void && allergic(c, v.v_vaistas) ? ` <span class="tag">${k('med.hitTag')}</span>` : ''}<div>${esc(K('med.order', { dose: v.v_doze, route: low('v_kelias', v.v_kelias), freq: v.v_daznis }))}${v.v_trukme ? ', ' + esc(v.v_trukme) : ''}${home ? `. ${k('med.namo', { n: v.v_dienos })}` : ''}</div>${dayTable(v) ? `<div>${esc(dayTable(v))}</div>` : ''}</div>${edit && !r.void ? `<button class="b" data-do="voidEntry" data-what="rx" data-id="${esc(r.id)}">${k('med.stop')}</button><button class="b p" data-do="give" data-id="${esc(r.id)}">${k(home ? 'med.out' : 'med.give')}</button>` : ''}</div>
-      <p class="mut">${esc([K('med.by', { by: r.by, at: when(r.at) }), v.v_alergija && `${labelOf('v_alergija').toLowerCase()}: ${v.v_alergija}`, v.pastaba].filter(Boolean).join(' · '))}</p>${r.void ? `<p class="mut">${k('med.stopped', { by: r.void.by, reason: r.void.reason })}</p>` : ''}${mine.map(g => gave(g)).join('') || (r.void ? '' : `<p>${k('med.notYet')}</p>`)}</div>`; };
+      <p class="mut">${esc([K('med.by', { by: r.by, at: when(r.at) }), v.v_alergija && `${KALBA.low(labelOf('v_alergija'))}: ${v.v_alergija}`, v.pastaba].filter(Boolean).join(' · '))}</p>${r.void ? `<p class="mut">${k('med.stopped', { by: r.void.by, reason: r.void.reason })}</p>` : ''}${mine.map(g => gave(g)).join('') || (r.void ? '' : `<p>${k('med.notYet')}</p>`)}</div>`; };
   return `<section class="box"><div class="row"><h3 class="grow">${k('med.title')}</h3>${edit ? `<button class="b" data-do="addRx">${k('med.rx')}</button>` : ''}</div>${rx.map(one).join('')}${loose.length ? `<div class="ent"><b>${k('med.loose')}</b>${byTime(loose).map(g => gave(g, true)).join('')}</div>` : ''}${rx.length || loose.length ? '' : `<p class="mut" style="margin-top:8px">${k('med.none')}</p>`}${edit ? `<p style="margin-top:12px"><button class="b t" data-do="give">${k('med.giveLoose')}</button></p>` : ''}</section>`;
 }
 /* ką tikrina duomenų bazė (private.clinic_med), čia parodoma iš anksto */
@@ -330,7 +329,7 @@ function medForm(what, rxId) {
     /* paslėptų laukų reikšmės nesiunčiamos */
     const p = Object.fromEntries(P.map(y => [y.id, $('dform').querySelector(`[name="x_${y.id}"]`)?.closest('[hidden]') ? '' : String(x.get('x_' + y.id) || '').trim()]).filter(([, v]) => v && v !== '-'));
     if (rx) Object.assign(p, { v_rx: rxId, v_vaistas: R.v_vaistas, v_kelias: R.v_kelias, v_kur: R.v_kur });
-    if (val('v_antras') === '-' && need2() && give && !p.v_be_antro) return K('missing', { name: labelOf('v_be_antro').toLowerCase() });
+    if (val('v_antras') === '-' && need2() && give && !p.v_be_antro) return K('missing', { name: KALBA.low(labelOf('v_be_antro')) });
     const at = give && x.get('kada') && x.get('kada') !== now ? LAIKAS.fromField(x.get('kada'), tz) : new Date(Date.now() + skew).toISOString();
     try { await api.clinic.add(c.id, c.version, what, key, at, p); } catch (e) { return errText(e, P); }
     toast(K(vax ? 'med.vax.done' : give ? 'med.given' : 'med.rxDone')); await load();
@@ -356,12 +355,12 @@ function drawMeds() {
     ${x.rev ? `<p${x.rev.ok ? '' : ' style="font-weight:600"'}>${k(x.rev.ok ? 'med.okBy' : 'med.askBy', { by: x.rev.by, at: when(x.rev.at), note: x.rev.note })}${x.rev.ok && x.rev.note ? `: ${esc(x.rev.note)}` : ''}${x.rev.by === x.by ? ` <span class="mut">${k('med.self')}</span>` : ''}</p>` : ''}</div>`;
   shell(`${back('misijos.html#' + id, st.mission.name)}${drill()}<div class="row head"><h2 class="grow">${k('title')}</h2></div>${pageTabs('vaistai')}
     ${cd ? `<section class="box"><h3>${k('med.cdTitle')}</h3><p class="mut" style="margin:-6px 0 10px">${k('med.cdAbout')}</p>${cd.length ? `<p style="margin-bottom:12px">${cdState(cd)}</p>${cd.some(x => !x.void) ? `<h4 style="margin:0 0 8px">${k('med.cdSum')}</h4><dl style="margin-bottom:14px">${drugSums(cd)}</dl>` : ''}${cd.map(use).join('')}` : `<p>${k('med.cdNone')}</p>`}</section>` : ''}
-    <section class="box"><h3>${k('med.vaxAll')} <span class="mut">${meds.vax.filter(x => !x.void).length}</span></h3>${meds.vax.map(x => `<div class="ent"><div class="${x.void ? 'void' : ''}"><b>${esc(x.v.v_skiepas)}</b><div>${patient(x)}</div></div><p class="mut">${esc([when(x.at), x.by, K('med.lot', { x: x.v.v_partija }), x.v.v_dozes_nr && `${labelOf('v_dozes_nr').toLowerCase()}: ${x.v.v_dozes_nr}`, secondText(x.v), x.v.pastaba].filter(Boolean).join(' · '))}</p>${voidNote(x)}</div>`).join('') || `<p>${k('med.vaxNone')}</p>`}</section>`);
+    <section class="box"><h3>${k('med.vaxAll')} <span class="mut">${meds.vax.filter(x => !x.void).length}</span></h3>${meds.vax.map(x => `<div class="ent"><div class="${x.void ? 'void' : ''}"><b>${esc(x.v.v_skiepas)}</b><div>${patient(x)}</div></div><p class="mut">${esc([when(x.at), x.by, K('med.lot', { x: x.v.v_partija }), x.v.v_dozes_nr && `${KALBA.low(labelOf('v_dozes_nr'))}: ${x.v.v_dozes_nr}`, secondText(x.v), x.v.pastaba].filter(Boolean).join(' · '))}</p>${voidNote(x)}</div>`).join('') || `<p>${k('med.vaxNone')}</p>`}</section>`);
 }
 function checkDrug(b) {
   const x = meds.cd.find(y => y.id === b.dataset.id);
   form(K('med.checkTitle'), `<p><b>${esc(x.v.v_vaistas)}, ${esc(qty(x.v))}</b><br>${esc(titleOf(x.name, x.unknown_no))}, ${esc(when(x.at))}</p>${choice('ok', K('med.checkOk'), K('med.checkOpts'), '', true)}<label>${k('med.checkNote')}<input class="f" name="note" maxlength="300" autocomplete="off"></label>`, T('save'), async d => {
-    if (!d.get('ok')) return K('missing', { name: labelOf('cd_ok').toLowerCase() });
+    if (!d.get('ok')) return K('missing', { name: KALBA.low(labelOf('cd_ok')) });
     try { await api.clinic.checkDrug(x.visit, x.version, x.id, d.get('ok') === 'ok', d.get('note')); } catch (e) { return errText(e); }
     toast(T('saved')); await load();
   });
@@ -439,7 +438,7 @@ function drawFollow() {
 }
 
 /* ---------- pacientui atiduodami lapai ---------- */
-const slipName = v => `${v.sl_dalys.map(p => K('opts').sl_dalys[p]).join(', ')} (${LAPAI.langs[v.sl_kalba].toLowerCase()})`;
+const slipName = v => `${v.sl_dalys.map(p => K('opts').sl_dalys[p]).join(', ')} (${LAPAI.langs[v.sl_kalba]})`;
 const slipBox = (c, edit) => `<section class="box"><div class="row"><h3 class="grow">${k('out.slip')}</h3>${edit ? `<button class="b" data-do="addSlip">${k('out.slipAdd')}</button>` : ''}</div>${[...(c.data.slips || [])].reverse().map(x => `<div class="ent${x.void ? ' void' : ''}"><div class="row"><b class="grow">${esc(slipName(x.v))}</b>${x.void ? '' : `<button class="b" data-do="slipPrint" data-id="${esc(x.id)}">${k('out.printAgain')}</button>`}</div><p class="mut">${esc(when(x.at))} · ${esc(x.by)} ${voidBtn('slip', x, edit)}</p>${voidNote(x)}</div>`).join('') || `<p class="mut" style="margin-top:8px">${k('out.slipNone')}</p>`}</section>`;
 function addSlip() {
   const c = card, d = c.data, P = c.parts.slip, f = id => P.find(x => x.id === id), key = newKey(), home = [...(d.rx || []), ...(d.given || []).filter(g => !g.v.v_rx)].filter(x => !x.void && x.v.v_kur === 'namo'), bare = home.filter(x => !['v_rytas', 'v_pietus', 'v_vakaras', 'v_naktis'].some(y => x.v[y])).map(x => x.v.v_vaistas), wound = (d.wounds || []).some(x => !x.void);
@@ -494,7 +493,7 @@ function addLife(b) {
   form(`${K(birth ? 'life.birth' : 'life.death')}: ${titleOf(c.data.name, c.unknown_no)}`, birth
     ? `<div class="two"><label>${k('life.birthTime')}${must(true)}<input class="f" type="datetime-local" name="kada" value="${now}" max="${now}"></label></div>${two(['g_gyvas', 'g_lytis', 'g_budas', 'g_svoris'])}<div class="mdsg"><h3>${k('life.apgar')}</h3><div class="two">${['g_apgar1', 'g_apgar5', 'g_apgar10'].map(id => fieldInput(at(id))).join('')}</div><details class="defs"><summary>${k('life.apgarHelp')}</summary><div class="tw"><table class="rt apg"><thead><tr><th scope="col"></th>${[0, 1, 2].map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${K('life.apgarRows').map(([n, ...v]) => `<tr><th scope="row">${esc(n)}</th>${v.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></div>${two(['g_vieta', 'g_prieme', 'g_vardas', 'pastaba'])}`
     : `<p class="tip" style="margin:0">${k('life.deathNote')}</p>${two(['m_kur'])}<div class="two"><label>${k('life.deathTime')}${must(true)}<input class="f" type="datetime-local" name="kada" value="${now}" max="${now}"></label>${fieldInput(at('m_apytiksle'), 'ne')}</div>${two(['m_vieta', 'm_diagnoze', 'm_priezastis', 'm_nestumas', 'pastaba'])}<p class="mut">${k('part.lock')}</p>`, K(birth ? 'life.birthSave' : 'life.deathSave'), async d => {
-    if (!d.get('kada')) return K('missing', { name: K(birth ? 'life.birthTime' : 'life.deathTime').toLowerCase() });
+    if (!d.get('kada')) return K('missing', { name: KALBA.low(K(birth ? 'life.birthTime' : 'life.deathTime')) });
     try { await api.clinic.add(c.id, c.version, what, key, timeOf(d, now), readParts(d, P)); } catch (e) { return errText(e, P); }
     toast(K(birth ? 'life.birthDone' : 'life.deathDone')); await load();
   }, { wide: true });
@@ -510,7 +509,7 @@ const FL = { in: ['s_burna', 's_vena', 's_kita'], out: ['s_slapimas', 's_vemimas
 const ml = (list, ids) => Math.round(sum(list.map(x => sum(ids.map(id => +x.v[id] || 0))))), signed = n => n > 0 ? '+' + n : String(n).replace('-', '−');
 function fluidBox(c, edit) {
   const all = [...(c.data.fluids || [])].sort((a, b) => new Date(b.at) - new Date(a.at)), good = all.filter(x => !x.void), last = good.filter(x => Date.now() + skew - new Date(x.at) < 864e5), ids = [...FL.in, ...FL.out], total = (name, list) => { const a = ml(list, FL.in), b = ml(list, FL.out); return `<div><b>${esc(signed(a - b))} ml</b>${esc(name)}<span class="mut" style="display:block">${k('life.inOut', { a, b })}</span></div>`; };
-  const cell = (x, id) => `<td>${x.v[id] === undefined ? '–' : esc(String(x.v[id]).replace('.', ','))}</td>`;
+  const cell = (x, id) => `<td>${x.v[id] === undefined ? '–' : esc(KALBA.dec(x.v[id]))}</td>`;
   return `<section class="box"><div class="row"><h3 class="grow">${k('life.fluid')}</h3>${edit ? `<button class="b" data-do="addFluid">${k('life.fluidAdd')}</button>` : ''}</div>${good.length ? `<div class="cnt" style="margin-top:12px">${total(K('life.day'), last)}${good.length > last.length ? total(K('life.allTime'), good) : ''}</div>` : ''}
     ${all.length ? `<div class="tw"><table class="rt vit"><thead><tr><th scope="col">${k('part.time')}</th>${ids.map(id => `<th scope="col">${esc(K('life.cols')[id])}</th>`).join('')}<th scope="col">${k('life.balance')}</th></tr></thead><tbody>${all.map(x => `<tr${x.void ? ' class="void"' : ''}><th scope="row">${esc(when(x.at))}</th>${ids.map(id => cell(x, id)).join('')}<td><b>${esc(signed(ml([x], FL.in) - ml([x], FL.out)))}</b></td></tr><tr class="sub"><td colspan="${ids.length + 2}"><span class="mut">${esc([x.by, x.v.pastaba].filter(Boolean).join(': '))}</span>${x.void ? '<br>' : ''}${voidNote(x)}${voidBtn('fluid', x, edit)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="mut" style="margin-top:8px">${k('life.fluidNone')}</p>`}</section>`;
 }
@@ -528,7 +527,7 @@ function drawLife() {
   shell(`${back('misijos.html#' + id, st.mission.name)}${drill()}<div class="row head"><h2 class="grow">${k('title')}</h2></div>${pageTabs('registrai')}
     ${regs.nodeath.length ? box('nodeath', regs.nodeath, `<p class="mut" style="margin:6px 0 10px">${k('life.nodeathNote')}</p>${regs.nodeath.map(x => one(x, '')).join('')}`) : ''}
     ${box('deaths', regs.deaths, regs.deaths.map(x => one(x, [K('opts').m_kur[x.v.m_kur], who(x), x.v.m_priezastis].join(' · '))).join('') || `<p class="mut">${k('life.deathsNone')}</p>`, 'deaths')}
-    ${box('births', regs.births, regs.births.map(x => one(x, [K(x.v.g_gyvas === 'taip' ? 'life.live' : 'life.still'), K('opts').g_lytis[x.v.g_lytis].toLowerCase(), x.v.g_svoris && `${x.v.g_svoris.replace('.', ',')} kg`, x.baby?.no].filter(Boolean).join(' · '))).join('') || `<p class="mut">${k('life.birthsNone')}</p>`, 'births')}`);
+    ${box('births', regs.births, regs.births.map(x => one(x, [K(x.v.g_gyvas === 'taip' ? 'life.live' : 'life.still'), KALBA.low(K('opts').g_lytis[x.v.g_lytis]), x.v.g_svoris && `${KALBA.dec(x.v.g_svoris)} kg`, x.baby?.no].filter(Boolean).join(' · '))).join('') || `<p class="mut">${k('life.birthsNone')}</p>`, 'births')}`);
 }
 const askLang = (title, note, go) => form(title, `${note ? `<p>${esc(note)}</p>` : ''}${choice('lang', labelOf('sl_kalba'), LAPAI.langs, 'en', true)}`, K('out.printYes'), d => { const lang = d.get('lang'); setTimeout(() => printSheet(go(lang))); });
 const lifePrint = b => { const c = card, what = b.dataset.what, e = c.data[LISTS[what]].find(x => x.id === b.dataset.id); askLang(K('life.print.' + what), K('life.notOfficial'), lang => LAPAI[what](c, e, lang, { ...sheetTools(), age: what === 'death' && ageAtDeath(c, e.at) })); };
@@ -562,7 +561,7 @@ function drawCard() {
 function logRow(r, fields) {
   const d = r.detail, role = x => x ? K('role')[x] : K('roleNone');
   let text = K('logs.' + r.action, { ...d, from: role(d.from), to: role(d.to) });
-  if (d.status) text += `: „${K('status')[d.status.from]}“ → „${K('status')[d.status.to]}“`;
+  if (d.status) text += `: ${KALBA.q(K('status')[d.status.from])} → ${KALBA.q(K('status')[d.status.to])}`;
   const show = (id, v) => { const f = fields.find(f => f.id === id); return (id === 'mds' ? (v || []).map(n => mdsName(n, card?.mds)).join('; ') : id === 'scr' ? scrText(v) : id === 'ref' ? v?.v.r_kam : FIXED[id] ? fixedText(id, v) : valueText(f || {}, v)) || K('empty'); };
   const list = fields && d.fields ? Object.entries(d.fields).map(([id, x]) => `${id === 'mds' ? K('mds.title') : id === 'ref' ? K('out.ref') : labelOf(id, fields)}: ${show(id, x.from)} → ${show(id, x.to)}`) : [];
   return `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by)}</b> ${r.no ? esc(r.no) + ': ' : ''}${esc(text)}${list.length ? `<span class="mut" style="display:block">${list.map(esc).join('<br>')}</span>` : ''}</span></div>`;
@@ -609,7 +608,7 @@ function drawReport() {
   const cols = noAge ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4], bySex = s => y.sex[s] || [0, 0, 0, 0, 0, 0], all = Object.values(y.sex), sexes = [...Object.keys(K('report.sexes')), ...(y.sex.nera ? ['nera'] : [])];
   const cells = a => cols.map(i => `<td>${a[i]}</td>`).join('') + `<td><b>${sum(a)}</b></td>`, lines = Object.keys(K('mds.rows')).filter(n => mdsName(n, rep.mds) && zeros || y.rows[n]);
   const three = a => `<td>${a[0]}</td><td>${a[1]}</td>${noAge || rep.event.all[2] ? `<td>${a[2]}</td>` : ''}<td><b>${sum(a)}</b></td>`, dayAll = [0, 1, 2].map(i => sum(Object.values(y.sex).map(a => i === 0 ? a[0] + a[1] : i === 1 ? a[2] + a[3] + a[4] : a[5]))), heads = `<th scope="col">${k('report.under')}</th><th scope="col">${k('report.over')}</th>${noAge || rep.event.all[2] ? `<th scope="col">${k('report.none')}</th>` : ''}<th scope="col">${k('report.sum')}</th>`;
-  const tell = TELL(rep.mds).filter(n => y.rows[n]).map(n => `${mdsName(n, rep.mds).toLowerCase()} – ${sum(y.rows[n])}`);
+  const tell = TELL(rep.mds).filter(n => y.rows[n]).map(n => `${KALBA.low(mdsName(n, rep.mds))} – ${sum(y.rows[n])}`);
   const act = lead() && (!last || stale) ? `<button class="b p" data-do="approve" ${rep.lack.length ? 'disabled' : ''}>${R(last ? 'again' : 'approve')}</button>` : '';
   shell(`${back('misijos.html#' + id, st.mission.name)}${drill()}<div class="row head"><h2 class="grow">${k('title')}</h2></div>${pageTabs('ataskaita')}
     <p class="tip warn" style="margin:0">${R('draft')}</p>
@@ -617,12 +616,12 @@ function drawReport() {
       ${stale ? `<p class="tip warn">${R('changed')}</p>` : ''}
       <label class="dayp">${R('days')}<select class="f" id="repday" data-key="repday">${rep.days.map(x => `<option value="${esc(x.day)}"${x.day === rep.day ? ' selected' : ''}>${R('dayN', { day: x.day, n: x.n })}${x.ok ? `, ${R('dayOk')}` : ''}</option>`).join('')}</select></label>
       ${tell.length ? `<p class="tip warn"><b>${R('tell', { list: tell.join(', ') })}</b></p>` : ''}
-      ${rep.lack.length ? `<div class="tip warn"><b>${R('lack')}</b> ${rep.lack.map(x => `<a href="#${esc(id)}/p/${esc(x.id)}">${esc(x.no)}</a> (${x.missing.map(m => esc(fixedName(m).toLowerCase())).join(', ')})`).join(', ')}</div>` : y.total ? `<p class="mut">${R('ready')}</p>` : ''}
+      ${rep.lack.length ? `<div class="tip warn"><b>${R('lack')}</b> ${rep.lack.map(x => `<a href="#${esc(id)}/p/${esc(x.id)}">${esc(x.no)}</a> (${x.missing.map(m => esc(KALBA.low(fixedName(m)))).join(', ')})`).join(', ')}</div>` : y.total ? `<p class="mut">${R('ready')}</p>` : ''}
       ${rep.inside ? `<p class="mut">${R('inside', { n: rep.inside })}</p>` : ''}${rep.gone ? `<p class="mut">${R('gone', { n: rep.gone })}</p>` : ''}</section>
     <section class="box"><h3>${R('total')} <span class="mut">${y.total}</span></h3>${y.total ? `<div class="tw"><table class="rt"><caption>${R('bySex')}</caption><thead><tr><th scope="col">${R('sex')}</th>${cols.map(i => `<th scope="col">${esc(K('report.ages')[i] || K('report.none'))}</th>`).join('')}<th scope="col">${R('sum')}</th></tr></thead>
       <tbody>${sexes.map(s => `<tr><th scope="row">${s === 'nera' ? R('noSex') : R('sexes.' + s)}</th>${cells(bySex(s))}</tr>`).join('')}<tr class="sum"><th scope="row">${R('sum')}</th>${cells([0, 1, 2, 3, 4, 5].map(i => sum(all.map(a => a[i]))))}</tr></tbody></table></div>` : `<p>${R('empty')}</p>`}</section>
     <section class="box"><div class="row"><h3 class="grow">${R('rowsTitle')}</h3><button class="b t" data-do="zeros" data-key="zeros">${R(zeros ? 'filled' : 'all')}</button></div>
-      ${lines.length ? `<table class="rt"><thead><tr><th scope="col">${R('row')}</th><th scope="col">${R('under')}</th><th scope="col">${R('over')}</th>${noAge ? `<th scope="col">${R('none')}</th>` : ''}<th scope="col">${R('sum')}</th></tr></thead><tbody>${lines.map(n => { const a = y.rows[n] || [0, 0, 0]; return `<tr><th scope="row"><span class="mut">${n}</span> ${esc(mdsName(n, rep.mds) || K('mdsSet.row', { n }))}</th><td>${a[0]}</td><td>${a[1]}</td>${noAge ? `<td>${a[2]}</td>` : ''}<td><b>${sum(a)}</b></td></tr>`; }).join('')}</tbody></table>` : `<p>${R('empty')}</p>`}<p class="mut" style="margin-top:12px">${R('rowsNote', { set: K('mdsSet.kinds')[rep.mds.kind].toLowerCase().replace('lemt', 'LEMT').replace('pso', 'PSO') })}</p></section>
+      ${lines.length ? `<table class="rt"><thead><tr><th scope="col">${R('row')}</th><th scope="col">${R('under')}</th><th scope="col">${R('over')}</th>${noAge ? `<th scope="col">${R('none')}</th>` : ''}<th scope="col">${R('sum')}</th></tr></thead><tbody>${lines.map(n => { const a = y.rows[n] || [0, 0, 0]; return `<tr><th scope="row"><span class="mut">${n}</span> ${esc(mdsName(n, rep.mds) || K('mdsSet.row', { n }))}</th><td>${a[0]}</td><td>${a[1]}</td>${noAge ? `<td>${a[2]}</td>` : ''}<td><b>${sum(a)}</b></td></tr>`; }).join('')}</tbody></table>` : `<p>${R('empty')}</p>`}<p class="mut" style="margin-top:12px">${R('rowsNote', { set: KALBA.low(K('mdsSet.kinds')[rep.mds.kind]).replace('lemt', 'LEMT').replace('pso', 'PSO') })}</p></section>
     <section class="box"><h3>${R('event')}</h3><p class="mut" style="margin:-6px 0 10px">${R('eventNote')}</p>${[['dayCol', x => x === 'all' ? dayAll : y.rows[x] || [0, 0, 0]], ['eventCol', x => rep.event[x]]].map(([name, get]) => `<table class="rt" style="margin-top:14px"><thead><tr><th scope="col">${R(name)}</th>${heads}</tr></thead><tbody>${['all', '41', '42'].map(x => `<tr><th scope="row">${R('eventRows.' + x)}</th>${three(get(x))}</tr>`).join('')}</tbody></table>`).join('')}</section>
     ${drugDay()}
     ${rep.approved.length ? `<section class="box"><h3>${R('history')}</h3>${rep.approved.map(x => `<div class="li"><span class="mut when">${esc(when(x.at))}</span><span class="grow"><b>${esc(x.by)}</b> ${R('histRow', { n: x.n })}${[[K('report.reason'), x.reason], [K('report.need'), x.note]].filter(([, v]) => v).map(([a, v]) => `<span class="mut" style="display:block;white-space:pre-line">${esc(a)}: ${esc(v)}</span>`).join('')}</span></div>`).join('')}</section>` : ''}`);
@@ -684,7 +683,7 @@ function editField(id) {
     ${f ? '' : choice('type', K('fieldType'), Object.fromEntries(types.map(x => [x, K('types')[x]])), 'text')}<label id="optbox" ${f?.type === 'pick' ? '' : 'hidden'}>${k('fieldOpts')}<textarea class="f" name="opts" rows="4" maxlength="1800">${esc(f?.opts?.join('\n'))}</textarea></label>
     ${f ? `<button type="button" class="b t bad" data-do="unfield" data-id="${esc(id)}" style="justify-self:start">${k('removeField')}</button>` : ''}`, T('done'), async d => {
     const name = d.get('name').trim(), type = f?.type || d.get('type'), opts = [...new Set(d.get('opts').split('\n').map(x => x.trim()).filter(Boolean))];
-    if (!name) return K('missing', { name: K('fieldName').toLowerCase() });
+    if (!name) return K('missing', { name: KALBA.low(K('fieldName')) });
     if (type === 'pick' && (opts.length < 2 || opts.length > 20)) return K('errors.bad_opts');
     change(list => { if (f) Object.assign(list.find(x => same(x, id)), { name }, type === 'pick' ? { opts } : {}); else list.push({ tmp: 'n' + newKey(), sec, type, name, ...(type === 'pick' ? { opts } : {}), on: true, req: false }); });
   });
@@ -714,7 +713,7 @@ const logBox = () => `<section class="box"><h3>${k('tabLog')}</h3><p class="mut"
 function openClinic() {
   form(K('open'), `<label>${k('code')}<input class="f" name="code" maxlength="3" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"><span class="mut">${k('codeNote', { no: 'LTP-261225-001' })}</span></label>
     <label>${k('lead')}<select class="f" name="lead"><option value="">${k('pickNone')}</option>${st.people.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select><span class="mut">${k('leadNote')}</span></label>`, K('open'), async d => {
-    if (!d.get('lead')) return K('missing', { name: K('lead').toLowerCase() });
+    if (!d.get('lead')) return K('missing', { name: KALBA.low(K('lead')) });
     try { await api.clinic.open(st.mission.id, d.get('code'), d.get('lead')); } catch (e) { return errText(e); }
     toast(K('opened')); await load();
   });

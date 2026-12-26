@@ -18,7 +18,6 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code || !team.lib) return location.replace('app');
-    if (window.TEKSTAI[team.lang]?.bib) window.TKalba = document.documentElement.lang = team.lang;
     await load();
   } catch (e) {
     console.error(e);
@@ -34,7 +33,7 @@ async function load() {
 const quiet = () => { if (D && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
 
 /* ---------- skaičiavimai ---------- */
-const size = n => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${new Intl.NumberFormat('lt-LT', { maximumFractionDigits: 1 }).format(n / 1048576)} MB`;
+const size = n => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${new Intl.NumberFormat(KALBA.locale, { maximumFractionDigits: 1 }).format(n / 1048576)} MB`;
 const when = x => L.show(x, L.HOME), day = x => when(x).slice(0, 10), shown = type => /pdf|image/.test(type);
 const ver = f => f.label || V('version', { n: f.no });
 const todo = d => d.active && d.ask && !d.done, plus = n => new Date(Date.parse(D.today) + n * 864e5).toISOString().slice(0, 10);

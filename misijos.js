@@ -27,7 +27,6 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code || !APLIKACIJOS(team).some(a => a.id === M)) return location.replace('app');
-    if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
     stages = await api.missions.stages(); await load();
   } catch (e) {
     console.error(e);
@@ -189,7 +188,7 @@ function compList(c, roles, groups) {
 }
 function compBox(x) {
   const c = poll.comp, least = poll.least || {}, size = g => g === 'total' ? compTotal(c) : sum(poll.roles.filter(r => poll.groups[r] === g).map(r => c.roles[r] || 0));
-  const low = Object.keys(least).filter(g => size(g) < least[g]).map(g => T('mis.comp.lowOne', { name: g === 'total' ? T('mis.comp.all') : T('mis.groups')[g].toLowerCase(), n: size(g), min: least[g] }));
+  const low = Object.keys(least).filter(g => size(g) < least[g]).map(g => T('mis.comp.lowOne', { name: g === 'total' ? T('mis.comp.all') : KALBA.low(T('mis.groups')[g]), n: size(g), min: least[g] }));
   return `<section class="box"><div class="row"><h3 class="grow">${C('title')}</h3>${x.level >= 2 ? `<button class="b" data-do="comp" aria-label="${t('edit')}: ${C('title')}">${t('edit')}</button>` : ''}</div><p class="mut">${C('note')}</p>
     <p class="sum">${C('total', { n: compTotal(c) })}</p>${low.length ? `<p class="tip warn">${C('low', { list: low.join('; ') })}</p>` : ''}${compList(c, poll.roles, poll.groups)}</section>`;
 }
@@ -294,10 +293,10 @@ function logText({ action, detail: d }) {
   if (action === 'rotation') return T('mis.logs.' + (d.new ? 'rotationNew' : 'rotation'), { n: d.no, from: d.from || '…', to: d.to || '…' });
   return T('mis.logs.' + action, { from: stageName(d.from), to: stageName(d.to), what: action === 'edited' ? Object.keys(d).map(k => {
     if (k === 'comp') return `${T('mis.fields.comp')} (${compDiff(d.comp)})`;
-    if (k === 'tz') return `${T('mis.fields.tz')} „${L.label(d.tz.from)}“ → „${L.label(d.tz.to)}“`;
+    if (k === 'tz') return `${T('mis.fields.tz')} ${KALBA.q(L.label(d.tz.from))} → ${KALBA.q(L.label(d.tz.to))}`;
     if (k === 'clocks') return `${T('mis.fields.clocks')} (${d.clocks.to.map(clockName).join(', ') || T('empty')})`;
-    if (k === 'requested_at') return `${T('mis.fields.requested_at')} „${d[k].from ? when(d[k].from) : T('empty')}“ → „${d[k].to ? when(d[k].to) : T('empty')}“`;
-    const change = k === 'situation' ? '' : ` „${d[k].from || T('empty')}“ → „${d[k].to || T('empty')}“`; return T('mis.fields')[k] + change;
+    if (k === 'requested_at') return `${T('mis.fields.requested_at')} ${KALBA.q(d[k].from ? when(d[k].from) : T('empty'))} → ${KALBA.q(d[k].to ? when(d[k].to) : T('empty'))}`;
+    const change = k === 'situation' ? '' : ` ${KALBA.q(d[k].from || T('empty'))} → ${KALBA.q(d[k].to || T('empty'))}`; return T('mis.fields')[k] + change;
   }).join(', ') : '' });
 }
 

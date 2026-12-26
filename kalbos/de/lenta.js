@@ -1,0 +1,25 @@
+/* Vokiečių kalba: lenta.tekstai.js vertimas */
+KALBA.add('de', { len: {
+  tab: 'Systemübersicht', views: { board: 'Übersicht', asks: 'Fragen', ideas: 'Vorschläge' }, off: 'In dieser Umgebung ist die Systemübersicht noch nicht eingeschaltet.',
+  title: 'Systemübersicht', note: 'Sie sehen nur Gesamtzahlen. Wer sich angemeldet und was getan hat, wird hier nicht angezeigt.',
+  attention: 'Was Aufmerksamkeit braucht', calm: 'Zurzeit wartet nichts.', look: 'Ansehen', lookOf: 'Ansehen: {name}',
+  need: { asks: 'Unbeantwortete Fragen: {n}', ideas: 'Neue Vorschläge: {n}', over: 'Der Vertrag endete am {date}', ends: 'Der Vertrag endet am {date}', due: 'Die Aufbewahrungsfrist für personenbezogene Daten endete am {date}', noAdmin: 'Keine Administration vorhanden', less: 'Nur halb so oft genutzt wie vor einem Monat' },
+  facts: { envs: 'Aktive Umgebungen', active: 'In den letzten 4 Wochen genutzt', asks: 'Warten auf Antwort', ideas: 'Offene Vorschläge' }, ofAll: 'von {n} Konten',
+  envs: 'Nutzung der Umgebungen', manage: 'Umgebungen verwalten', since: 'Gezählt wird seit {date}, frühere Wochen sind deshalb leer.',
+  used: 'In den letzten 4 Wochen genutzt: {n} von {all} Konten', weeks: 'Personen pro Woche, 12 Wochen', weeksAll: 'Personen pro Woche, älteste zuerst: {list}', week: 'Woche ab {date}: {n}', most: 'höchstens {n}',
+  more: 'Module und Konten', modules: 'Wie oft Module in den letzten 4 Wochen geöffnet wurden', none: 'Es hat noch niemand ein Modul geöffnet.', months: 'Höchste Zahl aktiver Konten pro Monat',
+  asks: 'Fragen', asksNote: 'Fragen stellt die Systemadministration der Teams. Andere Teams sehen sie nicht.', asksNone: 'Es gibt keine Fragen.', solved: 'Gelöst ({n})',
+  states: { new: 'Wartet auf Ihre Antwort', wait: 'Beantwortet', done: 'Gelöst' }, statesTeam: { new: 'Wartet auf Antwort', wait: 'Beantwortet', done: 'Gelöst' }, fresh: 'Neue Antwort',
+  platform: 'Plattformadministration', reply: 'Antwort', send: 'Senden', solve: 'Gelöst', reopen: 'Wieder öffnen', toIdea: 'Zu den Vorschlägen verschieben', isIdea: 'Zu den Vorschlägen verschoben', sent: 'Gesendet',
+  ideas: 'Vorschläge', ideasNote: 'Andere Teams sehen einen Vorschlag erst nach der Veröffentlichung und nicht, von wem er stammt. Weiter oben stehen die, die mehr Teams unterstützen.', ideasNone: 'Es gibt noch keine Vorschläge.', closed: 'Umgesetzt und abgelehnt ({n})',
+  idea: { new: 'Neu', thinking: 'In Prüfung', planned: 'Geplant', done: 'Umgesetzt', no: 'Wird nicht umgesetzt' }, publicOn: 'Für alle sichtbar', publicOff: 'Nicht veröffentlicht', votes: 'Unterstützende Teams: {n}', voters: 'Unterstützt von: {list}', by: '{team}, {name}', own: 'Von der Plattformadministration eingetragen', answer: 'Antwort: {text}', edit: 'Bearbeiten', editOf: 'Bearbeiten: {name}',
+  add: 'Neuer Vorschlag', editTitle: 'Vorschlag', state: 'Status', public: 'Allen Teams anzeigen', publicNote: 'Entfernen Sie vorher alles aus dem Text, woran ein Team oder eine Person zu erkennen ist.', answerLabel: 'Antwort an die Teams (optional)',
+  helpTab: 'Hilfe', helpTitle: 'Hilfe und Vorschläge', helpNote: 'Hier können Sie der Plattformadministration Fragen stellen und vorschlagen, was im System fehlt.', ask: 'Frage stellen', suggest: 'Vorschlagen',
+  mineAsks: 'Fragen des Teams', mineNote: 'Sichtbar für die gesamte Systemadministration Ihres Teams.', mineNone: 'Sie haben noch keine Fragen gestellt.', ideasTeam: 'Unterstützen Sie die Vorschläge, die auch Ihr Team braucht. Andere Teams sehen nicht, wer etwas vorgeschlagen oder unterstützt hat.',
+  mine: 'Von Ihrem Team', vote: 'Unterstützen', voted: 'Unterstützt', voteOf: 'Unterstützen: {name}', hidden: 'Für andere Teams noch nicht sichtbar',
+  subject: 'Kurz, worum es geht', module: 'Welchen Teil es betrifft', any: 'Allgemeine Frage oder unklar', question: 'Frage', details: 'Was gebraucht wird und wie es helfen würde', safe: 'Tragen Sie keine personenbezogenen Daten von Patienten oder Mitgliedern ein.',
+  asked: 'Frage gesendet', added: 'Vorschlag gesendet', workAsks: 'Fragen und Vorschläge', workAsk: 'Wartet auf Antwort, {team}', workAnswer: 'Sie haben eine Antwort auf Ihre Frage erhalten', workIdeas: 'Neue Vorschläge: {n}', open: 'Öffnen',
+}, errors: { bad_title: 'Geben Sie einen kurzen Titel ein, 3–120 Zeichen.', bad_text: 'Geben Sie einen Text mit höchstens 4000 Zeichen ein.' }, log: {
+  sup_ask: 'Frage an die Plattformadministration gestellt: „{name}“', sup_reply: 'Antwort zur Frage „{name}“ geschrieben', sup_done: 'Frage gelöst: „{name}“', sup_open: 'Frage wieder geöffnet: „{name}“',
+  idea_new: 'Vorschlag eingereicht: „{name}“', idea_from: 'Frage zu den Vorschlägen verschoben: „{name}“', idea_state: 'Status des Vorschlags geändert: „{name}“',
+} });

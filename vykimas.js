@@ -18,7 +18,6 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code || !APLIKACIJOS(team).some(a => a.id === 'mis')) return location.replace('app');
-    if (window.TEKSTAI[team.lang]?.vyk) window.TKalba = document.documentElement.lang = team.lang;
     if (!route().id) return location.replace('misijos.html');
     await load();
   } catch (e) {
@@ -30,7 +29,7 @@ async function load() { const { id } = route(), next = await api.trip.state(id);
 const quiet = () => { if (D && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
 
 /* ---------- skaičiavimai ---------- */
-const num = (n, d = 1) => new Intl.NumberFormat('lt-LT', { maximumFractionDigits: d }).format(n);
+const num = (n, d = 1) => new Intl.NumberFormat(KALBA.locale, { maximumFractionDigits: d }).format(n);
 const kg = (n, part) => V(part ? 'kgPart' : 'kg', { n: num(n) });
 const post = p => p.startsWith('x:') ? p.slice(2) : T('mis.roles')[p] || p, grp = p => D.groups[p] || 'kita';
 const span = min => V('hours', { h: Math.floor(min / 60), m: Math.round(min % 60) });

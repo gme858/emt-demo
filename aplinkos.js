@@ -21,7 +21,7 @@ window.APLINKOS = (() => {
     const help = x.help?.find(h => h.mine), g = x.org, facts = [
       [g.country, typeName(g.type), [T_('classes')[g.class], g.class_by].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
       [T_('people', { n: x.people }), T_('admins', { n: x.admins }), x.off && T_('offN', { n: x.off })].filter(Boolean).join(', '),
-      [x.contract ? T_('contract', { date: x.contract }) : T_('contractNone'), x.keep_until ? T_('keep', { date: x.keep_until }) : x.keep === null && T_('keepNone')].filter(Boolean).join(', '),
+      [T('lang.is', { lang: KALBA.NAMES[x.lang] || KALBA.NAMES.lt }), x.contract ? T_('contract', { date: x.contract }) : T_('contractNone'), x.keep_until ? T_('keep', { date: x.keep_until }) : x.keep === null && T_('keepNone')].filter(Boolean).join(', '),
       x.state !== 'active' && T_('since', { state: T_('states')[x.state], at: when(x.state_at), by: x.state_by }),
       x.bulk && T_('bulk', { by: x.bulk.by, n: x.bulk.n, at: when(x.bulk.at) }),
       ...(x.help || []).filter(h => !h.mine).map(h => T_('helping', { name: h.name, until: when(h.until) })),
@@ -57,13 +57,13 @@ window.APLINKOS = (() => {
   function input([k, kind, must], g) {
     const v = g[k] || '', name = `${a('fields.' + k)}`;
     if (kind === 'classes') return `<label>${name}<select class="f" name="${k}"><option value="">${a('pick')}</option>${options(T_('classes'), v)}</select></label>`;
-    if (kind === 'types') { const on = v.split(','); return `<details class="envt"><summary><span>${name}</span><span class="f" id="typeN">${esc(typeName(v) || T_('pick'))}</span></summary>${Object.entries(T_('types')).map(([n, all]) => `<div role="group" aria-label="${esc(n)}"><b>${esc(n)}</b>${Object.entries(all).map(([id, t]) => `<label><input type="checkbox" name="${k}" value="${id}"${on.includes(id) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div>`).join('')}</details>`; }
+    if (kind === 'types') { const on = v.split(','); return `<details class="envt"><summary><span>${name}</span><span class="f" id="typeN">${esc(typeName(v) || T_('pick'))}</span></summary>${Object.entries(T_('types')).map(([n, all]) => `<div role="group" aria-label="${a('typeGroups.' + n)}"><b>${a('typeGroups.' + n)}</b>${Object.entries(all).map(([id, t]) => `<label><input type="checkbox" name="${k}" value="${id}"${on.includes(id) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div>`).join('')}</details>`; }
     return `<label>${name}${must ? ' *' : ''}<input class="f" type="${kind}" name="${k}" maxlength="300" autocomplete="off" value="${esc(v)}"${k === 'class_by' ? ` placeholder="${a('classPh')}"` : ''}></label>`;
   }
   function edit(x) {
     const g = x?.org || {}, group = (k, body, note = '') => `<fieldset class="envf"><legend>${a('groups.' + k)}</legend>${note ? `<p class="mut">${note}</p>` : ''}<div>${body}</div></fieldset>`, fields = k => FIELDS[k].map(f => input(f, g)).join('');
     o.form(T_(x ? 'editTitle' : 'createTitle'), `${x ? '' : `<p class="mut">${a('must')}</p>`}
-      ${group('team', `<label>${a('name')} *<input class="f" name="_name" maxlength="80" autocomplete="off" placeholder="${a('namePh')}" value="${esc(x?.name)}"></label>${x ? '' : `<label>${a('short')} *<input class="f" name="_short" maxlength="8" autocomplete="off" aria-describedby="shortN"><span class="mut" id="shortN">${a('shortNote')}</span></label>`}${fields('team')}`)}
+      ${group('team', `<label>${a('name')} *<input class="f" name="_name" maxlength="80" autocomplete="off" placeholder="${a('namePh')}" value="${esc(x?.name)}"></label>${x ? '' : `<label>${a('short')} *<input class="f" name="_short" maxlength="8" autocomplete="off" aria-describedby="shortN"><span class="mut" id="shortN">${a('shortNote')}</span></label>`}${fields('team')}<label>${esc(T('lang.team'))}<select class="f" name="_lang">${options(KALBA.NAMES, x?.lang || 'lt')}</select><span class="mut">${esc(T('lang.teamNote'))}</span></label>`)}
       ${group('org', fields('org'))}${group('head', fields('head'))}${group('rep', fields('rep'), a('repNote'))}
       ${group('contract', `<label>${a('until')}<input class="f" type="date" name="_until" value="${esc(x?.contract)}"></label><label>${a('keepLabel')}<input class="f" type="number" name="_keep" min="0" max="600" step="1" inputmode="numeric" value="${esc(x?.keep)}"><span class="mut">${a('keepNote')}</span></label>`)}`, T(x ? 'save' : 'apl.create'), async () => {
       const all = new FormData($('dform')), v = { ...Object.fromEntries(all), type: all.getAll('type').join(',') }, org = { ...g };
@@ -73,8 +73,8 @@ window.APLINKOS = (() => {
       if (!org.country) return T_('badCountry');
       const keep = v._keep === '' ? null : +v._keep;
       if (keep !== null && !(Number.isInteger(keep) && keep >= 0 && keep <= 600)) return T('errors.bad_keep');
-      if (x) { await o.api.save(x.id, v._name, v._until || null, keep, org); o.toast(T('saved')); await o.reload(); return void redraw(); }
-      const id = await o.api.create(v._name, v._short, v._until || null, keep, org);
+      if (x) { await o.api.save(x.id, v._name, v._until || null, keep, org); if (v._lang !== (x.lang || 'lt')) await o.saveLang(x.id, v._lang); o.toast(T('saved')); await o.reload(); return void redraw(); }
+      const id = await o.api.create(v._name, v._short, v._until || null, keep, org, v._lang);
       await o.reload(); o.toast(T_('created')); o.enter(id);
     }, true);
     $('dform').querySelector('.envt').onchange = () => { $('typeN').textContent = typeName(new FormData($('dform')).getAll('type').join(',')) || T_('pick'); };
