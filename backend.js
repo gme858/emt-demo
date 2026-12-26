@@ -186,6 +186,20 @@ window.EMT = (() => {
       item: async (item, version, p) => ok(await sb.rpc('trip_save_item', { p_item: item, p_version: version, p })),
       task: async (task, version, p) => ok(await sb.rpc('trip_save_task', { p_task: task, p_version: version, p })),
     },
+    folders: {
+      mine: async () => ok(await sb.rpc('folder_missions')),
+      state: async id => ok(await sb.rpc('folder_state', { p_id: id })),
+      save: async (id, f) => ok(await sb.rpc('folder_save', { p_id: id, p_folder: f.id ?? null, p_parent: f.parent ?? null, p_version: f.version ?? null, p_name: f.name, p_expected: f.expected })),
+      remove: async (folder, version) => ok(await sb.rpc('folder_remove', { p_folder: folder, p_version: version })),
+      rights: async (folder, version, base, people) => ok(await sb.rpc('folder_set_rights', { p_folder: folder, p_version: version, p_base: base, p_rights: people })),
+      add: async (folder, d) => ok(await sb.rpc('doc_add', { p_folder: folder, p_title: d.title, p_slot: d.slot, p_name: d.name, p_data: d.data })),
+      version: async (doc, version, name, data) => ok(await sb.rpc('doc_new_version', { p_doc: doc, p_version: version, p_name: name, p_data: data })),
+      saveDoc: async (doc, version, d) => ok(await sb.rpc('doc_save', { p_doc: doc, p_version: version, p_title: d.title, p_slot: d.slot, p_folder: d.folder })),
+      removeDoc: async (doc, version) => ok(await sb.rpc('doc_remove', { p_doc: doc, p_version: version })),
+      restore: async (doc, version) => ok(await sb.rpc('doc_restore', { p_doc: doc, p_version: version })),
+      file: async (doc, no) => ok(await sb.rpc('doc_file', { p_doc: doc, p_no: no })),
+      auto: async (id, kind, ref) => ok(await sb.rpc('folder_auto_open', { p_id: id, p_kind: kind, p_ref: ref })),
+    },
     /* inventorius: visas matomas sąrašas vienu skaitymu; from – keičiamo įrašo versija */
     stock: {
       state: async team => ok(await sb.rpc('inv_state', { p_team: team })),

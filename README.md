@@ -101,6 +101,19 @@ Misijos dalis `vykimas.html#<misija>/<rotacija>/<skirtukas>[/<narys>]`. Lentelė
 
 Bandymai: `supabase/tests/vykimas.sql`.
 
+### Misijos dokumentai
+
+Misijos dalis `dokumentai.html#<misija>[/<aplankas>]`, be misijos rodomas žmogui prieinamų misijų sąrašas. Lentelės `folder_templates` (komandos aplankų struktūra), `mission_folders`, `folder_rights`, `mission_docs`, `mission_doc_files`, `folder_log`, funkcijos `folder_*` ir `doc_*`.
+
+- Sukūrus misiją arba pratybas, aplankai atsiranda patys pagal komandos struktūrą. Kiekvienas turi pastovų raktą (`key`): pagal jį sistema žino, kur dėti dokumentą, net jei aplankas pervadintas.
+- Lygiai: nemato, mato, papildo (taiso ir trina tik savo), taiso visus, trina visus. Aplankas turi teisę visiems misijos nariams ir atskiras teises žmonėms; poaplankis be savo nustatymo naudoja aukštesnio.
+- Misijos narys yra patvirtinęs dalyvavimą arba esantis pateiktoje sudėtyje. Jam nereikia Misijų modulio teisės. Vien matantys misiją aplankų nemato, galintys ją keisti tvarko viską.
+- Sistemos padedami dokumentai (`private.folder_auto`): pasirašyta komandos sudėtis, narių pasų ir vairuotojo pažymėjimų kopijos iš Personalo. Naujo modulio dokumentai pridedami čia. Sveikatos dokumentų aplankuose nėra.
+- Failai iki 5 MB, tipas tikrinamas pagal turinį. Nauja versija senosios neištrina, ištrintą dokumentą gali grąžinti galintys keisti misiją.
+- Pacientų duomenų į aplankus nekelti.
+
+Bandymai: `supabase/tests/aplankai.sql`.
+
 ### Inventorius
 
 Langas `inventorius.html`: dėžės, prekės, galiojimas, siuntos. Lentelės `inv_*`, funkcijos `inv_state` (visas matomas sąrašas), `inv_history`, `inv_save_product`, `inv_save_box`, `inv_save_lot`, `inv_move_lot`, `inv_set_norm`, `inv_check_box`, `inv_save_ship`, `inv_ship_boxes`, `inv_scan`, `inv_save_setup`.
