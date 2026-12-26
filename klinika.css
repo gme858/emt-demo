@@ -1,4 +1,5 @@
 /* Klinika: papildo lemtis.css ir misijos.css */
+.tip.good{background:var(--pale);font-weight:600}.born{grid-template-columns:repeat(2,minmax(0,1fr))}.born input[readonly]{background:var(--bg)}
 .cnt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .cnt div{background:#fff;border-radius:14px;padding:14px 18px}.cnt b{display:block;font-size:34px;line-height:1.1;font-weight:800}
 .box>h3 .mut{font-weight:400;font-size:18px}
@@ -25,7 +26,7 @@ dialog.wide .in{background:#fff}dialog.wide .ft{position:sticky;bottom:0;backgro
 .staff select{flex:0 1 220px}
 @media(max-width:620px){
   .head,.box>.row:first-child{flex-wrap:nowrap}.head .grow,.box>.row:first-child .grow{flex:1 1 0}.head .b,.box>.row:first-child>.b{width:auto;flex:none}.box.row{flex-wrap:wrap}
-  dialog.wide .ft{flex-wrap:nowrap}dialog.wide .ft .b{flex:1 1 0;padding-inline:8px}
+  dialog.wide .ft .b{flex:1 1 40%;padding-inline:8px}dialog.wide .ft:has(#dalt) .p{order:-1;flex-basis:100%}
   .cnt{grid-template-columns:1fr 1fr}.q{grid-template-columns:minmax(0,1fr) auto}.q .col{grid-column:1/-1;justify-self:start;padding:3px 12px}.act,.act .b{width:100%}
   .fl{grid-template-columns:1fr 1fr}.fl>:first-child{grid-column:1/-1}.staff select{flex:1 1 100%}.set label{flex:1 1 auto}
 }
