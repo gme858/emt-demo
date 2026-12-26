@@ -1,0 +1,14 @@
+/* Išvykos į užduotis: papildo lemtis.css ir misijos.css */
+.o{display:grid;gap:10px;margin-top:14px;padding:18px 20px;border-radius:14px;background:var(--bg);border-left:8px solid var(--green);color:inherit;text-decoration:none}a.o:hover{box-shadow:0 0 0 2.5px var(--green)}
+.o b{font-size:21px;line-height:1.2;overflow-wrap:anywhere}.o .mut{display:block}.o p{overflow-wrap:anywhere}
+.o.a1{border-color:#ffc24b}.o.a2{border-color:#e08a00;background:#fff3d6}.o.a3,.o.a4{border-color:var(--crit);background:#fbe9df}.o.a5{border-color:var(--crit);background:var(--crit);color:#fff}.o.a5 .mut{color:#fff}.o.off{border-color:var(--edge)}
+.tag.none{background:var(--bg);color:var(--mut)}.o .tag{justify-self:start}.o.off .tag.none{background:#fff}.tag.now{background:var(--crit);color:#fff}.o.a5 .tag.now{background:#fff;color:var(--crit)}
+main>.rots .rot.alarm{background:var(--crit);color:#fff}
+.me{border-left:8px solid var(--green)}.me.a1{border-color:#ffc24b}.me.a2,.me.a3,.me.a4,.me.a5{border-color:var(--crit)}.me .big::first-letter{text-transform:uppercase}.me .big{display:block;font-size:30px;line-height:1.15;margin:6px 0}
+.go2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:16px}.go2 .b{min-height:64px;font-size:19px;font-weight:800}.go2 .b.wide{grid-column:1/-1;min-height:84px;font-size:23px}
+.day{margin:18px 0 0;font-size:18px}.day::first-letter{text-transform:uppercase}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;align-items:start}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere}.li .grow .mut{display:block}.li .grow{overflow-wrap:anywhere}.go{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
+.pick .mut{text-align:right}.lost{background:var(--crit);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700}
+.ev{list-style:none;margin:0;padding:0}.ev li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:2px 16px;padding:10px 0;border-top:1px solid var(--line)}.ev li:first-child{border-top:0}.ev .mut{font-variant-numeric:tabular-nums}
+@media(max-width:620px){.li .b,.acts2 .b{flex:1 1 130px}.ev li{grid-template-columns:minmax(0,1fr)}.box{padding:18px 16px}.pick .mut{font-size:15px}}

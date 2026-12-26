@@ -141,7 +141,7 @@ Pasikeitus `supabase/functions/team`, funkciją reikia įdiegti iš naujo. Bandy
 
 ### Misijos dalys ir rotacijos
 
-Misijos lange dalys sugrupuotos: Administravimas, Klinikos veikla, Logistika (sąrašas `PARTS` faile `misijos.js`, pavadinimai `mis.partGroups` ir `mis.partList`). Nauja dalis pridedama į vieną iš grupių. Visų rotacijų langas `misijos.html#<misija>/rotacijos`: būsenos, apklausa „Kas gali vykti“ ir komandos sudėtis.
+Misijos lange dalys sugrupuotos: Administravimas, Veikla vietoje, Klinikos veikla, Logistika (sąrašas `PARTS` faile `misijos.js`, pavadinimai `mis.partGroups` ir `mis.partList`). Nauja dalis pridedama į vieną iš grupių. Visų rotacijų langas `misijos.html#<misija>/rotacijos`: būsenos, apklausa „Kas gali vykti“ ir komandos sudėtis.
 
 Išvykusios rotacijos užraktas (migracija `20270701000000_rotaciju_uzraktas.sql`): lentelės `mission_leads`, `rotation_locks`, `team_changes`, funkcijos `mission_brief`, `set_mission_lead`, `team_depart`, `team_undepart`, `team_change`, `team_decide`.
 
@@ -240,6 +240,17 @@ Bandymai: `supabase/tests/uzdarymas.sql`.
 - Įrašius gimimo datą, amžius apskaičiuojamas naršyklėje. Medikas po registracijos iškart pereina į rūšiavimą tame pačiame lange („Registruoti ir rūšiuoti“).
 
 Bandymai: `supabase/tests/klinika.sql`.
+
+### Išvykos į užduotis
+
+`isvykos.html#<misija>[/<išvyka>]` – kas misijos metu išsiųstas iš bazės, kas leido ir kada grįš. Komandos kelionė iš Lietuvos yra atskirai („Vykimas ir atvykimas“). Taisyklės ir jų priežastys aprašytos migracijos `20270710000000_isvykos.sql` pradžioje.
+
+- Būsenos: `plan` → `asked` → `allowed` → `out` → `done`; dar `refused` ir `cancelled`. Atšaukus jau išvykusius (`recall_at`), išvyka lieka `out`, kol budintis patvirtina grįžimą.
+- Budintis – `mission_duty`: budėjimas galioja jį priėmus, perduodant ankstesnis budi, kol naujas priima.
+- Vėlavimo laipsnį skaičiuoja `private.outing_alert` ir `alertOf` faile `isvykos.js`: keičiant vieną, keisti ir kitą. Langas duomenis atnaujina kas 20 s. Žinutės niekam nesiunčiamos.
+- Laikai ir privalomų daiktų sąrašas – `outing_rules`, atskirai kiekvienai misijai. Kol neišsaugota, galioja reikšmės iš `private.outing_rule`; daiktų sąrašas jose yra pavyzdys.
+- Vietas ir vardus mato budintis, galintys keisti misiją ir patys vykstantieji; kiti misijos nariai – tik suplanuotų išvykų vietą, laiką ir skaičių; stebėtojai – tik skaičius. Todėl į misijos žurnalą vieta ir priežastis nerašoma.
+- Bandymai: `supabase/tests/isvykos.sql`.
 
 ## Misijos serveris (bazėje be interneto)
 
