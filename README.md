@@ -120,6 +120,8 @@ Dokumentų kopijos (`crew_files`, `candidate_docs`), misijos aplankų failai (`m
 
 `atranka.html` (modulis `atr`) – kandidatų sąrašas, kandidato kortelė ir nustatymai; `kandidatas.html` – paties kandidato puslapis. Teisė: mato (vardai ir etapai), keičia (veda atranką), administruoja (dar ir nustato etapus bei dokumentų sąrašą). Vedančiam atranką privalomas kodas iš telefono (`private.strong`).
 
+Pokalbis (`pokalbis.js`, lentelė `interviews`): Atrankos nustatymuose parenkamas etapas (`talk_stage`) ir klausimų šablonas (`talk`). Pokalbis planuojamas (`plan_talk`), pažymimas nereikalingu (`skip_talk`) arba neįvykusiu (`miss_talk`), po jo įrašomas rezultatas (`save_talk`). Kandidatas mato tik laiką, vietą ir kas kalbins. Suplanuotas pokalbis rodomas pradžios lange „Diena“ (`private.home_days`) ir „Mano darbuose“ (`private.work_talks`). Užrašai duomenų bazėje nešifruojami. Nutraukus atranką jie ištrinami, lieka tik išvada.
+
 - Etapai ir dokumentai yra komandos nustatymas (`selection_setup`), kode jų nėra. Lietuvos EMT komandos pradinis sąrašas įrašytas migracijoje.
 - Prieiga: `invite_candidate` grąžina vienkartinį raktą (bazėje lieka tik maiša, galioja 7 dienas), nuoroda `kandidatas.html#k=…`. Paskyrą sukuria funkcija `team` (`join_info`, `join`); turinčiam paskyrą nauja nuoroda keičia tik slaptažodį ir neveikia, jei žmogus jau turi kitų teisių. Laiškų sistema nesiunčia.
 - Kopija (PDF, JPG, PNG iki 5 MB) laikoma `candidate_docs.file` ir po patikros pašalinama, nebent komanda įjungė „Palikti priimtų dokumentų kopijas“. Kiekvienas atidarymas įrašomas į `candidate_log`.
