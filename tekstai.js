@@ -4,7 +4,8 @@ window.TEKSTAI = {
     system: 'LEMTis', systemAbout: 'Lietuvos EMT komandos informacinė sistema',
     modules: {
       proj: ['Projektai', 'Biudžetas, pirkimai, vykdymas'], inv: ['Inventorius', 'Sandėliai, išdavimas, normos'],
-      kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], atr: ['Atranka', 'Kandidatai, jų dokumentai, kelias iki nario'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
+      kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], atr: ['Atranka', 'Kandidatai, jų dokumentai, kelias iki nario'],
+      svk: ['Narių sveikata', 'Kraujo grupė, skiepai, vaistai, alergijos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
     },
     levels: ['Nemato', 'Mato', 'Keičia', 'Administruoja'],
 

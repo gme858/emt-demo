@@ -10,3 +10,5 @@
 .stick{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:10px;padding:14px 0;background:var(--bg)}
 @media(max-width:1000px){.st.any{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.li .b{width:100%}.stick .b{flex:1 1 140px}main>.rots.three{grid-template-columns:1fr}}
+.ask{max-width:760px}.ask form{display:grid;gap:18px}.ask .bar{margin-top:12px}.ask .f{margin-top:6px}.ask label{font-weight:600}.ask .err{display:block;margin-top:6px}.ask h2:focus{outline:none}.ask .sub{font-size:15px}.ask .row .b.p{flex:1 1 200px}
+.many{margin:0;padding:0;border:0}.many legend{padding:0;font-weight:600}.many>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:0 12px}

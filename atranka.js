@@ -52,21 +52,24 @@ function draw() {
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 const stageText = c => T('atr.stageOf', { n: stageNo(c.stage) + 1, all: stages().length, name: stage(c.stage).name });
+const waits = c => c.docs.sent + (c.form === 'sent');
 function drawList() {
-  const by = s => state.list.filter(c => c.status === s), on = by('active'), wait = on.reduce((n, c) => n + c.docs.sent, 0);
+  const by = s => state.list.filter(c => c.status === s), on = by('active'), wait = on.reduce((n, c) => n + waits(c), 0);
   const num = (name, n, hot) => `<div class="rot${hot ? ' lack' : ''}"><span>${name}</span><strong>${n}</strong></div>`;
   /* pirmi rodomi tie, kurių dokumentai laukia patikros */
   const row = c => `<a class="li cand" href="#${esc(c.id)}" data-key="${esc(c.id)}"><span class="grow"><b>${esc(c.name)}</b><span class="mut">${esc(roleName(c.role))}</span>${c.status === 'active' ? `<span class="mut">${esc(stageText(c))}</span><span class="bar" aria-hidden="true">${stages().map((_, i) => `<i class="${i < stageNo(c.stage) ? 'was' : i === stageNo(c.stage) ? 'now' : ''}"></i>`).join('')}</span>` : ''}</span>
-    ${c.status === 'active' ? `<span class="docs">${c.docs.sent ? `<span class="tag soon">${a('waiting', { n: c.docs.sent })}</span>` : ''}${c.docs.all ? `<span class="tag ${c.docs.ok === c.docs.all ? 'good' : 'none'}">${a('docsOk', { n: c.docs.ok, all: c.docs.all })}</span>` : ''}${c.invite === 'joined' ? '' : `<span class="tag none">${a('invites.' + c.invite)}</span>`}</span>` : ''}</a>`;
+    ${c.status === 'active' ? `<span class="docs">${c.docs.sent ? `<span class="tag soon">${a('waiting', { n: c.docs.sent })}</span>` : ''}${c.form === 'sent' ? `<span class="tag soon">${t('ank.waiting')}</span>` : ''}${c.docs.all ? `<span class="tag ${c.docs.ok === c.docs.all ? 'good' : 'none'}">${a('docsOk', { n: c.docs.ok, all: c.docs.all })}</span>` : ''}${c.invite === 'joined' ? '' : `<span class="tag none">${a('invites.' + c.invite)}</span>`}</span>` : ''}</a>`;
   shell(`<div class="row head"><h2 class="grow">${a('all')}</h2><a class="b go" href="#nustatymai">${a('settings')}</a>${canEdit() && stages().length ? `<button class="b p" data-do="add">${a('add')}</button>` : ''}</div>
     ${here() ? `<p class="tip warn" style="margin:0">${a('gone')}</p>` : ''}${stages().length ? '' : `<p class="tip warn" style="margin:0">${a('noStages')}</p>`}
     <div class="rots three">${num(a('active'), on.length)}${num(a('toCheck'), wait, wait > 0)}${num(a('done'), by('member').length)}</div>
-    ${state.list.length ? ['active', 'member', 'ended'].map(s => by(s).length || s === 'active' ? `<section class="box"><h3>${a('groups.' + s)}</h3>${by(s).sort((x, y) => (y.docs.sent > 0) - (x.docs.sent > 0)).map(row).join('') || `<p class="mut">${a('noneActive')}</p>`}</section>` : '').join('') : `<p class="box">${a('none')}</p>`}`);
+    ${state.list.length ? ['active', 'member', 'ended'].map(s => by(s).length || s === 'active' ? `<section class="box"><h3>${a('groups.' + s)}</h3>${by(s).sort((x, y) => (waits(y) > 0) - (waits(x) > 0)).map(row).join('') || `<p class="mut">${a('noneActive')}</p>`}</section>` : '').join('') : `<p class="box">${a('none')}</p>`}`);
 }
 
 const docTag = d => `<span class="tag ${{ ok: 'good', sent: 'soon', back: '', gone: '', none: 'none' }[d.status]}">${d.status === 'ok' && d.until ? a('okUntil', { date: d.until }) : a('states.' + d.status)}</span>`;
 const checkName = d => d.status === 'ok' ? 'recheck' : d.status === 'sent' ? 'check' : 'mark';
-const lacking = no => (card?.docs || []).filter(d => d.must && d.status !== 'ok' && stageNo(d.stage) <= no);
+const lacking = no => (card?.docs || []).filter(d => d.must && d.status !== 'ok' && stageNo(d.stage) <= no).map(d => d.name)
+  .concat(hasForm() && card?.form !== 'ok' && stageNo(state.setup.form_stage) <= no ? T('ank.title') : []);
+const hasForm = () => stageNo(state.setup.form_stage) >= 0 && state.setup.form.sections.length > 0;
 function drawCard(c) {
   const edit = canEdit() && card?.id === c.id, on = c.status === 'active', no = stageNo(c.stage), next = stages()[no + 1], v = edit ? card.data.data : null, keep = state.setup.keep;
   const field = f => `<dt>${a('fields.' + f)}</dt><dd${v[f] ? '' : ' class="mut"'}>${v[f] ? esc(v[f]) : a('empty')}${f === 'note' ? ` <span class="mut">(${a('noteHelp').replace(/\.$/, '')})</span>` : ''}</dd>`;
@@ -79,6 +82,7 @@ function drawCard(c) {
       ${edit ? `<div class="row" style="margin-top:16px">${next ? `<button class="b p" data-do="next" data-key="next">${a('next', { name: next.name })}</button>` : `<button class="b p" data-do="finish" data-key="finish">${a('finish')}</button>`}<button class="b" data-do="stage" data-key="stage">${a('changeStage')}</button></div>` : ''}</section>` : ''}
     ${edit ? `${on ? `<section class="box"><h3>${a('access')}</h3><div class="row"><p class="grow">${a('accessText.' + c.invite, { date: card.invite_until && L.show(card.invite_until, L.HOME), user: card.username })}</p><button class="b${c.invite === 'none' ? ' p' : ''}" data-do="invite" data-key="invite">${a(c.invite === 'none' ? 'makeLink' : 'newLink')}</button></div></section>` : ''}
     <section class="box"><h3>${a('docs')}</h3><p class="mut" style="margin:-6px 0 8px">${a(keep ? 'docsKeep' : 'docsNote')}</p>${card.docs.map(doc).join('') || `<p class="mut">${a('docsNone')}</p>`}</section>
+    ${on && hasForm() ? `<section class="box"><h3>${t('ank.title')}</h3><div class="row"><p class="grow">${card.form ? `<span class="tag ${{ ok: 'good', sent: 'soon', draft: 'none', back: '' }[card.form]}">${t('ank.states.' + card.form)}</span>` : t('ank.notYet', { name: stage(state.setup.form_stage).name })}</p>${card.form && card.form !== 'draft' ? `<button class="b${card.form === 'sent' ? ' p' : ''}" data-do="form" data-key="form">${t('ank.open')}</button>` : ''}</div>${card.form === 'draft' ? `<p class="mut">${t('ank.fillsNow')}</p>` : ''}</section>` : ''}
     <section class="box"><h3>${a('contacts')}</h3><dl>${['phone', 'email', 'licence_no', 'note'].map(field).join('')}</dl></section>
     <section class="box"><h3>${a('log')}</h3><p class="mut" style="margin:-6px 0 10px">${a('logNote')}</p>${card.log.map(r => `<div class="li"><span class="mut when">${esc(L.show(r.at, L.HOME))}</span><span class="grow"><b>${esc(r.by)}</b> ${a('logs.' + r.action, r.detail)}</span></div>`).join('')}</section>
     ${on ? `<button class="b bad" style="justify-self:start" data-do="end">${a('end')}</button>` : ''}` : ''}`);
@@ -99,7 +103,35 @@ function drawSettings() {
         <label>${a('set.kind')}<select class="f" data-l="docs" data-i="${i}" data-f="kind"${dis}>${opt('', T('atr.set.noKind'), !d.kind)}${state.kinds.map(k => opt(k, T('kom.kinds')[k] || k, k === d.kind)).join('')}</select></label></div>
         <div class="ticks">${tick(i, 'must', d.must)}${tick(i, 'dated', d.dated)}${tick(i, 'medic', d.medic)}</div>${lines(draft.docs, 'docs', i)}</div>`).join('')}
       ${can && draft.stages.length ? `<button class="b" style="margin-top:14px" data-do="more" data-l="docs">${a('set.addDoc')}</button>` : ''}</section>
+    ${drawForm(can, opt)}
     ${can ? `<div class="stick"><button class="b p" data-do="saveSet">${t('save')}</button><a class="b go" href="#">${t('cancel')}</a></div>` : ''}`);
+}
+/* anketos sudėtis: data-p – kelias iki keičiamos reikšmės juodraštyje */
+let openPart = '';
+const CARD = ['phone', 'email', 'workplace', 'position', 'langs', 'kin1_name', 'kin1_rel', 'kin1_phone', 'kin2_name', 'kin2_rel', 'kin2_phone'];
+const cardName = m => (m.startsWith('kin') ? T('kom.kinN', { n: m[3] }) + ': ' : '') + T('kom.fields')[m];
+function drawForm(can, opt) {
+  const dis = can ? '' : ' disabled', f = draft.form, s = (key, v) => t('ank.set.' + key, v);
+  const input = (p, name, v, max) => `<label>${s(name)}<input class="f" maxlength="${max}" data-p="${p}" value="${esc(v)}"${dis}></label>`, tick = (p, name, on) => `<label class="tick"><input type="checkbox" data-p="${p}"${on ? ' checked' : ''}${dis}><span>${s(name)}</span></label>`;
+  const ops = (list, i, p, what) => can ? `<div class="ops"><button type="button" class="b" data-do="fmove" data-at="${p}" data-i="${i}" data-by="-1"${i ? '' : ' disabled'} aria-label="${a('set.up')}: ${esc(what)}">${a('set.up')}</button><button type="button" class="b" data-do="fmove" data-at="${p}" data-i="${i}" data-by="1"${i < list.length - 1 ? '' : ' disabled'} aria-label="${a('set.down')}: ${esc(what)}">${a('set.down')}</button><button type="button" class="b bad" data-do="fdrop" data-at="${p}" data-i="${i}" aria-label="${a('set.remove')}: ${esc(what)}">${a('set.remove')}</button></div>` : '';
+  const question = (part, si) => (q, i) => { const p = `form.sections.${si}.fields.${i}`; return `<div class="setrow"><div class="two2">${input(p + '.label', 'label', q.label, 200)}${input(p + '.note', 'note', q.note, 500)}
+    <label>${s('type')}<select class="f" data-p="${p}.type"${dis}>${Object.entries(T('ank.set.types')).map(([v, n]) => opt(v, n, v === q.type)).join('')}</select></label>
+    ${!part.health && ['text', 'select'].includes(q.type) ? `<label>${s('map')}<select class="f" data-p="${p}.map"${dis}>${opt('', T('ank.set.noMap'), !q.map)}${CARD.map(m => opt(m, cardName(m), m === q.map)).join('')}</select></label>` : ''}</div>
+    ${['select', 'multi'].includes(q.type) ? `<label>${s('options')}<textarea class="f" data-p="${p}.options"${dis}>${esc(q.options.join('\n'))}</textarea></label>` : ''}${tick(p + '.must', 'must', q.must)}${ops(part.fields, i, `form.sections.${si}.fields`, q.label)}</div>`; };
+  return `<section class="box"><h3>${s('title')}</h3><p class="mut" style="margin:-6px 0 12px">${s('text')}</p>
+    <label>${s('stage')}<select class="f" data-p="form_stage"${dis}>${opt('', T('ank.set.off'), !draft.form_stage)}${draft.stages.map(x => opt(x.id, x.name, x.id === draft.form_stage)).join('')}</select></label>
+    <label style="display:block;margin-top:12px">${s('consent')}<textarea class="f" style="min-height:64px" maxlength="2000" data-p="form.consent"${dis}>${esc(f.consent)}</textarea></label>
+    ${f.sections.map((x, i) => `<div class="setrow"><div class="two2">${input(`form.sections.${i}.name`, 'part', x.name, 80)}</div>${tick(`form.sections.${i}.health`, 'health', x.health)}
+      <details data-part="${esc(x.id)}"${openPart === x.id ? ' open' : ''}><summary>${s('questions', { n: x.fields.length })}</summary>${x.fields.map(question(x, i)).join('')}${can ? `<button class="b" style="margin-top:14px" data-do="fmore" data-i="${i}">${s('addQuestion')}</button>` : ''}</details>${ops(f.sections, i, 'form.sections', x.name)}</div>`).join('')}
+    ${can ? `<button class="b" style="margin-top:14px" data-do="fmore">${s('addPart')}</button>` : ''}</section>`;
+}
+const at = path => path.split('.').reduce((o, key) => o[key], draft);
+function setAt(x) {
+  const keys = x.dataset.p.split('.'), f = keys.pop(), o = keys.length ? at(keys.join('.')) : draft;
+  o[f] = x.type === 'checkbox' ? x.checked : f === 'options' ? x.value.split('\n').map(v => v.trim()).filter(Boolean) : ['map', 'form_stage'].includes(f) ? x.value || null : x.value;
+  if (f === 'health' && o.health) for (const q of o.fields) q.map = null;
+  if (f === 'type' && !['text', 'select'].includes(o.type)) o.map = null;
+  if (['type', 'health'].includes(f)) { redraw(); document.querySelector(`[data-p="${x.dataset.p}"]`).focus({ preventScroll: true }); }
 }
 async function saveSettings(b) {
   b.disabled = true;
@@ -133,7 +165,7 @@ function editCandidate(was) {
     await saved();
   }]]);
 }
-const lackText = no => { const l = lacking(no); return l.length ? `<p class="tip warn" style="margin:0">${a('stageLack', { list: l.map(d => d.name).join(', ') })}</p>` : ''; };
+const lackText = no => { const l = lacking(no); return l.length ? `<p class="tip warn" style="margin:0">${a('stageLack', { list: l.join(', ') })}</p>` : ''; };
 const move = to => async () => { await api.selection.stage(here(), open1().stage, to); await saved(); };
 function nextStage() {
   const no = stageNo(open1().stage), next = stages()[no + 1];
@@ -155,6 +187,13 @@ async function checkDoc(id) {
     ${d.file ? `<div id="scan"><button type="button" class="b" data-do="file" data-id="${esc(d.id)}">${a('openFile')}</button> <span class="mut">${esc(d.file_name)}</span></div>` : ''}
     ${d.dated ? `<label>${a('until')}<input class="f" type="date" name="until" value="${esc(d.until)}"></label>` : ''}${none ? '' : `<label>${a('comment')}<textarea class="f" name="comment" maxlength="1000">${esc(d.comment)}</textarea></label>`}`,
   [...none ? [] : [[T('atr.sendBack'), 'bad', act(false)]], [T('atr.accept'), 'p', act(true)]], !!d.file);
+}
+async function checkForm() {
+  const c = open1(), f = await api.form.candidate(c.id);
+  const act = good => async data => { const text = data.get('comment') || ''; if (!good && !text.trim()) return T('errors.need_comment'); await api.form.check(c.id, f.version, good, text); await saved(); };
+  form(`${T('ank.title')}: ${c.name}`, `<div class="sheet">${window.ANKETA.view(f)}</div>${f.status === 'back' ? `<p class="tip warn" style="margin:0">${esc(f.comment)}</p>` : `<label>${t('ank.comment')}<textarea class="f" name="comment" maxlength="1000"></textarea></label>`}`,
+    f.status === 'back' ? [] : [[T('ank.acceptBack'), 'bad', act(false)], ...f.status === 'ok' ? [] : [[T('ank.accept'), 'p', act(true)]]], true);
+  dlg.scrollTop = 0; $('dform').querySelector('button')?.focus({ preventScroll: true });
 }
 /* nuotrauka parodoma čia pat, PDF atidaromas naujame skirtuke; į kompiuterį niekas neišsaugoma */
 async function showFile(b) {
@@ -179,7 +218,7 @@ function invite() {
 }
 function finish() {
   const c = open1(), l = lacking(stages().length);
-  form(T('atr.finish'), `<p><b>${esc(c.name)}</b>, ${esc(roleName(c.role))}</p><p>${a('finishText')}</p>${l.length ? `<p class="tip warn" style="margin:0">${a('lack', { list: l.map(d => d.name).join(', ') })}</p>` : ''}
+  form(T('atr.finish'), `<p><b>${esc(c.name)}</b>, ${esc(roleName(c.role))}</p><p>${a('finishText')}</p>${l.length ? `<p class="tip warn" style="margin:0">${a('lack', { list: l.join(', ') })}</p>` : ''}
     <label>${a('approvedBy')}<input class="f" name="by" maxlength="200" autocomplete="off"></label><label>${a('approvedOn')}<input class="f" type="date" name="on"></label>`, [[T('atr.finishYes'), 'p', async data => {
     if (!c.role) return T('errors.need_role'); if (!data.get('by').trim() || !data.get('on')) return T('errors.need_approval');
     await api.selection.member(c.id, data.get('by'), data.get('on')); await saved();
@@ -190,21 +229,29 @@ function finish() {
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const redraw = () => { const y = scrollY; drawSettings(); scrollTo(0, y); };
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), add: () => editCandidate(), edit: () => editCandidate(card.data), next: nextStage, stage: pickStage, invite, finish, doc: b => checkDoc(b.dataset.id), file: showFile, saveSet: saveSettings,
+  start, out: () => api.signOut(), close: () => dlg.close(), add: () => editCandidate(), edit: () => editCandidate(card.data), next: nextStage, stage: pickStage, invite, finish, doc: b => checkDoc(b.dataset.id), file: showFile, form: () => checkForm().catch(e => { toast(errT(e)); quiet(); }), health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), saveSet: saveSettings,
   end: () => form(T('atr.endSure'), `<p>${a('endText', { name: open1().name })}</p>`, [[T('atr.endYes'), 'c', async () => { await api.selection.end(here(), true); await saved(); }]]),
   resume: () => api.selection.end(here(), false).then(saved, e => { toast(errT(e)); quiet(); }),
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
   more: b => { if (b.dataset.l === 'stages') draft.stages.push({ id: newId(), name: '', info: '' }); else draft.docs.push({ id: newId(), name: '', note: '', stage: draft.stages[0].id, type: 'file', kind: null, must: true, dated: false, medic: false }); redraw(); [...document.querySelectorAll(`[data-l=${b.dataset.l}][data-f=name]`)].at(-1).focus(); },
   move: b => { const l = draft[b.dataset.l], i = +b.dataset.i, j = i + +b.dataset.by; [l[i], l[j]] = [l[j], l[i]]; redraw(); },
+  fmore: b => {
+    if (b.dataset.i) draft.form.sections[+b.dataset.i].fields.push({ id: newId(), label: '', note: '', type: 'text', options: [], must: false, map: null }); else draft.form.sections.push({ id: openPart = newId(), name: '', health: false, fields: [] });
+    redraw(); const n = b.dataset.i ?? draft.form.sections.length - 1, l = document.querySelectorAll(`[data-p^="form.sections.${n}."][data-p$="${b.dataset.i ? '.label' : '.name'}"]`); l[l.length - 1].focus();
+  },
+  fmove: b => { const l = at(b.dataset.at), i = +b.dataset.i, j = i + +b.dataset.by; [l[i], l[j]] = [l[j], l[i]]; redraw(); },
+  fdrop: b => { at(b.dataset.at).splice(+b.dataset.i, 1); redraw(); },
   drop: b => {
     const l = draft[b.dataset.l], i = +b.dataset.i, used = b.dataset.l === 'stages' ? draft.docs.filter(d => d.stage === l[i].id) : [];
     if (used.length) return toast(T('atr.set.stageBusy', { list: used.map(d => d.name).join(', ') }));
+    if (b.dataset.l === 'stages' && draft.form_stage === l[i].id) return toast(T('ank.set.stageBusy'));
     if (b.dataset.l === 'stages' && state.list.some(c => c.stage === l[i].id)) return toast(T('errors.stage_used'));
     l.splice(i, 1); redraw();
   },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });
-addEventListener('input', e => { const x = e.target, { l, i, f } = x.dataset; if (x.id === 'keep') draft.keep = x.checked; else if (l && f) draft[l][+i][f] = x.type === 'checkbox' ? x.checked : f === 'kind' ? x.value || null : x.value; });
+addEventListener('toggle', e => { const id = e.target.dataset?.part; if (id && e.target.open) openPart = id; else if (id === openPart) openPart = ''; }, true);
+addEventListener('input', e => { const x = e.target, { l, i, f } = x.dataset; if (x.dataset.p) setAt(x); else if (x.id === 'keep') draft.keep = x.checked; else if (l && f) draft[l][+i][f] = x.type === 'checkbox' ? x.checked : f === 'kind' ? x.value || null : x.value; });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
 addEventListener('hashchange', () => { if (!state) return; card = null; draft = null; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
 addEventListener('focus', quiet); addEventListener('online', quiet);
