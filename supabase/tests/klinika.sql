@@ -172,7 +172,17 @@ select bandymas.draudziama($$select public.set_clinic_staff(bandymas.misija(), b
 select bandymas.kaip('k.vad', false);
 select bandymas.lygu((select count(*) from jsonb_array_elements(public.clinic_card((bandymas.v(1)).id) -> 'log') x where x ->> 'by' = 'k.keicia' and x ->> 'action' = 'opened'), 1::bigint, 'valdymo grandies atidarymas irasytas');
 
--- 7. Netekus misijos netenkama ir klinikos
+-- 7. Pacientai be vardo
+select bandymas.lygu(array[(bandymas.v(1)).unknown_no, (bandymas.v(2)).unknown_no, (bandymas.v(3)).unknown_no], array[null, 1, 2], 'be vardo sunumeruoti is eiles, su vardu numerio negauna');
+select bandymas.lygu(bandymas.bukle() ->> 'next_unknown', '3', 'suzinojus varda numeris kitam neatiduodamas');
+select bandymas.kaip('k.reg', false);
+select public.clinic_urgent(bandymas.misija(), '00000000-0000-4000-8000-000000000002');
+select bandymas.lygu((bandymas.v(4)).unknown_no, 3, 'skubus gauna kita numeri');
+select public.clinic_save_reg((bandymas.v(4)).id, 1, '{"name":"Vardas"}');
+select public.clinic_save_reg((bandymas.v(4)).id, 2, '{"name":""}');
+select bandymas.lygu((bandymas.v(4)).unknown_no, 3, 'istrynus varda lieka tas pats numeris');
+
+-- 8. Netekus misijos netenkama ir klinikos
 select bandymas.kaip('k.adm');
 select public.set_item_right(bandymas.misija(), bandymas.id('k.med'), 0);
 select bandymas.kaip('k.med', false);
