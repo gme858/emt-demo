@@ -361,6 +361,8 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Niekas netrinama: išimta užduotis ir jos žymėjimai lieka bazėje su `active = false`, bet lange neberodomi. Kasdienių „atlikta“ į misijos žurnalą nerašoma.
 - Pavyzdžiai lange („Pridėti iš pavyzdžių“) yra tik pasiūlymas, tai ne SOP sąrašas.
 - Į misijos serverį užduotys dar nekeliauja, todėl jame šis langas nerodomas (`EMT_CONFIG.base`).
+- Paruošti sąrašai (migracija `20270731000000_uzduociu_sarasai.sql`): `list` ir `step` stulpeliai, sąrašas pridedamas iš `job_templates` per `job_list`, išimamas per `job_list_off` (pažymėti darbai lieka). Sąrašų turinys laikomas tik duomenų bazėje, į saugyklą nekeliamas. Eilė tik rodoma. Visą sąrašą mato visi misijos nariai, „Mano darbuose“ – tik artimiausias savo darbas.
+- Užduotis gali būti skirta kelioms rolėms ir keliems žmonėms (migracija `20270806000000_uzduotis_keliems.sql`, `roles` ir `crew_ids`). Žymėjimas vienas visiems. `role` ir `crew_id` lieka tik senesnėms užduotims.
 - Bandymai: `supabase/tests/uzduotys.sql`.
 
 ### Įvykių registras ir incidentai
