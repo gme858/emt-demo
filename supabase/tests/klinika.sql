@@ -408,6 +408,74 @@ select bandymas.lygu(public.clinic_meds(bandymas.misija()) #>> '{cd,0,rev,ok}', 
 select bandymas.kaip('k.adm');
 select bandymas.draudziama($$select public.clinic_meds(bandymas.misija())$$, 'denied', 'nepaskirtas administratorius vaistu nemato');
 
+-- 7e. Alergijų grupės (sąrašas laukia gydytojo patikros)
+reset role;
+create function bandymas.alergija(alergija text, vaistas text) returns boolean language sql as $$ select private.clinic_allergic(jsonb_populate_record(v, jsonb_build_object('allergy', 'yra', 'allergy_text', alergija)), vaistas) from public.clinic_visits v where id = bandymas.pac(5) $$;
+select bandymas.lygu(bandymas.alergija(a, d), t, a || ' ir ' || d || ': ' || case when t then 'ispeja' else 'neispeja' end) from (values
+  ('Penicilinui', 'Amoksicilinas 500 mg', true), ('penicilina', 'Amoxicillin/clavulanate', true), ('Amoksicilinui', 'Piperacilinas', true), ('Penicilinui', 'Ceftriaxone 1 g', true), ('Cefazolinui', 'Benzilpenicilinas', true), ('Penicilinui', 'Meropenemas', true),
+  ('Penicilinui', 'Azitromicinas', false), ('Penicilinui', 'Klindamicinas', false), ('Sulfonamidams', 'Biseptol', true), ('Sulfa', 'Co-trimoxazole', true), ('Sulfonamidams', 'Magnio sulfatas', false), ('Magnio sulfatui', 'Biseptol', false),
+  ('Aspirinui', 'Ibuprofenas', true), ('NVNU', 'Ketoprofenas', true), ('Ibuprofenui', 'Diclofenacum', true), ('Aspirinui', 'Paracetamolis', false), ('Eritromicinui', 'Azithromycin', true), ('Ciprofloksacinui', 'Levofloxacin', true), ('Doksiciklinui', 'Doxycycline', true),
+  ('Lidokainui', 'Bupivakainas', true), ('Metronidazolui', 'Tinidazolas', true), ('Žemės riešutams', 'Amoksicilinas', false), ('Vaistams nuo skausmo', 'Ibuprofenas', false)) x(a, d, t);
+select bandymas.kaip('k.med', false);
+select bandymas.lygu(jsonb_array_length(public.clinic_card(bandymas.pac(5)) #> '{parts,groups}') > 5, true, 'langas gauna ta pati grupiu sarasa');
+select bandymas.draudziama($$select bandymas.duoti('{"v_vaistas":"Amoksicilinas"}')$$, 'missing:v_alergija', 'tos pacios grupes vaistui butina priezastis');
+
+-- 7f. Siuntimas, kontrolė ir paciento lapai
+create function bandymas.siusti(ats jsonb default '{}', laukai jsonb default '{}') returns void language sql as $$ select public.clinic_save_ref(bandymas.pac(5), bandymas.pv(5), jsonb_build_object('v', '{"r_kam":"Hospital Central","r_diagnoze":"Fractura","r_priezastis":"Cirugia"}'::jsonb || ats, 'fields', laukai)) $$;
+create function bandymas.zingsnis(kas text, tekstas text default '', kada timestamptz default now()) returns void language sql as $$ select public.clinic_ref_step(bandymas.pac(5), bandymas.pv(5), kas, kada, tekstas) $$;
+create function bandymas.truksta() returns text language sql as $$ select string_agg(x, ' ' order by x collate "C") from jsonb_array_elements_text(public.clinic_card(bandymas.pac(5)) -> 'ref_lack') x $$;
+select bandymas.kaip('k.reg', false);
+select bandymas.draudziama($$select bandymas.siusti()$$, 'denied', 'registracija nesiuncia');
+select bandymas.draudziama($$select public.clinic_followup(bandymas.misija())$$, 'denied', 'registracija kontroles saraso nemato');
+select bandymas.kaip('k.keicia');
+select bandymas.draudziama($$select bandymas.siusti()$$, 'denied', 'valdymo grandis siuntimo nekeicia');
+select bandymas.kaip('k.med', false);
+select bandymas.draudziama($$select bandymas.zingsnis('go')$$, 'conflict', 'be siuntimo isvykti negalima');
+select bandymas.draudziama($$select bandymas.siusti('{"r_kam":" "}')$$, 'missing:r_kam', 'butina nurodyti istaiga');
+select bandymas.draudziama($$select bandymas.siusti('{"r_veza":"oru"}')$$, 'bad_value:r_veza', 'nezinomas transportas atmetamas');
+select bandymas.draudziama($$select bandymas.siusti('{"r_patikra":["kita"]}')$$, 'bad_value:r_patikra', 'nezinomas patikros punktas atmetamas');
+select bandymas.siusti('{"r_veza":"vietos","r_vadovas":"taip"}', '{"perd_vieta":"Valencia","perd_tikslas":"stacionarus"}');
+select bandymas.lygu(public.clinic_card(bandymas.pac(5)) #>> '{data,perd_vieta}' || (public.clinic_card(bandymas.pac(5)) #> '{data,ref,v}' ? 'r_vadovas')::text, 'Valenciafalse', 'siuntimo laukai issaugoti, vadovo leidimas tik savo transportui');
+select bandymas.lygu(bandymas.truksta() like '%p_stabilus%' and bandymas.truksta() like '%r_valdzia%' and bandymas.truksta() not like '%r_vadovas%', true, 'matyti, ko truksta');
+select bandymas.siusti('{"r_veza":"mes","r_valdzia":"taip","r_informuota":"taip","r_transportas":"taip","r_sutikimas":"pasirase","r_patikra":["tapatybe","dokumentai","izoliacija","skausmas","deguonis","stabilus","iranga"]}');
+select public.clinic_add(bandymas.pac(5), bandymas.pv(5), 'vital', '00000000-0000-4000-8000-0000000000d1', now() - interval '1 minute', '{"pulsas":"80"}');
+select bandymas.lygu(replace(bandymas.truksta(), 'exam ', ''), 'r_lydi r_pavaduotojas r_vadovas', 'savo transportui butinas vadovas, pavaduotojas ir lydintis');
+select public.clinic_void(bandymas.pac(5), bandymas.pv(5), 'vital', '00000000-0000-4000-8000-0000000000d1', 'x');
+select bandymas.lygu((select count(*) from jsonb_array_elements(public.clinic_card(bandymas.pac(5)) #> '{data,vitals}') where not value ? 'void' and (value ->> 'at')::timestamptz > now() - interval '1 hour') > 0 or bandymas.truksta() like '%vital%', true, 'klaidingas matavimas neuzskaitomas');
+select bandymas.draudziama($$select bandymas.zingsnis('go')$$, 'missing:r_be', 'trukstant butina priezastis');
+select bandymas.draudziama($$select bandymas.zingsnis('go', 'Skubu', now() + interval '1 hour')$$, 'bad_value:kada', 'isvykimas ne ateityje');
+select bandymas.zingsnis('go', 'Skubu');
+select bandymas.lygu(public.clinic_card(bandymas.pac(5)) #> '{data,ref,go,lack}' ? 'r_vadovas', true, 'kas liko nepadaryta, irasyta');
+select bandymas.draudziama($$select bandymas.siusti()$$, 'conflict', 'isvykus siuntimas nekeiciamas');
+select bandymas.draudziama($$select bandymas.zingsnis('go', 'x')$$, 'conflict', 'antra karta isvykti negalima');
+select bandymas.draudziama($$select bandymas.zingsnis('undo')$$, 'missing:void_reason', 'atsaukiant butina priezastis');
+select bandymas.zingsnis('undo', 'Sugedo automobilis');
+select bandymas.lygu(public.clinic_card(bandymas.pac(5)) #> '{data,ref}' ? 'go', false, 'isvykimas atsauktas');
+select bandymas.zingsnis('go', 'Skubu');
+select bandymas.draudziama($$select bandymas.zingsnis('got')$$, 'missing:r_prieme', 'butina kas prieme');
+select bandymas.zingsnis('got', 'Dr. Perez');
+select bandymas.draudziama($$select bandymas.zingsnis('undo', 'x')$$, 'conflict', 'priimto atsaukti negalima');
+select bandymas.draudziama($$select bandymas.prideti(5, 'ctrl', '{"k_data":"2020-01-01","k_kodel":"x"}')$$, 'bad_value:k_data', 'kontrole ne praeityje');
+select bandymas.draudziama($$select bandymas.prideti(5, 'ctrl', jsonb_build_object('k_data', current_date + 3))$$, 'missing:k_kodel', 'kontrolei butina priezastis');
+select bandymas.prideti(5, 'ctrl', jsonb_build_object('k_data', current_date + 3, 'k_kodel', 'Perrisimas', 'k_kur', 'Clinic'), now(), '00000000-0000-4000-8000-0000000000e1');
+select bandymas.draudziama($$select bandymas.prideti(5, 'slip', '{"sl_kalba":"lt"}')$$, 'missing:sl_dalys', 'lapui butina bent viena dalis');
+select bandymas.draudziama($$select bandymas.prideti(5, 'slip', '{"sl_kalba":"fr","sl_dalys":["nuorasas"]}')$$, 'bad_value:sl_kalba', 'nezinoma kalba atmetama');
+select bandymas.draudziama($$select bandymas.prideti(5, 'slip', '{"sl_kalba":"es","sl_dalys":["nuorasas"],"sl_diagnoze":"Lūžis"}')$$, 'missing:sl_isversta', 'kita kalba butina patvirtinti vertima');
+select bandymas.draudziama($$select bandymas.prideti(5, 'slip', '{"sl_kalba":"es","sl_dalys":["vaistai"]}')$$, 'slip_no_meds', 'be namo skirtu vaistu lenteles nera');
+select bandymas.prideti(5, 'rx', '{"v_vaistas":"Paracetamolis","v_doze":"500 mg","v_kelias":"po","v_daznis":"3 k./d.","v_kur":"namo","v_dienos":"3","v_rytas":"1","v_vakaras":"1"}');
+select bandymas.prideti(5, 'slip', '{"sl_kalba":"es","sl_dalys":["vaistai","nuorasas"]}');
+select bandymas.lygu(concat_ws(' ', bandymas.irasas(5, 'slips', 0) #>> '{v,meds,0,v_rytas}', (bandymas.irasas(5, 'slips', 0) #> '{v,meds,0}') ? 'v_daznis', bandymas.irasas(5, 'slips', 0) #>> '{v,ctrl,k_kur}', (bandymas.irasas(5, 'slips', 0) #> '{v,ctrl}') ? 'k_kodel', bandymas.irasas(5, 'slips', 0) #>> '{v,kam}'), '1 f Clinic f Hospital Central', 'lape vaistai, kontrole ir istaiga, be neisverstu tekstu');
+select bandymas.prideti(5, 'rx', '{"v_vaistas":"Metoklopramidas","v_doze":"10 mg","v_kelias":"iv","v_daznis":"1 k.","v_kur":"klinikoje","v_rytas":"1"}');
+select bandymas.lygu(exists (select 1 from jsonb_array_elements(public.clinic_card(bandymas.pac(5)) #> '{data,rx}') where value #>> '{v,v_vaistas}' = 'Metoklopramidas' and value -> 'v' ? 'v_rytas'), false, 'klinikoje duodamam vaistui dienos lentele nesaugoma');
+select bandymas.lygu(jsonb_array_length(public.clinic_followup(bandymas.misija()) -> 'ctrls') || ' ' || jsonb_array_length(public.clinic_followup(bandymas.misija()) -> 'refs'), '1 1', 'kontrole ir siuntimas misijos sarase');
+select bandymas.draudziama($$select public.clinic_ctrl_done(bandymas.pac(5), bandymas.pv(5), '00000000-0000-4000-8000-0000000000e1', '', '')$$, 'missing:k_baigtis', 'butina kontroles baigtis');
+select public.clinic_ctrl_done(bandymas.pac(5), bandymas.pv(5), '00000000-0000-4000-8000-0000000000e1', 'atvyko', 'Gyja');
+select bandymas.lygu(public.clinic_followup(bandymas.misija()) #>> '{ctrls,0,rev,res}', 'atvyko', 'kontroles baigtis irasyta');
+select bandymas.kaip('k.keicia');
+select bandymas.lygu(public.clinic_followup(bandymas.misija()) ? 'nodate', true, 'valdymo grandis mato kontroles sarasa');
+select bandymas.kaip('k.reg', false);
+select bandymas.lygu((public.clinic_card(bandymas.pac(5)) -> 'data') ?| '{ref,ctrls,slips,perd_vieta}' or public.clinic_card(bandymas.pac(5)) -> 'ref_lack' <> 'null', false, 'registracija siuntimo korteleje nemato');
+
 -- 8. Netekus misijos netenkama ir klinikos
 select bandymas.kaip('k.adm');
 select public.set_item_right(bandymas.misija(), bandymas.id('k.med'), 0);

@@ -145,10 +145,11 @@ select bandymas.lygu((select count(*)::int from jsonb_array_elements(public.home
 
 -- Rezultatas įrašomas į mokymus
 reset role;
-insert into public.trainings (id, team_id, title, who, state, months, by_name) values ('t3', 'lt-emt', 'Įvadiniai', 'cand', 'open', 12, 'B');
+insert into public.trainings (id, team_id, title, who, state, months, hours, by_name) values ('t3', 'lt-emt', 'Įvadiniai', 'cand', 'open', 12, 24, 'B');
 insert into public.training_parts (id, team_id, training_id, sort, kind, title) values ('d1', 'lt-emt', 't3', 1, 'text', 'Skaityti'), ('d2', 'lt-emt', 't3', 2, 'meet', 'Praktika');
 insert into public.candidates (id, team_id, name, role, stage) values ('k5', 'lt-emt', 'B Penktas', 'gydytojas', 'm'), ('k6', 'lt-emt', 'B Šeštas', 'gydytojas', 'm');
 create function bandymas.irasai(k text) returns integer language sql security definer as $$ select count(*)::int from public.training_passes where training_id = 't3' and (candidate_id = k or crew_id = k) $$;
+create function bandymas.val() returns numeric language sql security definer as $$ select hours from public.training_passes where training_id = 't3' and crew_id = 'n5' $$;
 select bandymas.kaip('b.atr');
 insert into bandymas.k select 'j', public.group_save('lt-emt', null, null, bandymas.f('{"name": "Su praktika", "people": ["k5", "k6"], "course": "t3"}'));
 select bandymas.lygu(bandymas.kas(bandymas.g('j'), 'k5') -> 'studied', 'false'::jsonb, 'pasiruošimas neatliktas');
@@ -173,6 +174,18 @@ select bandymas.lygu(bandymas.irasai('n5'), 0, 'pataisius ir nario įrašas atš
 select public.group_mark(bandymas.g('j'), 7, '[{"id": "k5", "result": "passed"}]', true);
 select bandymas.lygu(bandymas.irasai('n5'), 1, 'pažymėjus jau nariui įrašas jo kortelėje');
 select bandymas.lygu(bandymas.irasai('k1'), 0, 'kursas be praktinės dalies neužskaitomas');
+select bandymas.lygu(bandymas.val(), 24.0, 'neįrašius imamos kurso valandos');
+select bandymas.draudziama($$select public.group_mark(bandymas.g('j'), 8, '[]', true, 0)$$, 'group_hours', 'nulis valandų netinka');
+select bandymas.draudziama($$select public.group_mark(bandymas.g('j'), 7, '[]', true, 30)$$, 'conflict', 'pasenusi versija netinka');
+select public.group_mark(bandymas.g('j'), 8, '[]', true, 30.5);
+select bandymas.lygu(bandymas.val(), 30.5, 'tikros valandos įrašytos ir į esamą įrašą');
+select bandymas.lygu(bandymas.irasai('n5'), 1, 'taisant valandas naujas įrašas neatsiranda');
+select bandymas.lygu(bandymas.gr(bandymas.g('j')) -> 'hours', '30.5'::jsonb, 'grupė rodo trukmę');
+select bandymas.lygu(bandymas.gr(bandymas.g('j')) -> 'course_hours', '24.0'::jsonb, 'grupė rodo kurso valandas');
+select public.group_mark(bandymas.g('j'), 9, '[]', true, null);
+select bandymas.lygu(bandymas.val(), 24.0, 'išvalius grįžta kurso valandos');
+select bandymas.kaip('b.mato');
+select bandymas.draudziama($$select public.group_mark(bandymas.g('j'), 10, '[]', true, 5)$$, 'denied', 'tik matantis valandų nekeičia');
 
 -- Nustatymai
 select bandymas.kaip('b.adm');
