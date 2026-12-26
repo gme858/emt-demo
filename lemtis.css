@@ -72,6 +72,7 @@ main>h2,main>div>h2{font-size:28px}
 .box>h2{font-size:24px}.box>h3{font-size:22px;margin-bottom:12px}
 .li{border-top:1px solid var(--line);padding:14px 0;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center}
 .wait{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;border-radius:16px;background:var(--pale);color:inherit;text-decoration:none;padding:18px 24px;font-size:18px}
+.wait.soon{background:var(--warnP)}.wait.late{background:var(--badP);color:var(--badT)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
 .tile{min-height:176px;border-radius:16px;background:var(--card);color:inherit;text-decoration:none;padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
 .tile b{display:block;font-size:27px;line-height:1.1}.tile .mut{display:block;margin-top:6px}.tile strong{font-weight:600}

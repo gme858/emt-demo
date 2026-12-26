@@ -2,13 +2,14 @@
 window.TEKSTAI.lt.zur = {
   title: 'Kas, kada ir ką darė', note: 'Įrašai saugomi be termino, programoje jų pakeisti ar ištrinti negali niekas.', noteNames: 'Įrašų pavadinimus matote tik tų modulių, kuriuos Jums leista matyti.',
   unlocked: 'Dėmesio: šių žurnalų užraktas neveikia: {list}. Praneškite sistemos prižiūrėtojui.',
-  area: 'Sritis', all: 'Visos sritys', areas: { login: 'Prisijungimai', teises: 'Paskyros ir teisės', proj: 'Projektai', inv: 'Inventorius', kom: 'Personalas', atr: 'Atranka', mok: 'Mokymai', mis: 'Misijos', klin: 'Klinika' },
+  area: 'Sritis', all: 'Visos sritys', areas: { login: 'Prisijungimai', teises: 'Paskyros ir teisės', proj: 'Projektai', inv: 'Inventorius', kom: 'Personalas', atr: 'Atranka', mok: 'Mokymai', mis: 'Misijos', klin: 'Klinika', bib: 'Bendri dokumentai' },
   who: 'Žmogus', whoHint: 'Vardas arba jo dalis', from: 'Nuo', to: 'Iki', search: 'Rodyti', clear: 'Išvalyti', none: 'Pagal šiuos filtrus įrašų nėra.', nobody: 'Nežinomas vartotojo vardas', system: 'Sistema',
   save: 'Atsisiųsti', saving: 'Ruošiama…', saved: 'Atsisiųsta įrašų: {n}', file: 'LEMTis-veiksmu-zurnalas', head: ['Laikas (Lietuvos)', 'Kas', 'Sritis', 'Veiksmas', 'Kur', 'IP adresas', 'Įrenginys'],
   other: 'Kitas veiksmas ({action})', limit: 'daugiau bandymų tą valandą neįrašoma', period: 'laikotarpis: {from} – {to}', start: 'pradžia', end: 'dabar', unknown: 'nežinoma',
   /* pagal žurnalą: veiksmo kodas ir jo aprašymas */
   acts: {
     action: { login: 'Prisijungė', logout: 'Atsijungė arba prisijungimas nutrauktas', login_failed: 'Neteisingas slaptažodis', code_asked: 'Telefono kodas neteisingas arba neįvestas', code_ok: 'Įvedė teisingą telefono kodą', phone_on: 'Susietas telefonas', phone_off: 'Atsietas telefonas', password: 'Pakeistas slaptažodis', log_export: 'Atsisiuntė šį žurnalą',
+      lib_new: 'Įkėlė bendrą dokumentą', lib_version: 'Įkėlė naują bendro dokumento versiją', lib_edit: 'Pakeitė bendro dokumento aprašą', lib_ask: 'Paprašė susipažinti su dokumentu arba pakeitė terminą', lib_ask_off: 'Atšaukė prašymą susipažinti', lib_gone: 'Išėmė bendrą dokumentą', lib_back: 'Grąžino bendrą dokumentą', lib_read: 'Susipažino su dokumentu', lib_remind: 'Priminė nesusipažinusiems',
       answer_insert: 'Įrašė nario atsakymą, ar gali vykti', answer_update: 'Pakeitė nario atsakymą, ar gali vykti', answer_delete: 'Pašalino nario atsakymą, ar gali vykti', packed_insert: 'Pažymėjo, ką narys pasiėmė', packed_update: 'Pakeitė, ką narys pasiėmė',
       stock_insert: 'Pridėjo įrangos ar atsargų patikrą', stock_update: 'Pakeitė įrangos ar atsargų patikrą', stock_delete: 'Ištrynė įrangos ar atsargų patikrą', team_comp_insert: 'Sukūrė standartinę komandos sudėtį', team_comp_update: 'Pakeitė standartinę komandos sudėtį', badge_setup_insert: 'Nustatė pažymėjimų kontaktus', badge_setup_update: 'Pakeitė pažymėjimų kontaktus',
       training_insert: 'Sukūrė kursą', training_update: 'Pakeitė kursą, jo būseną arba priminė', training_part_insert: 'Pridėjo kurso dalį', training_part_update: 'Pakeitė arba pašalino kurso dalį', training_pass_insert: 'Baigė kursą' },
