@@ -36,7 +36,7 @@ window.TEKSTAI = {
     notices: 'Pranešimai', noticesNone: 'Naujų pranešimų nėra.', ownChange: '{who} pakeitė savo paties teises', ok: 'Susipažinau',
 
     /* administravimas */
-    tabPeople: 'Žmonės ir teisės', tabLog: 'Pakeitimų žurnalas', tabBoxes: 'Dėžės', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
+    tabPeople: 'Žmonės ir teisės', tabLog: 'Pakeitimų žurnalas', tabBoxes: 'LEMTis dėžės', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
     edit: 'Redaguoti', org: 'Organizacija, kuriai atstovauja', noOrg: 'organizacija nenurodyta', viewAs: 'Žiūrėti šio žmogaus akimis', viewAsTitle: 'Ką mato {name}', viewAsText: 'Taip atrodo šio žmogaus pradžios langas. Pats žmogus apie tai nesužino, nieko pakeisti čia negalima.', noAppsHe: 'Šis žmogus nemato jokios aplikacijos.',
     resetPw: 'Naujas slaptažodis', resetCode: 'Atstatyti telefono kodą', turnOff: 'Išjungti prieigą', turnOn: 'Įjungti prieigą', remove: 'Ištrinti paskyrą',
     isOff: 'Prieiga išjungta', tempPw: 'Dar nesusikūrė savo slaptažodžio', adminsSystem: 'Administruoja sistemą', adminsModule: 'Administruoja: {list}', noAdmin: 'Be administratoriaus teisių',
@@ -54,6 +54,10 @@ window.TEKSTAI = {
       title: 'LEMTis dėžės', note: 'Serveriai, kurie misijos bazėje veikia be interneto. Kol misija dėžėje, čia ją galima tik peržiūrėti.', none: 'Dėžių dar nėra.', off: 'Šioje aplinkoje dėžės dar neįjungtos.',
       states: { ruosiama: 'Ruošiama', parengta: 'Parengta', misijoje: 'Misijoje', grizo: 'Grąžinta', prarasta: 'Prarasta' }, spare: 'dirba atsarginė', mission: 'Misija: {name}',
       ready: 'Parengta: dėžė pati atsinaujina, misija dar keičiama čia. Naujausi duomenys dėžėje {at}.', fresh: 'Komandos duomenys dėžėje atnaujinti {at}.',
+      syncs: 'Sinchronizavimas', syncLast: 'Paskutiniai pakeitimai {at}:', syncAll: 'Ankstesni', syncNone: 'Pakeitimų dar nekeliavo.', syncFirst: 'įrašyta visa misija', dirs: { is_dezes: 'iš dėžės', i_deze: 'į dėžę' },
+      /* rūšis: [pavadinimas, lentelės]; žurnalo įrašai atskirai nerodomi, nes jie lydi kitus pakeitimus */
+      kinds: { patients: ['nauji pacientai', ['patients']], visits: ['pacientų kortelės', ['clinic_visits']], mission: ['misijos duomenys', ['missions', 'module_items']], rotations: ['rotacijos', ['rotations']], answers: ['narių atsakymai', ['rotation_answers']], roster: ['komandos sudarymas', ['team_sheets', 'team_picks']],
+        notices: ['pranešimai', ['callouts', 'team_notices']], clinic: ['klinikos pareigos', ['clinics', 'clinic_staff']], crew: ['nariai', ['crew']], docs: ['dokumentų galiojimas', ['docs']], people: ['paskyros ir teisės', ['people']], stock: ['įrangos patikra', ['stock']], fields: ['kortelės laukai', ['templates']], comp: ['standartinė sudėtis', ['comp']], log: ['žurnalas', ['mission_log', 'clinic_log']] },
       waitingFor: 'Laukia, kol dėžėje bus įvestas kodas. Paruošta {at}.', seen: 'Paskutinį kartą atsiliepė {at}.', quiet: 'Neatsiliepia ilgiau nei 10 min.', quietNote: 'Dažniausiai tai reiškia, kad bazėje nėra interneto. Dėžė gali veikti toliau.',
       synced: 'Viskas išsiųsta.', waiting: 'Dar neišsiųsta įrašų: {n}.', patients: 'Pacientų: {n}.', back: 'Grąžinta {at}, duomenys sutapo.', lostAt: 'Pažymėta prarasta {at}. Paskutinį kartą atsiliepė: {seen}.', never: 'niekada',
       add: 'Paruošti dėžę', addTitle: 'Nauja dėžė', name: 'Dėžės pavadinimas', pick: 'Misija', pickOne: 'Pasirinkite misiją', noMissions: 'Nėra misijos, kurią būtų galima perduoti.', make: 'Gauti kodą', bad: 'Įrašykite pavadinimą ir pasirinkite misiją.',
