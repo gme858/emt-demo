@@ -1,5 +1,5 @@
 -- Kitų komandų aplinkos: kūrimas, laikina pagalba, užšaldymas, archyvas ir visų vartotojų išjungimas.
--- Paleidžiama vieną kartą po 20270709000000_aktyvios_misijos.sql. Nuo 20270710 ir 20270712 migracijų nepriklauso, tinka bet kuri tvarka.
+-- Paleidžiama vieną kartą po 20270714000000_isvykos.sql.
 --
 -- Taisyklės:
 --  * platformos administratorius (platform_admins) – lygis virš komandų. Jis tvarko aplinkas, bet jų turinio nemato;
