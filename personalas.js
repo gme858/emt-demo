@@ -7,7 +7,7 @@ const t = (key, v = {}) => esc(T(key, v)), k = (key, v) => t('kom.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, roleName = r => T('mis.roles')[r] || r, kindName = d => T('kom.kinds')[d.kind] || d.kind;
 
-let access = null, team = null, state = null, card = null, sheet = null, cardOf = '', find = '', role = '';
+let access = null, team = null, state = null, card = null, sheet = null, photo = null, cardOf = '', find = '', role = '';
 const open1 = () => state?.crew.find(c => c.id === location.hash.slice(1)), canEdit = () => state.level >= 2;
 
 let toastTimer = 0;
@@ -28,9 +28,10 @@ async function start() {
 }
 async function load() {
   const next = await api.crew.list(team.id), id = location.hash.slice(1), c = next.level >= 2 && next.crew.some(c => c.id === id) ? await api.crew.card(id) : null;
-  const f = next.crew.some(c => c.id === id) ? await api.form.crew(id) : null;
+  const has = next.crew.some(c => c.id === id), old = photo?.id === id ? photo : null;
+  const [f, ph] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0)]) : [null, null];
   state = next; if (location.hash.slice(1) !== id) return;
-  sheet = f; card = c; cardOf = c ? id : ''; draw();
+  sheet = f; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
 const quiet = () => { if (team && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
@@ -72,11 +73,15 @@ function rows() {
   const list = state.crew.filter(c => plain(c.name).includes(plain(find.trim())) && (!role || c.role === role || c.also.includes(role))).sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name, 'lt'));
   return list.map(c => `<a class="li person" href="#${esc(c.id)}" data-key="${esc(c.id)}"><span class="grow"><b>${esc(c.name)}</b><span class="mut">${roles(c)}</span></span><span class="docs">${!c.active ? `<span class="tag none">${k('offTag')}</span>` : `<span class="tag ${c.ok ? 'good' : ''}">${k(c.ok ? 'ready' : 'notReady')}</span>${blocks(c).map(tag).join('')}`}</span></a>`).join('') || `<p class="mut">${k('notFound')}</p>`;
 }
+function picture(c, edit) {
+  const p = photo?.id === c.id ? photo : null; if (!p || (!p.data && !edit)) return '';
+  return `<div class="pic">${p.data ? `<img src="data:image/jpeg;base64,${p.data}" alt="${k('photo.alt', { name: c.name })}">` : `<span>${k('photo.none')}</span>`}${edit ? `<button class="b" data-do="photo" data-key="photo">${k(p.data ? 'photo.change' : 'photo.add')}</button>` : ''}</div>`;
+}
 function drawCard(c) {
   const edit = canEdit(), bad = blocks(c), soon = todo(c).filter(d => !bad.includes(d) && d.state === 'baigiasi'), v = cardOf === c.id ? card.data.card : null;
   const list = a => a.map(d => kindName(d).toLowerCase()).join(', '), row = f => `<dt>${esc(T('kom.fields')[f])}</dt><dd${v[f] ? '' : ' class="mut"'}>${v[f] ? link(f, v[f]) : k('empty')}</dd>`;
   shell(`<a class="back" href="#">← ${k('all')}</a>
-    <div class="row head"><div class="grow"><h2>${esc(c.name)}</h2><p class="mut">${roles(c)}</p></div>${edit && v ? `<button class="b" data-do="edit">${t('edit')}</button>` : ''}</div>
+    <div class="row head">${picture(c, edit)}<div class="grow"><h2>${esc(c.name)}</h2><p class="mut">${roles(c)}</p></div>${edit && v ? `<button class="b" data-do="edit">${t('edit')}</button>` : ''}</div>
     <section class="box can${!c.active ? '' : c.ok ? ' yes' : ' no'}"><h3>${!c.active ? k('off') : c.ok ? k('can') : k('cannot')}</h3>${c.active && bad.length ? `<p>${k('why', { list: list(bad) })}</p>` : ''}${c.active && soon.length ? `<p>${k('soon', { list: list(soon) })}</p>` : ''}</section>
     <section class="box"><h3>${k('docs')}</h3><p class="mut" style="margin:-6px 0 8px">${k('docsNote')}</p>${c.docs.map(d => `<div class="li"><span class="grow"><b>${esc(kindName(d))}</b>${d.travel ? ` <span class="mut">${k('must')}</span>` : ''}<span class="mut sub">${d.checked ? k('checked', { date: d.checked, by: d.by }) : ''}</span></span><span class="tag ${{ good: 'good', soon: 'soon', bad: '', none: 'none' }[tone(d)]}">${esc(stateText(d))}</span>${edit ? `<button class="b" data-do="doc" data-kind="${d.kind}" data-key="d${d.kind}" aria-label="${k('mark')}: ${esc(kindName(d))}">${k('mark')}</button>` : ''}</div>`).join('')}</section>
     ${sheet && (sheet.parts || sheet.see_health) ? `<section class="box"><h3>${t('ank.title')}</h3><div class="row"><p class="grow mut">${t('ank.checked', { date: sheet.checked })}</p><button class="b" data-do="sheet" data-key="sheet">${t('ank.open')}</button></div></section>` : ''}
@@ -89,6 +94,7 @@ function logText({ action, detail: d }) {
   if (action === 'doc') return T('kom.logs.' + (d.until ? 'docUntil' : 'doc'), { kind: kindName(d), date: d.until });
   const w = key => T('kom.logWhat.' + key, key === 'role' ? { from: roleName(d.role.from), to: roleName(d.role.to) } : {});
   if (action === 'edited' && Object.keys(d).length === 1 && 'active' in d) return w(d.active ? 'on' : 'off');
+  if ('photo' in d) return w(d.photo ? 'photo' : 'photoOff');
   const what = Object.keys(d).flatMap(key => key === 'card' ? [...new Set(d.card.map(f => T('kom.logFields')[f]))] : key === 'active' ? w(d.active ? 'on' : 'off') : w(key));
   return T('kom.logs.' + action, { what: what.join(', ') });
 }
@@ -128,6 +134,49 @@ function editDoc(c, d) {
   });
 }
 
+/* Nuotrauka apkarpoma čia, į duomenų bazę siunčiamas tik rezultatas: 1000 × 1000 taškų JPG, be originale buvusių vietos ir telefono duomenų */
+const PW = 1000, PH = 1000, MIN = 450; /* 450 taškų – apie 38 mm spausdinant 300 taškų colyje */
+async function openPicture(file) {
+  const b = await createImageBitmap(file), s = Math.min(1, 3000 / Math.max(b.width, b.height)), e = document.createElement('canvas');
+  e.width = Math.max(1, Math.round(b.width * s)); e.height = Math.max(1, Math.round(b.height * s));
+  const g = e.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, e.width, e.height); g.drawImage(b, 0, 0, e.width, e.height); b.close();
+  return e;
+}
+function editPhoto() {
+  const c = open1(), { version, data } = photo; let img = null, x = 0, y = 0, turn = 0;
+  form(T('kom.photo.title'), `<p class="mut">${k('photo.demo')}</p><p>${k('photo.tips')}</p><label>${k('photo.file')}<input class="f" style="padding-top:10px" type="file" id="pfile" accept="image/jpeg,image/png,image/webp"></label>
+    <div class="crop" id="crop" hidden><p class="mut" id="cropNote">${k('photo.move')}</p><div><canvas id="cut" width="${PW}" height="${PH}" tabindex="0" role="img" aria-label="${k('photo.area')}" aria-describedby="cropNote"></canvas><i></i></div>
+      <label>${k('photo.zoom')}<input type="range" id="zoom" min="1" max="4" step="0.02" value="1"></label><p class="tip warn" style="margin:0" id="small" role="status" hidden>${k('photo.small')}</p></div>
+    ${data ? `<button type="button" class="b t bad" style="justify-self:start" data-do="photoOff">${k('photo.remove')}</button>` : ''}`, T('save'), async () => {
+    if (!img) return T('errors.need_photo');
+    const url = $('cut').toDataURL('image/jpeg', .9);
+    await api.crew.savePhoto(c.id, version, url.slice(url.indexOf(',') + 1)); toast(T('saved')); await load();
+  });
+  const cut = $('cut'), g = cut.getContext('2d'), scale = () => Math.max(PW / img.width, PH / img.height) * $('zoom').value;
+  const paint = () => {
+    const s = scale(), keep = (v, half, all) => Math.min(Math.max(v, half), all - half);
+    x = keep(x, PW / 2 / s, img.width); y = keep(y, PH / 2 / s, img.height);
+    g.imageSmoothingQuality = 'high'; g.drawImage(img, PW / 2 - x * s, PH / 2 - y * s, img.width * s, img.height * s); $('small').hidden = PW / s >= MIN;
+  };
+  const move = (dx, dy) => { const s = scale(); x -= dx / s; y -= dy / s; paint(); };
+  $('pfile').onchange = async e => {
+    const file = e.target.files[0], my = ++turn, err = $('derr'); if (!file) return; err.hidden = true;
+    let next; try { next = await openPicture(file); } catch (w) { console.warn(w); }
+    if (my !== turn || !cut.isConnected) return;
+    img = next || null; $('crop').hidden = !img;
+    if (!img) { err.textContent = T('errors.bad_photo'); err.hidden = false; return; }
+    $('zoom').value = 1; x = img.width / 2; y = img.height / 2; paint();
+  };
+  $('zoom').oninput = paint;
+  cut.onpointerdown = e => cut.setPointerCapture(e.pointerId);
+  cut.onpointermove = e => { if (cut.hasPointerCapture(e.pointerId) && e.isPrimary) { const r = PW / cut.clientWidth; move(e.movementX * r, e.movementY * r); } };
+  cut.onkeydown = e => { const d = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key]; if (d) { e.preventDefault(); move(...d); } };
+}
+function removePhoto() {
+  const c = open1(), { version } = photo;
+  form(T('kom.photo.sure'), `<p>${k('photo.sureText', { name: c.name })}</p>`, T('kom.photo.remove'), async () => { await api.crew.savePhoto(c.id, version, null); toast(T('saved')); await load(); });
+}
+
 function showSheet() {
   dlg.className = 'wide';
   dlg.innerHTML = `<div class="in"><h2>${t('ank.title')}: ${esc(open1().name)}</h2><div class="sheet">${window.ANKETA.view(sheet)}</div><p class="err" id="derr" role="alert" hidden></p><div class="ft"><button class="b p" data-do="close">${t('done')}</button></div></div>`;
@@ -137,13 +186,13 @@ function showSheet() {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
+  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), photo: editPhoto, photoOff: removePhoto, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });
 addEventListener('input', e => { if (e.target.id === 'find') find = e.target.value; else if (e.target.id === 'role') role = e.target.value; else return; $('rows').innerHTML = rows(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
+addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; photo = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
 addEventListener('focus', () => { if (document.activeElement?.id !== 'find') quiet(); }); addEventListener('online', quiet);
 start();
 })();
