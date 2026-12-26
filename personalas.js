@@ -167,7 +167,7 @@ function trainBox() {
   const now = new Date().toLocaleDateString('sv', { timeZone: 'Europe/Vilnius' }), dead = x => x.until && x.until < now;
   if (!train?.length && !progs?.list.length) return '';
   const prog = x => `<div class="li"><span class="grow"><b>${esc(x.title)}</b>${x.must ? ` <span class="mut">${k('train.must')}</span>` : ''}<span class="mut sub">${k('train.prog', { n: x.n, all: x.all })}</span></span>${x.n >= x.all ? `<span class="tag good">${k('train.progDone')}</span>` : x.due ? `<span class="tag ${x.due < now ? '' : 'soon'}">${k('train.due', { date: x.due })}</span>` : ''}</div>`;
-  return `<section class="box"><h3>${esc(T('modules').mok[0])}</h3>${progs?.hours ? `<p class="mut">${k('train.year', { n: progs.hours })}</p>` : ''}${(progs?.list || []).map(prog).join('')}${(train || []).map(x => `<div class="li"><span class="grow"><b>${esc(x.title)}</b>${x.must ? ` <span class="mut">${k('train.must')}</span>` : ''}${x.at ? `<span class="mut sub">${esc([T('kom.train.at', { date: x.at }), x.hours && T('kom.train.hours', { n: x.hours }), x.by && T('kom.train.by', { name: x.by })].filter(Boolean).join(' · '))}</span>` : ''}</span><span class="tag ${!x.at || dead(x) ? x.at || x.due < now ? '' : 'soon' : 'good'}">${!x.at ? k('train.due', { date: x.due }) : dead(x) ? k('train.over', { date: x.until }) : x.until ? k('train.until', { date: x.until }) : k('train.forever')}</span></div>`).join('')}</section>`;
+  return `<section class="box"><h3>${esc(T('modules').mok[0])}</h3>${progs?.hours ? `<p class="mut">${k('train.year', { n: progs.hours })}</p>` : ''}${(progs?.list || []).map(prog).join('')}${(train || []).map(x => `<div class="li"><span class="grow"><b>${esc(x.title)}</b>${x.must ? ` <span class="mut">${k('train.must')}</span>` : ''}${x.at ? `<span class="mut sub">${esc([T('kom.train.at', { date: x.at }), x.hours && T('kom.train.hours', { n: x.hours }), x.by && T('kom.train.by', { name: x.by })].filter(Boolean).join(' · '))}</span>` : ''}</span><span class="tag ${!x.at || dead(x) ? x.at || x.due < now ? '' : 'soon' : 'good'}">${!x.at ? k('train.due', { date: x.due }) : dead(x) ? k('train.over', { date: x.until }) : x.until ? k('train.until', { date: x.until }) : k('train.forever')}</span>${!x.cert ? '' : canEdit() ? `<button class="b" data-do="openCert" data-id="${esc(x.cert.id)}" data-key="t${esc(x.cert.id)}" aria-label="${k('train.cert')}: ${esc(x.title)}">${k('train.cert')}</button>` : `<span class="mut">${k('train.hasCert')}</span>`}</div>`).join('')}</section>`;
 }
 function badgeBox(c, edit) {
   if (!badge || !c.active) return '';
@@ -304,7 +304,7 @@ function editMember(c, was) {
 const fileField = more => `<label>${k(more ? 'files.fileMore' : 'files.file')}<input class="f" style="padding-top:10px" type="file" name="file" accept="application/pdf,image/jpeg,image/png"></label>`;
 /* grąžina klaidos tekstą arba nieko */
 async function upload(id, file, f) {
-  try { await api.crew.addFile(id, { ...f, ...await FAILAS.read(file) }); } catch (e) { if (!['bad_photo', 'big_file'].includes(e.code)) throw e; return errT(e); }
+  try { await api.crew.addFile(id, { ...f, ...await IKELIMAS.read(file) }); } catch (e) { if (!['bad_photo', 'big_file'].includes(e.code)) throw e; return errT(e); }
 }
 function addFile() {
   const c = open1();
@@ -318,26 +318,9 @@ function dropFile(b) {
   form(T('kom.files.sure'), `<p>${k('files.sureText', { name: f.title || f.name || kindName(f) })}</p>`, T('kom.files.remove'), async () => { await api.crew.dropFile(f.id); toast(T('saved')); await load(); });
 }
 /* nuotrauka parodoma lange, PDF atidaromas naujame skirtuke; į kompiuterį niekas neišsaugoma */
-const openFile = b => { const f = files.files.find(x => x.id === b.dataset.id); return showFile(b, f, f.type === 'application/pdf', () => api.crew.file(f.id)); };
-async function showFile(b, f, pdf, get) {
-  /* kodo paprašoma prieš atidarant skirtuką, kad langas liktų matomas */
-  if (!await api.code.fresh()) try { await window.KODAS(); } catch { return; }
-  const tab = pdf ? window.open('', '_blank') : null, box = $('scan'); b.disabled = true;
-  try {
-    const r = await get(), img = r.type.startsWith('image/') && `<img class="scan" alt="${esc(f.name)}" src="data:${esc(r.type)};base64,${esc(r.data)}">`;
-    /* tikrinant nuotrauka parodoma tame pačiame lange, šalia sprendimo */
-    if (img && box?.isConnected) { box.innerHTML = img; dlg.className = 'wide'; }
-    else if (img) {
-      dlg.className = 'wide'; dlg.innerHTML = `<div class="in"><h2>${esc(f.title || kindName(f))}</h2><p class="mut">${k('files.opens')}</p>${img}<div class="ft"><button class="b p" data-do="close">${t('done')}</button></div></div>`;
-      dlg.showModal(); dlg.scrollTop = 0;
-    } else {
-      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.data), x => x.charCodeAt(0))], { type: 'application/pdf' }));
-      if (tab) tab.location = url; else location.assign(url);
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    }
-  } catch (e) { tab?.close(); console.warn(e); toast(errT(e)); }
-  b.disabled = false;
-}
+const show = (b, o) => window.FAILAS(b, { note: T('kom.files.opens'), ...o }).catch(e => { console.warn(e); toast(errT(e)); });
+const openFile = b => { const f = files.files.find(x => x.id === b.dataset.id); return show(b, { title: f.title || kindName(f), type: f.type, get: () => api.crew.file(f.id) }); };
+const openCert = b => { const x = train.find(x => x.cert?.id === b.dataset.id); return show(b, { title: x.title, type: x.cert.type, get: () => api.training.proof(x.cert.id) }); };
 /* nario pateikto dokumento patikra: priėmus įsigalioja ir kopija lieka kortelėje, grąžinus failas ištrinamas */
 const sentName = s => s.title || kindName({ kind: s.kind, name: s.kind_name }), dayOf = at => L.show(at, L.HOME).slice(0, 10);
 const sentRow = (s, who) => `<div class="li"><span class="grow"><b>${esc(who ? s.who : sentName(s))}</b><span class="mut sub">${who ? esc(sentName(s)) + ' · ' : ''}${k('sends.by', { date: dayOf(s.at) })}${s.can ? '' : ` · ${s.kind && canEdit() ? k('sends.health') : ''}`}</span></span>${s.can ? `<button class="b p" data-do="checkSend" data-id="${s.id}" data-key="c${s.id}" aria-label="${k('sends.check')}: ${esc(s.who)}, ${esc(sentName(s))}">${k('sends.check')}</button>` : `<span class="tag soon">${k('sends.waits')}</span>`}</div>`;
@@ -355,7 +338,7 @@ function checkSend(b) {
   });
   const f = $('dform'); f.addEventListener('change', () => { const x = new FormData(f).get('ok'); for (const e of f.querySelectorAll('[data-if]')) e.hidden = e.dataset.if !== x; });
 }
-const openSent = b => { const s = sends.find(x => x.id === b.dataset.id); return showFile(b, { name: s.file }, s.pdf, () => api.profile.sentFile(s.id)); };
+const openSent = b => { const s = sends.find(x => x.id === b.dataset.id); return show(b, { title: sentName(s), type: s.pdf ? 'application/pdf' : '', box: $('scan'), get: () => api.profile.sentFile(s.id) }); };
 function editDoc(c, d) {
   const had = filesOf(d.kind);
   form(kindName(d), `${d.yearly ? `<p>${k('yearly')}</p>` : `<label>${k(d.dated ? 'until' : 'untilOpt')}<input class="f" type="date" name="until" value="${esc(d.until)}"></label>`}${had.length ? `<div><b>${k('files.have')}</b>${had.map(f => `<div class="li"><span class="grow">${esc(f.name || kindName(d))}<span class="mut sub">${k('files.info', { date: L.show(f.at, L.HOME), by: f.by })}</span></span><button type="button" class="b" data-do="dropFile" data-id="${esc(f.id)}" aria-label="${k('files.remove')}: ${esc(f.name)}">${k('files.remove')}</button></div>`).join('')}</div>` : ''}${!files || files.unfiled.includes(d.kind) ? '' : fileField(had.length)}`, T('kom.docSave'), async data => {
@@ -387,7 +370,7 @@ function editPhoto() {
   const move = (dx, dy) => { const s = scale(); x -= dx / s; y -= dy / s; paint(); };
   $('pfile').onchange = async e => {
     const file = e.target.files[0], my = ++turn, err = $('derr'); if (!file) return; err.hidden = true;
-    let next; try { next = await FAILAS.picture(file); } catch (w) { console.warn(w); }
+    let next; try { next = await IKELIMAS.picture(file); } catch (w) { console.warn(w); }
     if (my !== turn || !cut.isConnected) return;
     img = next || null; $('crop').hidden = !img;
     if (!img) { err.textContent = T('errors.bad_photo'); err.hidden = false; return; }
@@ -415,7 +398,7 @@ async function showSheet(b) {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => e.code === 'cancelled' || toast(errT(e))), openFile, checkSend, openSent, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, rule: b => editRule(setup.docs.find(d => d.id === b.dataset.id)), badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, rolePrint: printRoles, printAll, printPick: () => { const n = chosen().length; off.clear(); if (n) for (const b of badges) off.add(b.id); draw(); }, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
+  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => e.code === 'cancelled' || toast(errT(e))), openFile, openCert, checkSend, openSent, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, rule: b => editRule(setup.docs.find(d => d.id === b.dataset.id)), badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, rolePrint: printRoles, printAll, printPick: () => { const n = chosen().length; off.clear(); if (n) for (const b of badges) off.add(b.id); draw(); }, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });

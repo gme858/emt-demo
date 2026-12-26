@@ -1,18 +1,21 @@
-/* Įkeliamo dokumento paruošimas: bendras Personalui ir „Mano profiliui“ */
-window.FAILAS = (() => {
-  async function picture(file, max = 3000) {
-    const b = await createImageBitmap(file), s = Math.min(1, max / Math.max(b.width, b.height)), e = document.createElement('canvas');
-    e.width = Math.max(1, Math.round(b.width * s)); e.height = Math.max(1, Math.round(b.height * s));
-    const g = e.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, e.width, e.height); g.drawImage(b, 0, 0, e.width, e.height); b.close();
-    return e;
-  }
-  const base64 = file => new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = no; r.readAsDataURL(file); });
-  /* nuotrauka sumažinama iki skaitomo dydžio ir netenka vietos duomenų, PDF siunčiamas toks, koks yra; klaidos kodas – bad_photo arba big_file */
-  async function read(file) {
-    const stop = code => { throw Object.assign(new Error(code), { code }); };
-    if (!file.type.startsWith('image/')) return file.size > 5242880 ? stop('big_file') : { name: file.name, data: await base64(file) };
-    let url; try { url = (await picture(file, 2200)).toDataURL('image/jpeg', .85); } catch (e) { console.warn(e); stop('bad_photo'); }
-    return { name: file.name.replace(/\.\w+$/, '') + '.jpg', data: url.slice(url.indexOf(',') + 1) };
-  }
-  return { picture, read };
-})();
+/* Jautraus dokumento atidarymas. Pirma paprašoma kodo iš telefono, tada nuotrauka parodoma #dlg lange, o PDF – naujame skirtuke.
+   FAILAS(mygtukas, { title, type, note, box, get }): get – užklausa, grąžinanti { name, type, data }; box – atidaryto #dlg vieta, kur nuotrauka parodoma jo neuždarant. Klaidą išmeta kviečiančiajam. */
+window.FAILAS = async (b, { title, type, note, box, get }) => {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), dlg = document.getElementById('dlg');
+  /* kodo paprašoma prieš atidarant skirtuką, kad langas liktų matomas */
+  if (!await window.EMT.code.fresh()) try { await window.KODAS(); } catch { return; }
+  const tab = type === 'application/pdf' ? window.open('', '_blank') : null; b.disabled = true;
+  try {
+    const r = await get();
+    const img = r.type.startsWith('image/') && `<img class="scan" alt="${esc(r.name)}" src="data:${esc(r.type)};base64,${esc(r.data)}">`;
+    if (img && box?.isConnected) { box.innerHTML = img; dlg.className = 'wide'; }
+    else if (img) {
+      dlg.className = 'wide'; dlg.innerHTML = `<div class="in"><h2>${esc(title)}</h2><p class="mut">${esc(note)}</p>${img}<div class="ft"><button class="b p" data-do="close">${esc(T('done'))}</button></div></div>`;
+      dlg.showModal(); dlg.scrollTop = 0;
+    } else {
+      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.data), x => x.charCodeAt(0))], { type: 'application/pdf' }));
+      if (tab) tab.location = url; else location.assign(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  } catch (e) { tab?.close(); throw e; } finally { b.disabled = false; }
+};

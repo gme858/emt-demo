@@ -50,9 +50,12 @@ function draw() {
 /* ---------- narys ---------- */
 const real = c => c.parts.filter(p => p.kind !== 'video'), doneN = c => real(c).filter(p => p.done).length;
 /* reikia: privalomas ir dar negalioja; kol senas baigimas galioja, kartoti galima, bet neskubinama */
-const dead = c => c.pass?.until && c.pass.until < c.today, need = c => c.must && c.open && (!c.pass || dead(c)), late = c => !c.pass && c.due && c.due < c.today;
+const dead = c => c.pass?.until && c.pass.until < c.today, fresh = c => c.proof && c.open, cert = c => fresh(c) && c.cert?.kept ? null : c.cert,
+/* fresh – baigimui reikia (naujo) pažymėjimo; cert – pažymėjimas, kuris dabar svarbus, ne ankstesnio baigimo */
+  need = c => c.must && c.open && (!c.pass || dead(c)) && !(fresh(c) && cert(c)?.status === 'sent'), late = c => !c.pass && c.due && c.due < c.today;
 const passText = p => p.until ? I('valid', { date: p.until }) : I('forever');
 function stateTag(c) {
+  const s = cert(c)?.status; if (s === 'back') return tag(I('certBackTag')); if (s === 'sent' && fresh(c)) return tag(I('certSentTag'), 'soon');
   if (dead(c)) return tag(I('expired', { date: c.pass.until }), c.must ? '' : 'soon');
   if (c.pass) return tag(c.open ? I('renew') : I('done'), c.open ? 'soon' : 'good');
   return !c.must ? '' : late(c) ? tag(I('late', { date: c.due })) : tag(I('until', { date: c.due }), 'soon');
@@ -103,16 +106,33 @@ function partBox(p, n, c) {
   const body = p.kind === 'file' ? `<div class="row">${btn('file', I('open'), on ? 'p' : '', p.id, p.title)}${on ? btn('mark', I('read'), '', p.id, p.title) : ''}</div>`
     : p.kind === 'live' ? `<p>${esc(liveText(p))}</p>${on ? `<div class="row">${joinLink(p)}${soon ? goingBtn(p) : btn('mark', I('attended'), '', p.id, p.title)}</div>${soon ? `<p class="mut">${k('beforeLive')}</p>` : ''}` : ''}`
     : p.kind === 'text' ? `${rich(p.text)}${on ? `<div class="row">${btn('mark', I('read'), 'p', p.id, p.title)}</div>` : ''}`
-    : p.kind === 'link' ? `${on ? `<p class="mut">${k('linkText')}</p>` : ''}<div class="row"><a class="b go${on ? ' p' : ''}" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${k('linkOpen')}</a>${on ? btn('mark', I('linkMark'), '', p.id, p.title) : ''}</div>`
+    : p.kind === 'link' ? `${on ? `<p class="mut">${k(fresh(c) ? 'linkProof' : 'linkText')}</p>` : ''}<div class="row"><a class="b go${on ? ' p' : ''}" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${k('linkOpen')}</a>${on && !fresh(c) ? btn('mark', I('linkMark'), '', p.id, p.title) : ''}</div>`
     : p.kind === 'meet' ? `<p>${esc(liveText(p))}</p>${on ? `${!p.at || soonAt(p) ? `<div class="row">${goingBtn(p)}</div>` : ''}<p class="mut">${k('meetText')}</p>` : ''}`
     : p.kind === 'quiz' ? (on ? quizBody(p, c) : '') : `<div class="hole">${k('video')}</div>`;
   return `<section class="box part2"><div class="row"><span class="no${p.done ? ' ok' : ''}" aria-hidden="true">${p.done ? '✓' : n}</span><h3 class="grow">${esc(p.title)}</h3>${p.done ? tag(partState(p), 'good') : `<span class="mut">${esc(I('kinds')[p.kind])}</span>`}</div>${body}</section>`;
 }
+/* baigimo pažymėjimas: paskutinis žingsnis arba priedas prie jau baigto kurso */
+function certBox(c, n) {
+  const x = cert(c), f = fresh(c), s = x?.status; if (!f && !c.pass) return '';
+  const what = s === 'ok' ? '' : `<p${s === 'back' ? ' class="tip warn" style="margin:0"' : ''}>${k(s === 'back' ? 'certBack' : s === 'sent' ? f ? 'certSent' : 'certSentKept' : f ? 'certNeed' : 'certMay', { note: x?.note })}</p>`;
+  return `<section class="box part2"><div class="row"><span class="no${s === 'ok' ? ' ok' : ''}" aria-hidden="true">${s === 'ok' ? '✓' : f ? n : '+'}</span><h3 class="grow">${k('cert')}</h3>${s === 'ok' ? tag(I('certOk'), 'good') : s === 'sent' ? tag(I('certSentTag'), 'soon') : ''}</div>${what}${x ? `<p class="mut">${k('certFile', { name: x.name })}</p>` : ''}${s === 'ok' ? '' : `<div class="row">${btn('certSend', I(s === 'sent' ? 'certSwap' : 'certAdd'), f && s !== 'sent' ? 'p' : '', c.id)}</div>`}</section>`;
+}
+function certForm(c) {
+  form(I('certAdd'), `${fresh(c) ? `${field('at', I('certAt'), '', `type="date" max="${c.today}"`)}${help(I('certAtHelp'))}` : ''}${certFile()}`, I('certGo'), async d => {
+    const at = d.get('at') || null; if (fresh(c) && !at) return T('errors.need_cert_date');
+    return sendCert(d, (name, data) => done(I('certGone'), 'proofSend', c.id, at, name, data));
+  });
+}
+const certFile = () => `<label>${k('file')}<input class="f" style="padding-top:10px" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png"></label>${help(I('certHelp'))}`;
+async function sendCert(d, go) {
+  const f = d.get('file'); if (!f?.size) return T('errors.need_file'); if (f.size > 5242880) return T('errors.big_file');
+  try { await go(f.name, await read(f)); } catch (e) { if (e.code === 'bad_file') return T('errors.proof_type'); throw e; }
+}
 function drawCourse() {
   const c = mine.find(x => x.id === route().id); if (!c) return shell(`${back('mano')}<p class="box">${k('gone')}</p>`, 'mano');
-  const all = real(c), n = doneN(c);
-  const top = c.pass && !c.open ? `<section class="box can yes"><h3>${k(c.pass.until ? 'finishedUntil' : 'finished', { date: c.pass.until })}</h3>${c.pass.by ? `<p>${k('by', { name: c.pass.by })}</p>` : ''}</section>` : `<section class="box count">${c.pass ? `<p><b>${k(dead(c) ? 'expiredText' : 'renewText', { date: c.pass.until })}</b></p>` : ''}<p>${k('progress', { n, all: all.length })} ${k(all.length > n && all.every(p => p.done || p.kind === 'meet') ? 'waiting' : 'needed')}</p><div class="bar" aria-hidden="true">${all.map(p => `<i${p.done ? ' class="was"' : ''}></i>`).join('')}</div>${n === all.length ? `<p style="margin-top:14px">${btn('finish', I('finish'), 'p', all[0].id)}</p>` : ''}</section>`;
-  shell(`<div class="narrow">${back('mano')}${head(c.title, stateTag(c), [c.about, c.hours && I('hoursN', { n: c.hours })].filter(Boolean).join(' · '))}${top}${c.parts.map((p, i) => partBox(p, i + 1, c)).join('')}</div>`, 'mano');
+  const f = fresh(c), all = [...real(c), ...f ? [{ kind: 'cert', done: cert(c)?.status === 'ok' }] : []], n = all.filter(p => p.done).length, lone = all.filter(p => !p.done).map(p => p.kind);
+  const top = c.pass && !c.open ? `<section class="box can yes"><h3>${k(c.pass.until ? 'finishedUntil' : 'finished', { date: c.pass.until })}</h3>${c.pass.by ? `<p>${k('by', { name: c.pass.by })}</p>` : ''}</section>` : `<section class="box count">${c.pass ? `<p><b>${k(dead(c) ? 'expiredText' : 'renewText', { date: c.pass.until })}</b></p>` : ''}<p>${k('progress', { n, all: all.length })} ${k(lone.length && lone.every(x => x === 'meet') ? 'waiting' : lone.join() === 'cert' && cert(c)?.status === 'sent' ? 'certWait' : 'needed')}</p><div class="bar" aria-hidden="true">${all.map(p => `<i${p.done ? ' class="was"' : ''}></i>`).join('')}</div>${n === all.length ? `<p style="margin-top:14px">${btn('finish', I('finish'), 'p', all[0].id)}</p>` : ''}</section>`;
+  shell(`<div class="narrow">${back('mano')}${head(c.title, stateTag(c), [c.about, c.hours && I('hoursN', { n: c.hours })].filter(Boolean).join(' · '))}${top}${c.parts.map((p, i) => partBox(p, i + 1, c)).join('')}${certBox(c, c.parts.length + 1)}</div>`, 'mano');
 }
 async function mark(id, answers) {
   const r = await api.training.mark(id, answers); wrong[id] = r.wrong || [];
@@ -126,15 +146,20 @@ const roleOf = x => x.role ? T('mis.roles')[x.role] || x.role : I('cand');
 const bar = c => { const all = own(c).length || 1, n = own(c).length - left(c).length; return `<div class="bar" aria-hidden="true">${n ? `<i class="was" style="flex:${n}"></i>` : ''}${n < all ? `<i style="flex:${all - n}"></i>` : ''}</div>`; };
 function leftRow(x, c) {
   const all = real(c).length;
-  return `<div class="li"><span class="grow"><b>${esc(x.name)}</b><span class="mut">${esc(roleOf(x))}</span></span>${x.at ? tag(I('expired', { date: x.until })) : tag(!x.account ? I('noAccount') : x.part ? I('partsN', { n: x.part, all }) : I('notStarted'), x.part ? 'soon' : 'none')}</div>`;
+  return `<div class="li"><span class="grow"><b>${esc(x.name)}</b><span class="mut">${esc(roleOf(x))}</span></span>${x.cert?.status === 'sent' ? tag(I('certSentTag'), 'soon') : x.at ? tag(I('expired', { date: x.until })) : tag(!x.account ? I('noAccount') : x.part ? I('partsN', { n: x.part, all }) : I('notStarted'), x.part ? 'soon' : 'none')}</div>`;
 }
 /* ar šiandien jau priminta */
 const remindedNow = c => c.reminded && new Date(c.reminded).toLocaleDateString('sv', { timeZone: 'Europe/Vilnius' }) >= D.today;
 const remindBox = c => !left(c).some(x => x.account) ? '' : remindedNow(c) ? tag(I('remindedAt', { date: L.show(c.reminded, L.HOME) }), 'none') : edit() ? btn('remind', I('remind'), '', c.id, c.title) : '';
+/* pažymėjimai, kuriuos reikia patikrinti: viename kurse arba visuose */
+function certsBox(list) {
+  const rows = edit() ? list.flatMap(c => c.people.filter(x => x.cert?.status === 'sent').map(x => ({ c, x }))) : []; if (!rows.length) return '';
+  return `<section class="box hero"><h3>${k('certsWait')}: ${rows.length}</h3><p class="mut">${k('certsText')}</p>${rows.map(({ c, x }) => `<div class="li"><span class="grow"><b>${esc(x.name)}</b><span class="mut">${esc([route().what === 'r' ? roleOf(x) : c.title, I('certDate', { date: x.cert.got })].join(' · '))}</span></span>${btn('certOpen', I('open'), '', x.cert.id, x.name)}${btn('certYes', I('certYes'), 'p', x.cert.id, x.name)}${btn('certNo', I('certNo'), 'bad', x.cert.id, x.name)}</div>`).join('')}</section>`;
+}
 function drawWho() {
   const list = D.list.filter(c => c.state === 'open' && c.must).sort((a, b) => a.due < b.due ? -1 : 1);
   const programs = D.programs.filter(g => g.state === 'open' && g.must);
-  shell(`${head(I('whoTitle'))}${programs.map(progPeople).join('')}${list.map(c => { const l = left(c), over = c.due < D.today && l.length; return `<section class="box count"><div class="row"><div class="grow"><h3><a class="back" href="#r/${esc(c.id)}">${esc(c.title)}</a></h3><p class="mut">${esc([I('who')[c.who], I('due', { date: c.due })].join(' · '))}</p></div>${over ? tag(I('late', { date: c.due })) : ''}<b>${k('of', { n: own(c).length - l.length, all: own(c).length })}</b></div>${bar(c)}
+  shell(`${certsBox(D.list)}${head(I('whoTitle'))}${programs.map(progPeople).join('')}${list.map(c => { const l = left(c), over = c.due < D.today && l.length; return `<section class="box count"><div class="row"><div class="grow"><h3><a class="back" href="#r/${esc(c.id)}">${esc(c.title)}</a></h3><p class="mut">${esc([I('who')[c.who], I('due', { date: c.due })].join(' · '))}</p></div>${over ? tag(I('late', { date: c.due })) : ''}<b>${k('of', { n: own(c).length - l.length, all: own(c).length })}</b></div>${bar(c)}
     ${!own(c).length ? `<p class="mut" style="margin-top:14px">${k('noneIn')}</p>` : l.length ? `<div class="row" style="margin-top:16px"><h4 class="grow" style="margin:0">${k('left')}: ${l.length}</h4>${remindBox(c)}</div>${l.map(x => leftRow(x, c)).join('')}` : `<p style="margin-top:14px">${k('leftNone')}</p>`}</section>`; }).join('') || (programs.length ? '' : `<p class="box">${k('whoNone')}</p>`)}`, 'baige');
 }
 
@@ -145,15 +170,16 @@ function drawList() {
   shell(`${head(I('tabs').kursai, edit() ? btn('courseNew', I('newCourse'), 'p') : '')}${D.list.length ? `<section class="box">${D.list.map(c => `<a class="li go" href="#r/${esc(c.id)}" data-key="${esc(c.id)}"><span class="grow"><b>${esc(c.title)}</b><span class="mut">${esc([I('who')[c.who], c.must && I('mustTag'), c.due && I('until', { date: c.due }), c.state !== 'draft' && I('of', { n: own(c).length - left(c).length, all: own(c).length })].filter(Boolean).join(' · '))}</span></span>${stTag(c)}</a>`).join('')}</section>` : `<p class="box">${k(edit() ? 'none' : 'noneSee')}</p>`}`, 'kursai');
 }
 const partNote = p => [I('kinds')[p.kind], p.file, ['live', 'meet'].includes(p.kind) && liveText(p), ['live', 'meet'].includes(p.kind) && I('goingN', { n: p.going }), p.items && I('questionsN', { n: p.items.length })].filter(Boolean).join(' · ');
+const certOf = (x, c, on) => x.cert?.status === 'ok' ? on ? btn('certOpen', I('certShort'), '', x.cert.id, x.name) : `<span class="mut">${k('certHas')}</span>` : x.cert ? '' : `${c.proof ? tag(I('certNone'), 'soon') : ''}${on ? btn('certPut', I('certAttach'), '', x.last, x.name) : ''}`;
 function drawEdit() {
   const c = course(route().id); if (!c) return shell(`${back('kursai')}<p class="box">${k('gone')}</p>`, 'kursai');
   const on = edit(), ok = c.people.filter(passed);
   shell(`${back('kursai')}${head(c.title, `${stTag(c)}${on ? btn('courseEdit', I('edit'), '', c.id) : ''}`, c.about)}
     ${on && c.state !== 'open' ? `<div class="row">${btn('publish', I('publish'), 'p', c.id)}</div>` : on ? `<p class="mut">${k('live2')}</p>` : ''}
-    <section class="box"><h3>${k('content')}</h3>${c.parts.map((p, i) => `<div class="li"><span class="no" aria-hidden="true">${i + 1}</span><span class="grow"><b>${esc(p.title)}</b><span class="mut">${esc(partNote(p))}</span></span>${p.kind === 'file' ? btn('file', I('open'), '', p.id, p.title) : ''}${on ? `${i ? btn('up', I('up'), '', p.id, p.title) : ''}${i < c.parts.length - 1 ? btn('down', I('down'), '', p.id, p.title) : ''}${btn('partEdit', I('change'), '', p.id, p.title)}${btn('partDrop', I('drop'), 'bad', p.id, p.title)}` : ''}</div>`).join('') || `<p class="mut">${k('contentNone')}</p>`}
+    ${certsBox([c])}<section class="box"><h3>${k('content')}</h3>${c.parts.map((p, i) => `<div class="li"><span class="no" aria-hidden="true">${i + 1}</span><span class="grow"><b>${esc(p.title)}</b><span class="mut">${esc(partNote(p))}</span></span>${p.kind === 'file' ? btn('file', I('open'), '', p.id, p.title) : ''}${on ? `${i ? btn('up', I('up'), '', p.id, p.title) : ''}${i < c.parts.length - 1 ? btn('down', I('down'), '', p.id, p.title) : ''}${btn('partEdit', I('change'), '', p.id, p.title)}${btn('partDrop', I('drop'), 'bad', p.id, p.title)}` : ''}</div>`).join('') || `<p class="mut">${k('contentNone')}</p>`}
       ${on ? `<div class="adds">${Object.entries(I('addBtn')).map(([id, name]) => `<button class="b${id === 'video' ? ' soon' : ''}" data-do="partNew" data-id="${id}" data-key="new${id}">+ ${esc(name)}</button>`).join('')}</div>` : ''}</section>
-    <section class="box"><h3>${k('facts')}</h3><dl><dt>${k('forWho')}</dt><dd>${esc(I('who')[c.who])}</dd><dt>${k('isMust')}</dt><dd>${c.must ? k('until', { date: c.due }) : k('mustNo')}</dd><dt>${k('months')}</dt><dd>${esc(monthsText(c.months))}</dd>${c.hours ? `<dt>${k('hours')}</dt><dd>${esc(c.hours)}</dd>` : ''}</dl></section>
-    ${c.state === 'draft' ? '' : `<section class="box count"><div class="row"><h3 class="grow">${k('finishedList')}</h3><b>${k('of', { n: ok.length, all: c.people.length })}</b>${on ? btn('record', I('record'), 'p', c.id) : ''}</div>${barOf(ok.length, c.people.length)}${ok.map(x => `<div class="li"><span class="grow"><b>${esc(x.name)}</b><span class="mut">${esc(roleOf(x))}</span></span>${tag(I('doneAt', { date: x.at }), 'good')}<span class="mut">${esc([passText(x), x.by && I('by', { name: x.by })].filter(Boolean).join(' · '))}</span>${on && x.pass ? btn('undo', I('undo'), 'bad', x.pass, x.name) : ''}</div>`).join('')}
+    <section class="box"><h3>${k('facts')}</h3><dl><dt>${k('forWho')}</dt><dd>${esc(I('who')[c.who])}</dd><dt>${k('isMust')}</dt><dd>${c.must ? k('until', { date: c.due }) : k('mustNo')}</dd><dt>${k('months')}</dt><dd>${esc(monthsText(c.months))}</dd>${c.hours ? `<dt>${k('hours')}</dt><dd>${esc(c.hours)}</dd>` : ''}<dt>${k('cert')}</dt><dd>${k(c.proof ? 'proofYes' : 'proofNo')}</dd></dl></section>
+    ${c.state === 'draft' ? '' : `<section class="box count"><div class="row"><h3 class="grow">${k('finishedList')}</h3><b>${k('of', { n: ok.length, all: c.people.length })}</b>${on ? btn('record', I('record'), 'p', c.id) : ''}</div>${barOf(ok.length, c.people.length)}${ok.map(x => `<div class="li"><span class="grow"><b>${esc(x.name)}</b><span class="mut">${esc(roleOf(x))}</span></span>${tag(I('doneAt', { date: x.at }), 'good')}<span class="mut">${esc([passText(x), x.by && I('by', { name: x.by })].filter(Boolean).join(' · '))}</span>${certOf(x, c, on)}${on && x.pass ? btn('undo', I('undo'), 'bad', x.pass, x.name) : ''}</div>`).join('')}
       ${left(c).length && c.must ? `<div class="row" style="margin-top:18px"><h4 class="grow" style="margin:0">${k('left')}: ${left(c).length}</h4>${c.state === 'open' ? remindBox(c) : ''}</div>${left(c).map(x => leftRow(x, c)).join('')}` : ''}</section>`}
     ${D.level === 3 && c.state === 'open' ? `<div>${btn('unpublish', I('close'), 'bad', c.id)}</div>` : ''}`, 'kursai');
 }
@@ -200,13 +226,14 @@ function form(title, body, button, go, cls = 'p', wide = false) {
 const done = async (text, what, ...args) => { const r = await api.training[what](...args); await load(); if (text) toast(text); return r; };
 const field = (name, label, v = '', o = '') => `<label>${esc(label)}<input class="f" name="${name}" autocomplete="off" value="${esc(v ?? '')}" ${o}></label>`, help = text => `<p class="mut" style="margin-top:-8px">${esc(text)}</p>`;
 const options = (map, now) => Object.entries(map).map(([id, name]) => `<option value="${esc(id)}"${id === String(now ?? '') ? ' selected' : ''}>${esc(name)}</option>`).join('');
+const proofSwitch = on => `<label class="switch"><input type="checkbox" name="proof"${on ? ' checked' : ''}><span>${k('proof')}<span class="mut">${k('proofHelp')}</span></span></label>`;
 function courseForm(c) {
   const months = { ...I('monthsOf') }; if (c?.months && !months[c.months]) months[c.months] = monthsText(c.months);
   form(c ? I('edit') : I('newCourse'), `${field('title', I('title'), c?.title, 'maxlength="120"')}<label>${k('about')}<textarea class="f" name="about" maxlength="1000">${esc(c?.about)}</textarea></label>${help(I('aboutHelp'))}
     <label>${k('forWho')}<select class="f" name="who">${options(I('who'), c?.who || 'all')}</select></label>
     <label class="switch"><input type="checkbox" name="must"${c?.must ? ' checked' : ''}><span>${k('isMust')}<span class="mut">${k('mustHelp')}</span></span></label><div id="due"${c?.must ? '' : ' hidden'}>${field('due', I('dueBy'), c?.due, 'type="date"')}</div>
-    ${field('hours', I('hours'), c?.hours, 'type="number" inputmode="decimal" min="0.5" max="999" step="0.5"')}${help(I('hoursHelp'))}<label>${k('months')}<select class="f" name="months">${['', ...Object.keys(months).filter(Boolean)].map(id => `<option value="${id}"${id === String(c ? c.months ?? '' : 12) ? ' selected' : ''}>${esc(months[id])}</option>`).join('')}</select></label>`, T('save'), async d => {
-    const p = { title: d.get('title').trim(), about: d.get('about').trim(), who: d.get('who'), must: d.has('must'), due: d.get('due') || null, months: +d.get('months') || null, hours: +d.get('hours') || null };
+    ${field('hours', I('hours'), c?.hours, 'type="number" inputmode="decimal" min="0.5" max="999" step="0.5"')}${help(I('hoursHelp'))}<label>${k('months')}<select class="f" name="months">${['', ...Object.keys(months).filter(Boolean)].map(id => `<option value="${id}"${id === String(c ? c.months ?? '' : 12) ? ' selected' : ''}>${esc(months[id])}</option>`).join('')}</select></label>${proofSwitch(c?.proof)}`, T('save'), async d => {
+    const p = { title: d.get('title').trim(), about: d.get('about').trim(), who: d.get('who'), must: d.has('must'), due: d.get('due') || null, months: +d.get('months') || null, hours: +d.get('hours') || null, proof: d.has('proof') };
     if (!p.title) return T('errors.need_title'); if (p.must && !p.due) return T('errors.need_due');
     const id = await done(c ? T('saved') : I('made'), 'save', team.id, c?.id ?? null, c?.version ?? null, p); if (!c) location.hash = 'r/' + id;
   });
@@ -246,7 +273,7 @@ function partForm(kind, p) {
   const c = course(route().id); items = kind === 'quiz' ? (p?.items || [blank()]).map(x => ({ q: x.q, a: [...x.a], ok: x.ok })) : [];
   const body = { file: () => `<label>${k(p ? 'fileNew' : 'file')}<input class="f" style="padding-top:10px" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.pptx"></label>${help(I('fileHelp'))}`,
     text: () => `<label>${k('textIn')}<textarea class="f" name="text" rows="12" maxlength="20000">${esc(p?.text)}</textarea></label>${help(I('textHelp'))}`,
-    link: () => `${field('url', I('linkUrl'), p?.url, 'type="url" inputmode="url" maxlength="500" placeholder="https://"')}${help(I('linkHelp'))}`,
+    link: () => `${field('url', I('linkUrl'), p?.url, 'type="url" inputmode="url" maxlength="500" placeholder="https://"')}${help(I('linkHelp'))}${proofSwitch(p ? c.proof : true)}`,
     meet: () => `${field('at', I('at'), p?.at ? L.toField(p.at, L.HOME) : '', 'type="datetime-local"')}${field('place', I('placeIn'), p?.place, 'maxlength="300"')}${field('host', I('hostBy'), p?.host, 'maxlength="120"')}${help(I('meetHelp'))}`,
     live: () => `${field('at', I('at'), p ? L.toField(p.at, L.HOME) : '', 'type="datetime-local"')}${field('host', I('hostBy'), p?.host, 'maxlength="120"')}${field('url', I('url'), p?.url, 'type="url" inputmode="url" maxlength="500" placeholder="https://"')}${help(I('urlHelp'))}`,
     quiz: quizEdit, video: () => `<p class="tip" style="margin:0">${k('videoHelp')}</p>` }[kind]();
@@ -263,7 +290,9 @@ function partForm(kind, p) {
       out.items = items.map(x => { const a = x.a.map(v => v.trim()); return { q: x.q.trim(), a: a.filter(Boolean), ok: x.ok === null || !a[x.ok] ? null : a.slice(0, x.ok).filter(Boolean).length }; });
       if (out.items.some(x => !x.q || x.a.length < 2 || x.ok === null)) return T('errors.need_items');
     }
+    /* nustatymas priklauso visam kursui, todėl įrašomas atskirai; versija imama naujausia */
     await done(T('saved'), 'part', c.id, p?.id ?? null, p?.version ?? null, out, name, data);
+    const now = course(c.id); if (kind === 'link' && d.has('proof') !== now.proof) await done('', 'save', team.id, now.id, now.version, { title: now.title, about: now.about, who: now.who, must: now.must, due: now.due, months: now.months, hours: now.hours, proof: d.has('proof') });
   }, 'p', kind === 'quiz' || kind === 'text');
 }
 function publish(c) {
@@ -287,6 +316,7 @@ async function openFile(id, b) {
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const direct = p => p.catch(e => { console.warn(e); toast(errT(e)); return load(); }).catch(e => console.warn(e));
 const busy = async (b, p) => { b.disabled = true; await direct(p); b.disabled = false; };
+const whose = id => { for (const c of D.list) { const x = c.people.find(x => x.cert?.id === id); if (x) return { c, x }; } };
 const DO = {
   start, out: () => api.signOut(), close: () => dlg.close(), file: openFile, mark: (id, b) => busy(b, mark(id)), finish: (id, b) => busy(b, mark(id, picked[id])),
   going: (id, b) => busy(b, done('', 'going', id, !mine.flatMap(c => c.parts).find(p => p.id === id).going)),
@@ -295,6 +325,11 @@ const DO = {
   unpublish: id => { const c = course(id); form(I('closeSure', { name: c.title }), `<p>${k('closeText')}</p>`, I('close'), async () => { await done(I('closed'), 'to', c.id, c.version, 'closed'); }, 'c'); },
   record: id => recordForm(course(id)), tickAll: () => { for (const x of $('dform').querySelectorAll('[name=who]')) x.checked = true; },
   undo: id => { const x = course(route().id).people.find(x => String(x.pass) === id); form(I('undoSure'), `<p>${k('undoText', { name: x.name, date: x.at })}</p>`, I('undo'), async () => { await done(I('undone'), 'unrecord', +id); }, 'c'); },
+  certSend: id => certForm(mine.find(c => c.id === id)),
+  certOpen: (id, b) => { const { c, x } = whose(id); return window.FAILAS(b, { title: `${x.name}: ${c.title}`, type: x.cert.type, note: I('certOpens'), get: () => api.training.proof(id) }).catch(e => { console.warn(e); toast(errT(e)); }); },
+  certYes: (id, b) => { const { x } = whose(id); return busy(b, done(I('certYesDone', { name: x.name }), 'proofCheck', id, x.cert.version, true)); },
+  certNo: id => { const { x } = whose(id); form(I('certNoSure', { name: x.name }), `<label>${k('certWhy')}<textarea class="f" name="note" maxlength="500"></textarea></label>${help(I('certWhyHelp'))}`, I('certNo'), async d => { const n = d.get('note').trim(); if (!n) return T('errors.proof_note'); await done(I('certNoDone'), 'proofCheck', id, x.cert.version, false, n); }, 'c'); },
+  certPut: id => { const x = course(route().id).people.find(x => String(x.last) === id); form(I('certPutTitle', { name: x.name }), certFile(), I('certAttach'), d => sendCert(d, (name, data) => done(T('saved'), 'proofAdd', x.last, name, data))); },
   progNew: () => progForm(), progEdit: id => progForm(program(id)), itemUp: id => moveItem(id, -1), itemDown: id => moveItem(id, 1), itemOut: id => { const g = program(route().id); return direct(setItems(g, g.items.filter(x => x !== id))); },
   progPublish: id => { const g = program(id), n = g.aud; form(I('progPublishSure', { name: g.title }), `<p>${k('progPublishText', { who: KALBA.low(I('who')[g.who]), n })}${g.must ? ' ' + k('progPublishMust', { date: g.due }) : ''}</p>`, I('progPublish'), async () => { await done(I('progPublished'), 'programTo', g.id, g.version, 'open'); }); },
   progClose: id => { const g = program(id); form(I('progCloseSure', { name: g.title }), `<p>${k('progCloseText')}</p>`, I('progClose'), async () => { await done(I('progClosed'), 'programTo', g.id, g.version, 'closed'); }, 'c'); },

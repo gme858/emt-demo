@@ -86,7 +86,7 @@ function send(b) {
     if (!d && !title) return T('errors.need_title'); if (!file?.size) return T('errors.need_file');
     if (d && !d.yearly && ((d.dated && !until) || $('dform').elements.until.validity.badInput)) return T('errors.need_date');
     if (until && until < me.today) return T('errors.old_until');
-    await api.profile.send({ from: was?.id, kind: d?.kind, title, until, ...await FAILAS.read(file) });
+    await api.profile.send({ from: was?.id, kind: d?.kind, title, until, ...await IKELIMAS.read(file) });
     toast(T('prof.sent')); await load();
   });
 }
