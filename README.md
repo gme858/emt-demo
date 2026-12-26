@@ -54,6 +54,20 @@ Vaizdas „Diena“: artimiausių 14 dienų juosta ir pasirinktos dienos darbai 
 
 Bandymai: `supabase/tests/pradzia.sql`.
 
+### Veiksmų žurnalas
+
+„Administravimas“ → „Veiksmų žurnalas“ (`zurnalas.js`, `zurnalas.tekstai.js`) sistemos administratoriui rodo visų modulių veiksmus vienoje vietoje, su filtrais ir atsisiuntimu (CSV, skirtukas `;`). Moduliai savo žurnalus pildo patys, juos sujungia `private.all_log`, atiduoda `audit_list` ir `audit_export`.
+
+- `action_log` laiko tai, ko modulių žurnaluose nėra: prisijungimus, atsijungimus, telefono kodus, slaptažodžio keitimą (trigeriai ant `auth` lentelių, jų klaida prisijungti netrukdo) ir modulių veiksmus per bendrą trigerį `private.trace('<veiksmas>', '<modulis>')`. Įrašomi pakeistų laukų vardai, ne reikšmės.
+- Neteisingą slaptažodį praneša prisijungimo langas (`login_failed`, iki 20 per valandą vienam žmogui, 60 nežinomiems vardams). „Supabase“ šių bandymų duomenų bazei neperduoda (tam skirta funkcija yra tik „Team“ plane), todėl **bandymai, aplenkiantys langą, neįrašomi**. Įvestas nežinomas vardas nesaugomas.
+- Administratorius mato kas, kada ir ką darė, o misijos ar žmogaus pavadinimą – tik turėdamas to modulio teisę.
+- Visi žurnalai užrakinti `private.log_locked`. Jei užraktas dingsta, langas tai parodo (`private.logs_unlocked`). **Duomenų bazės savininkas užraktą gali išjungti**, nuo to apsaugotų tik nepriklausoma kopija kitur; jos dar nėra.
+- Automatinio trynimo nėra. Saugojimo terminą asmens duomenims turi nustatyti įstaiga. Vienas įrašas užima apie 320 baitų.
+- Naujas modulis: žurnalui uždėti abu užrakto trigerius, įrašyti jį į `private.logs_unlocked` ir `private.all_log`, veiksmų pavadinimus – į `zurnalas.tekstai.js`.
+- „LEMTis dėžėje“ užregistruoti prisijungimai lieka dėžėje.
+
+Bandymai: `supabase/tests/zurnalas.sql`.
+
 ### Teisių bandymai
 
 Teises tikrina duomenų bazė, ne tik puslapis. Taisyklių bandymai: `supabase/tests/teises.sql`. Keitus taisykles, juos būtina paleisti bandomojoje duomenų bazėje.

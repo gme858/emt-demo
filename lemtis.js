@@ -251,7 +251,13 @@ function logText(r) {
   const change = [d.name_from !== d.name_to && T('logName', { from: q(d.name_from), to: q(d.name_to) }), d.org_from !== d.org_to && T('logOrg', { from: q(d.org_from), to: q(d.org_to) })].filter(Boolean).join(', ');
   return T('log.' + (['sys', 'active'].includes(r.action) ? r.action + '_' + d.to : r.action), { target: r.target_name, module: modName(r.module), item: d.item, from: lv(d.from), to: lv(d.to), change });
 }
+/* visi veiksmai – sistemos administratoriui; modulio administratorius mato tik savo modulio teisių pakeitimus */
+const journal = () => ({ api: api.admin, team: team.id, here: () => page() === 'log', shell: body => shell(T('admin'), tabs('log') + body), rights: logText, redraw: () => drawLog().catch(e => toast(errT(e))) });
 async function drawLog(more) {
+  if (team.sys) {
+    if (!more && !$('zform')) shell(T('admin'), tabs('log') + `<p class="mut">${t('loading')}</p>`);
+    const y = scrollY; if (await ZURNALAS.draw(journal(), more)) { if (more) scrollTo(0, y); return; }
+  }
   if (!more) { logRows = []; shell(T('admin'), tabs('log') + `<p class="mut">${t('loading')}</p>`); }
   const rows = await api.admin.log(team.id, more ? logRows.at(-1)?.id : null);
   if (page() !== 'log') return;
@@ -352,6 +358,8 @@ const DO = {
   homeStop: b => { PRADZIA.stopAt(b.dataset.id); paintHome(); },
   start, out: () => api.signOut(), close: () => dlg.close(), work: () => { location.hash = 'darbai'; }, older: () => drawLog(true).catch(e => toast(errT(e))),
   syncsOlder: b => { b.disabled = true; syncsOlder(+b.dataset.id, +b.dataset.before).catch(e => { b.disabled = false; toast(errT(e)); }); },
+  logClear: () => { ZURNALAS.clear(); drawLog().catch(e => toast(errT(e))); },
+  logSave: async b => { b.disabled = true; b.textContent = T('zur.saving'); try { toast(T('zur.saved', { n: await ZURNALAS.save(journal()) })); await drawLog(); } catch (e) { console.warn(e); toast(errT(e)); b.disabled = false; b.textContent = T('zur.save'); } },
   boxAdd: addBox, boxLost: b => { const x = boxes.boxes.find(y => y.id === +b.dataset.id); confirmed('boxLost', { name: x.name, mission: x.mission_name }, async () => { try { await api.admin.boxLost(x.mission); toast(T('saved')); } catch (e) { toast(errT(e)); } await drawBoxes().catch(e => toast(errT(e))); }, true); },
   menu: b => { const m = b.parentElement, on = m.lastElementChild.hidden; closeMenus(m); m.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
   password: () => form(T('changePw'), field('pw', T('newPassword'), 'password', 'autocomplete="new-password"') + field('pw2', T('repeat'), 'password', 'autocomplete="new-password"'), T('save'), async () => { const bad = badPassword(); if (bad) return bad; await api.password($('pw').value); toast(T('pwDone')); }),
