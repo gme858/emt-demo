@@ -50,6 +50,8 @@ Prisijungus rodoma, kas trukdo išvykti ir ko laukia kiekvienas modulis. Persona
 
 Vaizdas „Misija“ (skirtukas šalia): etapų kelias ir kas svarbu kiekviename etape (`PATH` faile `pradzia.js`). Skaičiai rodomi tik tie, kurie sistemoje jau yra, kitur – trumpas paaiškinimas. Kuris vaizdas atsidaro pirmas, kiekvienas pasirenka „Redaguoti“ (`home_layouts.first`). Rodoma viena misija: tikra prieš pratybas, naujausia, dar ne etape „Po misijos“.
 
+Vaizdas „Diena“: artimiausių 14 dienų juosta ir pasirinktos dienos darbai (`home_days`, `drawDay`). Rodomi kelionės ir atvykimo darbai su terminu „Atlikti iki“ (`trip_tasks.due`, įrašomas Vykimo lange), išvykimas, rotacijų datos, 72 valandų terminas, prekių ir dokumentų galiojimas. Narių ir prekių vardų nėra, tik skaičiai; savo dokumentus narys mato pavadinimais. Neatliktas praėjusios dienos darbas perkeliamas į šiandieną ir pažymimas vėluojančiu. Varnelę (`home_tick`) gali uždėti tas, kas gali keisti misiją. Įvykiai (išvykimas, rotacija, 72 val.) darbais neskaičiuojami. Pirmas vaizdas laikomas `home_layouts.opens`; senesnis `first` skaitomas tik kol `opens` tuščias.
+
 Bandymai: `supabase/tests/pradzia.sql`.
 
 ### Teisių bandymai
