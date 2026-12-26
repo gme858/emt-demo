@@ -14,7 +14,7 @@ paruosti() { # vardas, https, http
   local d=$W/$1; mkdir -p "$d"; tar -C "$src" --exclude=.git --exclude=node_modules --exclude=deze/.env --exclude=deze/raktai -cf - . | tar -C "$d" -xf -
   if [ -n "${PAPILDOMAI:-}" ]; then cp "$PAPILDOMAI" "$d/deze/docker-compose.override.yml"; fi
   if [ "$1" = debesis ]; then # tie patys konteineriai, tik su debesies puse ir atviru http prievadu
-    cat "$d/deze/sql/debesis.sql" "$d/deze/sql/debesis-istorija.sql" "$d/deze/sql/debesis-istorija-visa.sql" >"$d/deze/sql/baze.sql"; sed -i.b 's#^http://web:8000#:8000#' "$d/deze/Caddyfile"
+    cat "$d/deze/sql/debesis.sql" "$d/deze/sql/debesis-istorija.sql" "$d/deze/sql/debesis-istorija-visa.sql" "$d/deze/sql/debesis-mygtukai.sql" >"$d/deze/sql/baze.sql"; sed -i.b 's#^http://web:8000#:8000#' "$d/deze/Caddyfile"
     sed -i.b 's#^    ports: \[\(.*\)\]#    ports: [\1, "8000:8000"]#' "$d/deze/docker-compose.yml"
   fi
   i "$1" env HTTPS_PORT="$2" HTTP_PORT="$3" SIUSTI_KAS=2 ./lemtis.sh idiegti lemtis.local >"$W/$1.log" 2>&1 || { cat "$W/$1.log"; echo "neįdiegta: $1"; }
@@ -58,7 +58,17 @@ zmogus naujas
 sulaukti deze1 "select count(*) from members where username = 'naujas'" 1 && sulaukti deze1 "select count(*) from rotations" 2
 ok "$(q deze1 -c "select (select count(*) from rotations), (select state from deze.me), (select count(*) from deze.passwords)")" '2|ruosiama|1' 'nauja rotacija ir naujas žmogus dėžę pasiekė patys'
 sulaukti debesis "select fresh_at is not null from deze.boxes where state = 'ruosiama'" t; ok $? 0 'debesis žino, kad dėžė turi naujausius duomenis'
-yra "$(i deze1 ./lemtis.sh perimti 2>&1)" 'Misija dėžėje' 'išvykstant misija perduota dėžei'
+prasyti() { v "$1" "$2" "select base_ask('$M', $3)"; }
+bukle() { v "$1" "${3:-vadovas}" "select concat_ws('|', $2) from base_state('$M') s"; }
+sulaukti debesis "select can_ask from deze.boxes where mission_id = '$M'" t; ok $? 0 'debesis žino, kad dėžė supranta mygtukus'
+yra "$(prasyti debesis reg "'perimti'")$(prasyti deze1 reg "'perimti'")" denied 'be teisių perduoti misijos negalima'
+yra "$(prasyti debesis vadovas "'grazinti'")" box_state 'neperduotos misijos grąžinti negalima'
+i deze1 docker compose stop siuntejas >/dev/null 2>&1; prasyti debesis vadovas "'perimti'" >/dev/null
+ok "$(bukle debesis "s ->> 'want', s ->> 'want_by', s ->> 'may'")|$(bukle debesis "s ->> 'may'" reg)" 'perimti|Pramanytas vadovas|true|false' 'prašymas matomas, kol dėžė nepasiekiama'
+prasyti debesis vadovas null >/dev/null; i deze1 docker compose start siuntejas >/dev/null 2>&1; sleep 6
+ok "$(q deze1 -c "select state, want is null from deze.me")" 'ruosiama|t' 'atšauktas prašymas nevykdomas'
+prasyti deze1 vadovas "'perimti'" >/dev/null; sulaukti deze1 "select state from deze.me" misijoje; ok $? 0 'misija perduota mygtuku pačioje dėžėje'
+ok "$(q debesis -c "select left_by, want is null from deze.boxes where mission_id = '$M'")" 'Pramanytas vadovas|t' 'debesis žino, kas perdavė'
 vienodi deze1 'po perdavimo abi pusės vienodos'
 yra "$(v debesis vadovas "select set_mission_stage('$M', (select stage from missions where id = '$M'), 'veikla')")" mission_at_base 'debesyje misijos keisti nebegalima'
 ok "$(q debesis -c "select state from deze.boxes")" misijoje 'debesis žino, kad dėžė misijoje'
@@ -72,7 +82,10 @@ yra "$(laukai deze1)" only_in_cloud 'kortelės laukų dėžėje keisti negalima'
 
 echo '== Antra dėžė kitoje tos pačios komandos misijoje'
 M1=$M; nauja 'Antras bandymas' ANT; M2=$M; K2=$(v debesis vadovas "select base_prepare('$M2', 'Dėžė 3', false)"); M=$M1
-paimti deze3 "$K2" >/dev/null; yra "$(i deze3 ./lemtis.sh perimti 2>&1)" 'Misija dėžėje' 'antra dėžė paėmė savo misiją, kol pirmoji dirba'
+q debesis -c "insert into mission_leads (mission_id, user_id) select '$M2', user_id from members where username = 'reg' on conflict (mission_id) do update set user_id = excluded.user_id"
+paimti deze3 "$K2" >/dev/null; sulaukti debesis "select can_ask from deze.boxes where mission_id = '$M2'" t; M=$M2
+prasyti debesis reg "'perimti'" >/dev/null; sulaukti deze3 "select state from deze.me" misijoje; ok $? 0 'antra dėžė savo misiją paėmė misijos vadovui paspaudus svetainėje'
+ok "$(bukle deze3 "s ->> 'may'" reg)$(bukle deze3 "s ->> 'may'" med)" truefalse 'misijos vadovas ir dėžėje turi mygtuką, kiti ne'; M=$M1
 q deze3 -c "update members set must_change = false"
 antra() { M=$M2; P=false; "$@"; M=$M1; P=true; }
 
@@ -164,8 +177,16 @@ yra "$(v deze1 reg "select clinic_urgent('$M', gen_random_uuid())")" box_replace
 echo '== Grąžinimas'
 q debesis -c "begin; select set_config('deze.apply', 'on', true); update clinic_visits set age = 99 where seq = 1; commit" >/dev/null
 yra "$(echo GRAZINTI | i deze2 ./lemtis.sh grazinti 2>&1)" nesutampa 'nesutampant duomenims misija negrąžinama'
+sulaukti debesis "select want_error from deze.boxes where mission_id = '$M'" not_same; prasyti debesis vadovas "'grazinti'" >/dev/null
+ok "$(q debesis -c "select want, want_error is null from deze.boxes where mission_id = '$M'")" 'grazinti|t' 'grąžinti paprašyta mygtuku svetainėje'
+sulaukti debesis "select want_error from deze.boxes where mission_id = '$M'" not_same; ok "$(q deze2 -c 'select state from deze.me')|$(bukle deze2 "s ->> 'want_error'")" 'misijoje|not_same' 'mygtuku grąžinti nesutampančių duomenų irgi negalima, priežastis matoma'
+ok "$(v deze2 reg "select clinic_urgent('$M', gen_random_uuid()) is not null")" t 'nepavykus grąžinti dėžėje dirbama toliau'
 q debesis -c "begin; select set_config('deze.apply', 'on', true); update clinic_visits set age = null where seq = 1; commit" >/dev/null
-yra "$(echo GRAZINTI | i deze2 ./lemtis.sh grazinti 2>&1)" 'Misija grąžinta' 'misija grąžinta'
+i debesis docker compose stop web >/dev/null 2>&1; prasyti deze2 vadovas "'grazinti'" >/dev/null; sleep 8
+ok "$(q deze2 -c 'select state, want from deze.me')" 'misijoje|grazinti' 'be ryšio prašymas laukia, dėžėje dirbama toliau'; skubus deze2
+i debesis docker compose start web >/dev/null 2>&1; sulaukti deze2 'select back_at is not null from deze.me' t; ok $? 0 'ryšiui grįžus misija grąžinta savaime'
+ok "$(q debesis -c "select state, back_by, want is null from deze.boxes where mission_id = '$M'")" 'grizo|Pramanytas vadovas|t' 'debesis žino, kas grąžino'
+q deze2 -c 'update deze.me set back_at = null'; sulaukti deze2 'select back_at is not null from deze.me' t; ok $? 0 'pasimetus atsakymui dėžė lieka užrakinta ir pasitikslina pati'
 yra "$(i deze2 ./lemtis.sh grazinti 2>&1)" 'Misija grąžinta' 'pakartojus grąžinimą nieko blogo nenutinka'
 yra "$(v deze2 reg "select clinic_urgent('$M', gen_random_uuid())")" mission_returned 'grąžinus dėžė užrakinta'
 ok "$(v debesis reg "select clinic_urgent('$M', gen_random_uuid()) is not null")" t 'debesyje vėl galima dirbti'

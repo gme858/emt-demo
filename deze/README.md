@@ -9,8 +9,10 @@ LEMTis serveris misijos bazėje, veikiantis be interneto. Žmonės prie jo jungi
 Kiekvienu metu misiją keičia tik viena pusė:
 
 1. **Parengta.** Sistemos administratorius debesyje („Administravimas“ → „LEMTis dėžės“) paruošia dėžę misijai ir gauna kodą. `./lemtis.sh paimti` įrašo misiją į dėžę. Misija toliau keičiama debesyje, o dėžė kas minutę pati pasiima naujausią versiją.
-2. **Misijoje.** Išvykstant paleidžiama `./lemtis.sh perimti`. Nuo tada misija keičiama tik dėžėje. Debesyje ji matoma, bet neredaguojama.
-3. **Grąžinta.** `./lemtis.sh grazinti` išsiunčia likusius įrašus ir sulygina abi puses. Tik joms sutapus debesyje vėl galima dirbti, o dėžė užsirakina.
+2. **Misijoje.** Išvykstant misijos lange spaudžiama „Perduoti dėžei“ (arba paleidžiama `./lemtis.sh perimti`). Nuo tada misija keičiama tik dėžėje. Debesyje ji matoma, bet neredaguojama.
+3. **Grąžinta.** Mygtukas „Grąžinti į debesį“ (arba `./lemtis.sh grazinti`) išsiunčia likusius įrašus ir sulygina abi puses. Tik joms sutapus debesyje vėl galima dirbti, o dėžė užsirakina.
+
+Mygtukus mato misijos vadovas ir sistemos administratorius: misijos lange svetainėje ir dėžėje, administratorius dar ir sąraše „LEMTis dėžės“. Kiekvienam reikia dviejų patvirtinimų. Mygtukas tik įrašo prašymą, o įvykdo jį pati dėžė, kai kitą kartą susisiekia (paprastai per 1–2 min.), todėl prašymą dar galima atšaukti. Dėžė, įdiegta su ankstesne versija, mygtukų nesupranta. Grąžintą misiją tai pačiai dėžei perduoti iš naujo mygtuku negalima: reikia naujo kodo ir iš naujo įdiegtos dėžės.
 
 Misijos metu, kai yra ryšys, duomenys kas minutę keliauja abiem kryptimis, bet kiekvieną jų rūšį keičia tik viena pusė:
 
@@ -52,7 +54,7 @@ Kad prisijungtų telefonai, vietoj `localhost` nurodykite kompiuterio vardą tin
 
 Reikia „Docker Engine“ su „compose“ ir interneto pirmam įdiegimui. `./lemtis.sh idiegti lemtis.local` (galima kelis adresus per kablelį). Įsijungus kompiuteriui viskas pasileidžia savaime.
 
-Debesyje vieną kartą paleidžiami `sql/bendra.sql`, `sql/debesis.sql`, `sql/debesis-istorija.sql` ir `sql/debesis-istorija-visa.sql`. Sinchronizavimo istorija netrinama.
+Debesyje vieną kartą paleidžiami `sql/bendra.sql`, `sql/debesis.sql`, `sql/debesis-istorija.sql`, `sql/debesis-istorija-visa.sql` ir `sql/debesis-mygtukai.sql`. Sinchronizavimo istorija netrinama.
 
 | Komanda | Ką daro |
 |---|---|

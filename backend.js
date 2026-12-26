@@ -165,6 +165,8 @@ window.EMT = (() => {
     },
     /* „LEMTis dėžė“: kurio laiko duomenis žmogus mato; null – dėžės nėra arba jos čia neįjungtos */
     base: async id => { const r = await sb.rpc('base_state', { p_id: id }); return r.error?.code === 'PGRST202' ? undefined : ok(r); },
+    /* prašymas perduoti misiją dėžei („perimti“), grąžinti („grazinti“) arba atšaukti (null) */
+    baseAsk: async (id, want) => ok(await sb.rpc('base_ask', { p_id: id, p_want: want })),
     /* misijos: mission_stages laiko etapų eilę, keičiama tik duomenų bazės funkcijomis */
     missions: {
       stages: async () => ok(await sb.from('mission_stages').select('id').order('sort')).map(s => s.id),

@@ -71,12 +71,6 @@ X
   sakyti "Atsarginių kopijų slaptažodis (užsirašykite ant popieriaus): $(reiksme KOPIJOS_SLAPTAZODIS)"
 }
 
-debesis() { # funkcija; užklausos turinys iš stdin
-  { read -r u; read -r k; read -r _; } <raktai/debesis
-  dc exec -T db curl -sS -m 90 --fail-with-body -H "apikey: $k" -H 'Content-Type: application/json' --data-binary @- "$u/rest/v1/rpc/$1"
-}
-kodas() { sed -n 3p raktai/debesis; }
-
 paskyra() { # vardas; laikinas slaptažodis lieka dėžėje, kol išrašomas komanda paskyros
   local pw; pw=$(atsitiktinis 6)
   printf '{"email":"%s@emt.invalid","password":"%s","email_confirm":true}' "$1" "$pw" |
@@ -112,7 +106,7 @@ paimti() {
   sakyti 'Imama misija iš debesies...'
   dc exec -T siuntejas bash /siusti.sh atnaujinti || stop 'misijos paimti nepavyko'
   paskyros
-  sakyti 'Dėžė parengta ir kas minutę atsinaujina iš debesies. Išvykstant paleiskite ./lemtis.sh perimti'
+  sakyti 'Dėžė parengta ir kas minutę atsinaujina iš debesies. Išvykstant misijos lange spauskite „Perduoti dėžei“ arba paleiskite ./lemtis.sh perimti'
 }
 # Išvykstant: nuo šio veiksmo misiją keičia tik dėžė
 perimti() {
@@ -166,24 +160,18 @@ atkurti() {
 }
 
 grazinti() {
-  yra; local a ats
+  yra; local a
   if [ "$(sql -c 'select state from deze.me')" = misijoje ]; then
     sakyti 'Po šio veiksmo dėžėje misijos keisti nebebus galima.'
     read -rp 'Įrašykite GRAZINTI: ' a; [ "$a" = GRAZINTI ] || stop 'nutraukta'
-    siusti
-    sql -c "update deze.me set state = 'grizo'"
-    # kol buvo užrakinama, galėjo atsirasti dar vienas įrašas
-    a=$(sql -c "select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl, deze.me m where o.sent_at is null and (m.patients or not t.patient)")
-    if [ "$a" != 0 ]; then sql -c "update deze.me set state = 'misijoje'"; stop 'kažkas ką tik įrašė naują pakeitimą. Bandykite dar kartą.'; fi
   fi
-  [ "$(sql -c 'select state from deze.me')" = grizo ] || stop 'šioje dėžėje grąžintinos misijos nėra'
-  if ! ats=$(printf '{"p_code":"%s","p_sums":%s}' "$(kodas)" "$(sql -c 'select deze.sums(mission_id, patients) from deze.me')" | debesis base_finish 2>&1); then
-    case "$ats" in
-      *not_same*) sql -c "update deze.me set state = 'misijoje'"; stop 'dėžės ir debesies duomenys nesutampa. Misija lieka dėžėje, kreipkitės į IT.' ;;
-      # nežinia, ar debesis spėjo priimti, todėl dėžė lieka užrakinta: abi pusės vienu metu keisti negali
-      *) sakyti "$ats"; stop 'nėra atsakymo iš debesies. Dėžė lieka užrakinta. Atsiradus ryšiui paleiskite ./lemtis.sh grazinti dar kartą.' ;;
-    esac
-  fi
+  a=0; dc exec -T siuntejas bash /siusti.sh grazinti || a=$?
+  case $a in
+    0) ;;
+    3) stop 'šioje dėžėje grąžintinos misijos nėra' ;;
+    4) stop 'dėžės ir debesies duomenys nesutampa. Misija lieka dėžėje, kreipkitės į IT.' ;;
+    *) stop 'nėra atsakymo iš debesies. Jei dėžė jau užrakinta, ji pati bandys toliau, kai atsiras ryšys.' ;;
+  esac
   sakyti 'Misija grąžinta, abiejų pusių duomenys sutampa. Dabar ją vėl galima keisti debesyje.'
   [ "$(sql -c 'select patients from deze.me')" = t ] || sakyti 'DĖMESIO: pacientų kortelės liko tik dėžėje ir jos kopijose. Dėžės nevalykite, kol nenuspręsta, kur jas saugoti.'
 }

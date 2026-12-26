@@ -62,14 +62,18 @@ window.TEKSTAI = {
         notices: ['pranešimai', ['callouts', 'team_notices']], clinic: ['klinikos pareigos', ['clinics', 'clinic_staff']], crew: ['nariai', ['crew']], docs: ['dokumentų galiojimas', ['docs']], people: ['paskyros ir teisės', ['people']], stock: ['įrangos patikra', ['stock']], fields: ['kortelės laukai', ['templates']], comp: ['standartinė sudėtis', ['comp']], log: ['žurnalas', ['mission_log', 'clinic_log']] },
       waitingFor: 'Laukia, kol dėžėje bus įvestas kodas. Paruošta {at}.', seen: 'Paskutinį kartą atsiliepė {at}.', quiet: 'Neatsiliepia ilgiau nei 10 min.', quietNote: 'Dažniausiai tai reiškia, kad bazėje nėra interneto. Dėžė gali veikti toliau.',
       synced: 'Viskas išsiųsta.', waiting: 'Dar neišsiųsta įrašų: {n}.', patients: 'Pacientų: {n}.', back: 'Grąžinta {at}, duomenys sutapo.', lostAt: 'Pažymėta prarasta {at}. Paskutinį kartą atsiliepė: {seen}.', never: 'niekada',
+      oldKit: 'Dėžė įdiegta su ankstesne versija, todėl perduoti ir grąžinti mygtukais dar negalima.', leftBy: 'Perdavė {by}.', backBy: 'Grąžino {by}.',
       add: 'Paruošti dėžę', addTitle: 'Nauja dėžė', name: 'Dėžės pavadinimas', pick: 'Misija', pickOne: 'Pasirinkite misiją', noMissions: 'Nėra misijos, kurią būtų galima perduoti.', make: 'Gauti kodą', bad: 'Įrašykite pavadinimą ir pasirinkite misiją.',
-      codeTitle: 'Dėžės kodas', codeText: 'Kodas rodomas tik dabar. Įveskite jį dėžėje, kai ji paprašys (./lemtis.sh paimti). Nuo tada dėžė pati atsinaujina, o misiją perima tik išvykstant (./lemtis.sh perimti). Kas turi šį kodą, gali paimti misijos duomenis.', lost: 'Pažymėti prarasta',
+      codeTitle: 'Dėžės kodas', codeText: 'Kodas rodomas tik dabar. Įveskite jį dėžėje, kai ji paprašys (./lemtis.sh paimti). Nuo tada dėžė pati atsinaujina, o misiją perima tik išvykstant, paspaudus „Perduoti dėžei“. Kas turi šį kodą, gali paimti misijos duomenis.', lost: 'Pažymėti prarasta',
     },
     /* juosta misijos languose: iš kur ir kurio laiko duomenys */
     baze: {
       here: 'Bazės serveris „{name}“.', alone: 'Dėžė veikia atskirai, su debesimi nesusieta.', ready: 'Misija dar keičiama debesyje. Čia ją galima tik peržiūrėti.', got: 'Duomenys iš Lietuvos: {at}.', sent: 'Į Lietuvą išsiųsta: {at}.', waiting: 'Laukia siuntimo: {n}.',
       off: 'Ryšio su debesimi nėra. Bazės duomenys naujausi, o iš Lietuvos gauti {at}.', back: 'Misija grąžinta į debesį. Čia ją galima tik peržiūrėti.', replaced: 'Darbą perėmė atsarginė dėžė. Šioje dirbti nebegalima.',
       cloud: 'Misija bazėje, čia ji tik rodoma.', at: 'Bazės duomenys: {at}.', cloudOff: 'Bazė neatsiliepia. Rodomi {at} duomenys, naujesnių gali būti bazėje.', more: 'Bazėje dar neišsiųsta įrašų: {n}.',
+      cloudReady: 'Misija parengta dėžei „{name}“. Kol ji neperduota, keičiama čia.', returning: 'Misija grąžinama, laukiama debesies patvirtinimo. Kol kas keisti negalima.',
+      take: 'Perduoti dėžei', give: 'Grąžinti į debesį', undo: 'Atšaukti', wantTake: 'Prašoma perduoti misiją dėžei ({by}). Dėžė tai atliks, kai susisieks, paprastai per 1–2 min.', wantGive: 'Prašoma grąžinti misiją ({by}). Dėžė tai atliks, kai susisieks, paprastai per 1–2 min.',
+      notSame: 'Grąžinti nepavyko: dėžės ir debesies duomenys nesutampa. Misija lieka dėžėje, kreipkitės į IT.',
       now: 'ką tik', min: 'prieš {n} min.', hours: 'prieš {n} val. ({when})', never: 'dar negauta',
     },
     logName: 'vardas „{from}“ → „{to}“', logOrg: 'organizacija „{from}“ → „{to}“', empty: 'nenurodyta',
@@ -81,6 +85,8 @@ window.TEKSTAI = {
     ask: {
       sysOn: ['Ar tikrai skirti sistemos administratoriumi?', '{name} galės kviesti žmones ir keisti teises visuose moduliuose, taip pat ir Jūsų. Prisijungiant reikės kodo iš telefono.', 'Taip, skirti'],
       boxLost: ['Ar tikrai pažymėti dėžę prarasta?', '„{name}“, misija „{mission}“. Dėžės kodas nustos galioti ir ji nieko nebeatsiųs. Dar neišsiųsti įrašai liks tik joje ir jos kopijose. Misiją vėl bus galima keisti čia.', 'Taip, dėžė prarasta'],
+      boxTake: ['Ar tikrai perduoti misiją dėžei?', 'Misiją „{mission}“ nuo tada keis tik dėžė „{name}“, ir be interneto. Čia ją bus galima tik peržiūrėti, kol negrąžinsite.', 'Taip, perduoti'],
+      boxGive: ['Ar tikrai grąžinti misiją į debesį?', 'Misiją „{mission}“ vėl bus galima keisti svetainėje, o dėžėje „{name}“ ji užsirakins. Grąžinama tik tada, kai visi duomenys sutampa. Tai pačiai dėžei perduoti iš naujo galės tik IT.', 'Taip, grąžinti'],
       sysOff: ['Ar tikrai atimti sistemos administratoriaus teises?', '{name} nebegalės kviesti žmonių ir keisti teisių.', 'Taip, atimti teises'],
       modOn: ['Ar tikrai skirti modulio administratoriumi?', '{name} galės viską keisti modulyje „{module}“ ir suteikti jo teises kitiems. Prisijungiant reikės kodo iš telefono.', 'Taip, skirti'],
       modOff: ['Ar tikrai atimti modulio administratoriaus teises?', '{name} nebeadministruos modulio „{module}“. Nauja teisė: {level}.', 'Taip, atimti teises'],
@@ -151,6 +157,7 @@ window.TEKSTAI = {
     },
 
     errors: {
+      box_state: 'Dėžės būsena ką tik pasikeitė. Atnaujinkite puslapį.', box_old: 'Dėžė įdiegta su ankstesne versija. Pirma ją reikia atnaujinti.',
       lead_rights: 'Misijos vadovu gali būti tik tas, kas gali keisti šią misiją.',
       bad_zone: 'Pasirinkite misijos vietos laiko juostą.', bad_dates: 'Pabaiga negali būti ankstesnė už pradžią.', bad_comp: 'Įrašykite pareigų pavadinimus ir žmonių skaičius nuo 0 iki 999.', bad_stock: 'Įrašykite, kas turi būti paruošta.', member_not_found: 'Šio nario nebėra.', stock_not_found: 'Šio įrašo nebėra.',
       mission_at_base: 'Misija dabar bazės serveryje („LEMTis dėžėje“). Čia ją galima tik peržiūrėti.', mission_returned: 'Misija jau grąžinta į debesį. Dėžėje ją galima tik peržiūrėti.', box_replaced: 'Darbą perėmė atsarginė dėžė. Šioje nieko keisti nebegalima.', not_started: 'Misija dar keičiama debesyje, dėžei ji neperduota.', other_mission: 'Bazėje galima keisti tik šią misiją.', only_in_cloud: 'Tai keičiama tik debesyje, ne bazėje.',
