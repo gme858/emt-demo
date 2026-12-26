@@ -26,7 +26,7 @@ window.TEKSTAI = {
 
     /* bendra */
     apps: 'Aplikacijos', home: 'Pradžia', work: 'Mano darbai', admin: 'Administravimas', changePw: 'Keisti slaptažodį', save: 'Išsaugoti', cancel: 'Atšaukti', done: 'Baigta', loading: 'Kraunama…', retry: 'Bandyti dar kartą',
-    yourApps: 'Jūsų aplikacijos', onlyYours: 'Rodomos tik tos aplikacijos, kuriomis Jums leista naudotis.', building: 'Dar kuriama',
+    yourApps: 'Jūsų aplikacijos', yourMissions: 'Mano misijos', missionDocs: 'Atidaryti dokumentus', onlyYours: 'Rodomos tik tos aplikacijos, kuriomis Jums leista naudotis.', building: 'Dar kuriama',
     noApps: 'Jums dar nesuteikta prieiga prie jokios aplikacijos. Kreipkitės į sistemos administratorių.',
     adminAbout: 'Žmonės, teisės, pakeitimų žurnalas', allModules: 'Visi moduliai', onlyModules: 'Tik: {list}',
     canAdmin: 'Administruojate', canSee: 'Matote', canEdit: 'Matote ir keičiate', canSome: 'Matote: {see}', canSeeAllEdit: 'Matote viską, keičiate: {edit}', canOnlyEdit: 'Matote ir keičiate: {edit}', canSeeEdit: 'Matote: {see}. Keičiate: {edit}',
@@ -91,6 +91,8 @@ window.TEKSTAI = {
 
     /* misijos */
     mis: {
+      folders: { title: 'Kokie aplankai bus sukurti', note: 'Nuimkite varnelę nuo nereikalingų arba pridėkite savų. Vėliau viską galės keisti misijos vadovas.', next: 'Toliau: aplankai', back: 'Grįžti', add: 'Naujas aplankas', addIn: 'Pridėti poaplankį: {name}', name: 'Naujo aplanko pavadinimas', needName: 'Įrašykite naujo aplanko pavadinimą arba nuimkite varnelę.', count: 'Pasirinkta aplankų: {n}',
+        level: 'Ką gali misijos nariai', like: 'Kaip aukščiau', levels: ['Nemato', 'Mato', 'Mato ir papildo', 'Taiso visus', 'Taiso ir trina visus'], levelNote: 'Šalia aplanko nurodyta, ką jame gali visi misijos nariai. Galintys keisti misiją visada mato ir tvarko viską.', remember: 'Siūlyti šią struktūrą ir kitoms misijoms', rememberNote: 'Kitą kartą aplankai ir teisės jau bus tokie.' },
       title: 'Misijos', create: 'Nauja misija', none: 'Misijų dar nėra.', noneAdmin: 'Misijų dar nėra. Pirmą sukursite mygtuku „Nauja misija“.', noneSee: 'Naują misiją sukuria Misijų modulio administratorius.', all: 'Visos misijos', gone: 'Šios misijos nebėra arba jos nematote.',
       kind: 'Kas tai', kinds: { misija: 'Misija', pratybos: 'Pratybos' }, kindNote: 'Vėliau pakeisti negalėsite.', drill: 'PRATYBOS', drillNote: 'Tai ne tikra misija.',
       name: 'Pavadinimas', country: 'Šalis', place: 'Vieta (jei žinoma)', notified: 'Kada gauta žinia', situation: 'Kas įvyko (trumpai)', about: 'Apie misiją', noPlace: 'dar nežinoma', noSituation: 'Neaprašyta',
@@ -106,7 +108,7 @@ window.TEKSTAI = {
         grizimas: ['Grįžimas', 'Kelionė namo, įrangos sutikrinimas, žmonių priežiūra.'],
         po: ['Po misijos', 'Išlaidos, kompensavimas, pamokos, atsargų papildymas.'],
       },
-      cargo: ['Krovinys', 'Dėžės, padėklai, siuntos, krovinio sąrašas'], parts: 'Misijos dalys', partsNote: 'Kiekviena dalis atidaroma atskirame lange.', partList: { sudarymas: ['Komandos sudarymas', 'Kas vyksta, kokiomis pareigomis, sudėties tvirtinimas'], klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, kortelės laukai'] },
+      cargo: ['Krovinys', 'Dėžės, padėklai, siuntos, krovinio sąrašas'], parts: 'Misijos dalys', partsNote: 'Kiekviena dalis atidaroma atskirame lange.', partList: { sudarymas: ['Komandos sudarymas', 'Kas vyksta, kokiomis pareigomis, sudėties tvirtinimas'], vykimas: ['Vykimas ir atvykimas', 'Kelionė, krepšiai, ką pasiimti, dokumentai, darbai atvykus'], dokumentai: ['Dokumentai', 'Misijos aplankai, failai ir teisės juos matyti ar taisyti'], klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, kortelės laukai'] },
       log: 'Misijos žurnalas', logNote: 'Kas ir kada pakeitė, Lietuvos laiku. Įrašų ištrinti negali niekas.',
       roles: { vadovas: 'Komandos vadovas', pavaduotojas: 'Vadovo pavaduotojas', med_vadovas: 'Medicinos vadovas', log_vadovas: 'Logistikos vadovas', rysiai: 'Ryšių karininkas', saugumas: 'Saugumo karininkas', gydytojas: 'Gydytojas', slaugytojas: 'Slaugytojas', paramedikas: 'Paramedikas', logistas: 'Logistas', wash: 'Logistas (WASH)', med_logistas: 'Medicinos logistas' },
       groups: { valdymo: 'Valdymo grupė', klinikine: 'Klinikinė grupė', logistikos: 'Logistikos grupė', kita: 'Kitos pareigos' },
@@ -134,6 +136,11 @@ window.TEKSTAI = {
         text: '{drill}LEMT: {name}, {country}. Ar galite vykti? {rots}. Atsakykite kiekvienai rotacijai: galiu, negaliu arba dar nežinau.', last: 'Paskutinė apklausa: {date}, {by}. {ways}. Žmonių: {n}.',
         now: 'Apklausos dabar', nowNote: 'Misijos, į kurias dar neišvykta.', nowNone: 'Dabar apklausų nėra. Jos atsiras sukūrus misiją.',
         answers: { gali: 'Gali', nezino: 'Dar nežino', negali: 'Negali' }, wait: 'Neatsakė', noDocs: 'dokumentai netvarkingi', empty: 'Narių dar nėra. Juos pridėsite modulyje „Personalas“.',
+      },
+      tripLogs: {
+        leg_new: '{no} rotacija: pridėjo atkarpą „{from} → {to}“', leg_edit: '{no} rotacija: pakeitė atkarpą „{from} → {to}“', leg_left: '{no} rotacija: pažymėjo, kad išvyko „{from} → {to}“', leg_came: '{no} rotacija: pažymėjo, kad atvyko „{from} → {to}“', leg_undo: '{no} rotacija: atšaukė atkarpos „{from} → {to}“ žymą', leg_off: '{no} rotacija: atšaukė atkarpą „{from} → {to}“', leg_on: '{no} rotacija: grąžino atkarpą „{from} → {to}“',
+        info: '{no} rotacija: pakeitė informaciją vykstantiems', bag: '{no} rotacija: pakeitė nario krepšius', list_item: '{no} rotacija: papildė sąrašą „Ką pasiimti“ ({n})', list_docs: '{no} rotacija: papildė dokumentų sąrašą ({n})', list_arrival: '{no} rotacija: papildė atvykimo darbus ({n})', item_edit: '{no} rotacija: pakeitė „Ką pasiimti“ įrašą „{name}“', item_off: '{no} rotacija: pašalino „Ką pasiimti“ įrašą „{name}“',
+        task_todo: '{no} rotacija: pažymėjo nepadarytą darbą „{name}“', task_doing: '{no} rotacija: pradėjo darbą „{name}“', task_done: '{no} rotacija: užbaigė darbą „{name}“', task_skip: '{no} rotacija: pažymėjo nereikalingą darbą „{name}“', task_edit: '{no} rotacija: pakeitė darbą „{name}“', task_off: '{no} rotacija: pašalino darbą „{name}“',
       },
       teamLogs: { picked: '{no} rotacija: parinko žmonių: {n}', unpicked: '{no} rotacija: pašalino parinktą žmogų', answer: '{no} rotacija: įrašė parinkto žmogaus atsakymą', notice: '{no} rotacija: parodomai pranešė parinktiems ({n}), kitiems ({rest})', sent: '{no} rotacija: pateikė sudėtį tvirtinti, žmonių: {n}', approved: '{no} rotacija: įrašė sudėties patvirtinimą. Patvirtino: {by}, {on}. Dokumentas: {doc}', reopened: '{no} rotacija: atrakino sudėtį, ankstesnis patvirtinimas nebegalioja' },
       logs: { base_prepared: 'paruošė perdavimą į „LEMTis dėžę“', base_lost: 'pažymėjo, kad „LEMTis dėžė“ prarasta', callout: 'išsiuntė parodomąją apklausą ({what}), žmonių: {n}', rotationNew: 'pridėjo {n} rotaciją ({from} – {to})', rotation: 'pakeitė {n} rotacijos datas ({from} – {to})', created: 'sukūrė misiją', edited: 'pakeitė: {what}', stage: 'pakeitė etapą: „{from}“ → „{to}“' }, fields: { name: 'pavadinimą', country: 'šalį', place: 'vietą', notified_on: 'žinios datą', situation: 'aprašymą', requested_at: 'prašymo gavimo laiką', comp: 'komandos sudėtį', tz: 'laiko juostą', clocks: 'laikrodžius' },

@@ -46,7 +46,7 @@ reset role; select set_config('request.jwt.claims', '', true); set local role an
 select bandymas.draudziama(:'kurti', 'permission denied', 'neprisijunges nesukuria');
 select bandymas.draudziama('select * from public.missions', 'permission denied', 'neprisijunges nemato');
 select bandymas.kaip('b.mato', false); select bandymas.draudziama(:'kurti', 'denied', 'matantis nesukuria');
-select bandymas.kaip('b.keicia', false); select bandymas.draudziama(:'kurti', 'denied', 'keiciantis nesukuria');
+select bandymas.kaip('b.keicia'); select bandymas.draudziama(:'kurti', 'denied', 'keiciantis nesukuria');
 select bandymas.kaip('b.sys'); select bandymas.draudziama(:'kurti', 'denied', 'sistemos administratorius be modulio teises nesukuria');
 select bandymas.kaip('b.kitas'); select bandymas.draudziama(:'kurti', 'denied', 'kitos komandos administratorius nesukuria');
 select bandymas.kaip('b.adm', false); select bandymas.draudziama(:'kurti', 'denied', 'be kodo is telefono nesukuria');
@@ -70,7 +70,7 @@ select bandymas.draudziama($$update public.missions set stage = 'po'$$, 'permiss
 select bandymas.draudziama($$select private.mission_log(bandymas.misija(), 'stage', '{}')$$, 'permission denied', 'zurnalo tiesiogiai nepildo');
 
 -- 3. Keitimas ir žurnalas
-select bandymas.kaip('b.keicia', false);
+select bandymas.kaip('b.keicia');
 select public.set_mission_stage(bandymas.misija(), 'pranesimas', 'mobilizacija');
 select bandymas.draudziama($$select public.set_mission_stage(bandymas.misija(), 'pranesimas', 'vykimas')$$, 'conflict', 'pasenes etapas neperrasomas');
 select bandymas.draudziama($$select public.set_mission_stage(bandymas.misija(), 'mobilizacija', 'nezinomas')$$, 'bad_request', 'nezinomas etapas atmetamas');
@@ -87,9 +87,9 @@ select bandymas.draudziama('delete from public.mission_log', 'log_locked', 'zurn
 select bandymas.kaip('b.adm');
 select public.set_item_right(bandymas.misija(), bandymas.id('b.keicia'), 0);
 select public.set_item_right(bandymas.misija(), bandymas.id('b.nieko'), 2);
-select bandymas.kaip('b.keicia', false);
+select bandymas.kaip('b.keicia');
 select bandymas.lygu((select count(*) from public.missions where id = bandymas.misija()), 0::bigint, 'isimtis paslepia misija');
-select bandymas.kaip('b.nieko', false);
+select bandymas.kaip('b.nieko');
 select public.set_mission_stage(bandymas.misija(), 'mobilizacija', 'vykimas');
 select bandymas.lygu((select stage from public.missions where id = bandymas.misija()), 'vykimas', 'isimtis leidzia keisti viena misija');
 
