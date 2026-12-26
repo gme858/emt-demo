@@ -216,7 +216,7 @@ create function deze.missed() returns jsonb language sql stable set search_path 
 $$;
 -- Įrašo tai, ko trūko. Jei tą patį įrašą atkurta dėžė jau pakeitė, lieka jos variantas.
 create function deze.recover(p jsonb) returns integer language plpgsql set search_path = '' as $$
-declare m deze.me; x jsonb; t deze.tables; v public.clinic_visits; n integer := 0; s bigint;
+declare m deze.me; x jsonb; t deze.tables; v public.clinic_visits; fix jsonb; n integer := 0; s bigint;
 begin
   select * into strict m from deze.me for update;
   s := greatest(m.missed_after, coalesce((select max((value ->> 'seq')::bigint) from jsonb_array_elements(p)), 0));
@@ -238,10 +238,26 @@ begin
           if exists (select 1 from public.clinic_visits c where c.mission_id = v.mission_id and c.id <> v.id and c.unknown_no = v.unknown_no) then
             v.unknown_no := 1 + greatest((select max(c.unknown_no) from public.clinic_visits c where c.mission_id = v.mission_id), (select max((y -> 'row' ->> 'unknown_no')::int) from jsonb_array_elements(p) y where y ->> 'table' = 'clinic_visits'));
           end if;
-          s := s + 1;   -- į debesį šis pakeitimas turi patekti anksčiau už naujuosius, todėl dedamas į numerių tarpą
-          insert into deze.outbox (seq, tbl, op, row) overriding system value values (s, t.name, 'W', to_jsonb(v));
-          x := jsonb_set(x, '{row}', to_jsonb(v));
+          fix := to_jsonb(v);
         end if;
+      elsif t.name = 'mission_events' then   -- laiško numeris jau duotas kitam laiškui
+        if x -> 'row' ->> 'kind' = 'mail' and exists (select 1 from public.mission_events e where e.kind = 'mail' and e.id <> x -> 'row' ->> 'id' and e.dir = x -> 'row' ->> 'dir' and e.no = (x -> 'row' ->> 'no')::int) then
+          fix := x -> 'row' || jsonb_build_object('no', 1 + greatest((select max(e.no) from public.mission_events e where e.kind = 'mail' and e.dir = x -> 'row' ->> 'dir'),
+            (select max((y -> 'row' ->> 'no')::int) from jsonb_array_elements(p) y where y ->> 'table' = 'mission_events' and y -> 'row' ->> 'dir' = x -> 'row' ->> 'dir')));
+        end if;
+      elsif t.name = 'away' then   -- žmogus vienu metu yra vienoje vietoje: galioja naujesnis įrašas
+        if x -> 'row' ->> 'ended_at' is null and exists (select 1 from public.away a where a.ended_at is null and a.id <> (x -> 'row' ->> 'id')::bigint and a.crew_id = x -> 'row' ->> 'crew_id') then
+          fix := x -> 'row' || jsonb_build_object('ended_at', now(), 'ended_how', 'next');
+        end if;
+      elsif t.name = 'mission_duty' then
+        if x -> 'row' ->> 'to_at' is null and exists (select 1 from public.mission_duty d where d.to_at is null and d.id <> (x -> 'row' ->> 'id')::bigint and d.user_id::text = x -> 'row' ->> 'user_id') then
+          fix := x -> 'row' || jsonb_build_object('to_at', now());
+        end if;
+      end if;
+      if fix is not null then
+        s := s + 1;   -- į debesį šis pakeitimas turi patekti anksčiau už naujuosius, todėl dedamas į numerių tarpą
+        insert into deze.outbox (seq, tbl, op, row) overriding system value values (s, t.name, 'W', fix);
+        x := jsonb_set(x, '{row}', fix); fix := null;
       end if;
       perform deze.put(t.name, 'W', x -> 'row', m.mission_id);
     end if;

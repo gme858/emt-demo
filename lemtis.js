@@ -182,9 +182,9 @@ function paintHome() {
   const mine = badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : '';
   /* aktyvios kelionės savo lange; dokumentų nuoroda lieka misijoms, kurių ten nebėra */
   const go = trips.map(x => { const g = x.legs.find(y => !y.came_at), n = x.kind === 'pratybos' ? 0 : x.docs.filter(d => d.travel && !['gerai', 'baigiasi'].includes(d.state)).length;
-    return [T(!x.legs.length || g && !g.left_at && !g.depart_at ? 'trips.soon' : g && !g.left_at ? 'trips.leave' : 'trips.going', { name: x.name, at: g?.depart_at ? LAIKAS.show(g.depart_at, g.depart_tz) : '' }), n && T('trips.lack', { n })].filter(Boolean).join(', '); });
+    return [T(window.EMT_CONFIG?.base ? 'trips.going' : !x.legs.length || g && !g.left_at && !g.depart_at ? 'trips.soon' : g && !g.left_at ? 'trips.leave' : 'trips.going', { name: x.name, at: g?.depart_at ? LAIKAS.show(g.depart_at, g.depart_tz) : '' }), n && T('trips.lack', { n })].filter(Boolean).join(', '); });
   const study = MOKYMAI(courses, !team.levels.mok);
-  const trip = go.length ? `<a class="wait" href="aktyvios"><b>${t('trips.title')}</b><span>${go.map(esc).join('<br>')}</span></a>` : '', papers = missions.filter(m => !trips.some(x => x.id === m.id));
+  const trip = go.length ? `<a class="wait" href="aktyvios"><b>${t('trips.title')}</b><span>${go.map(esc).join('<br>')}</span></a>` : '', papers = window.EMT_CONFIG?.base ? [] : missions.filter(m => !trips.some(x => x.id === m.id));
   const own = papers.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${papers.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : '';
   const slid = document.querySelector('.path,.strip')?.scrollLeft;
   if (scene) shell(T('system'), `${trip}${learn}${study}${wait}${scene.about}${mine}${own}${rest.length ? `<h2>${t('sit.others')}</h2>${tiles(rest, true)}` : ''}`, scene.top);
