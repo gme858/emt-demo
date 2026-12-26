@@ -41,4 +41,4 @@ dialog.wide .in{background:var(--card)}dialog.wide .ft{position:sticky;bottom:0;
 .ent{border-top:1px solid var(--line);padding:12px 0}.ent dl{margin-top:8px}.void b,.void dl,.void td,.void th{text-decoration:line-through;color:var(--mut)}
 .vit th,.vit td{white-space:nowrap}.rt .sub td{border-top:0;padding-top:0;text-align:left;white-space:normal}.rt .sub .b{margin-left:8px}
 .gv{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 0 8px 14px;margin-top:8px;border-left:3px solid var(--line)}.gv .grow{flex:1 1 220px}.gv.void>.grow{color:var(--mut)}
-.six{margin:0;padding-left:20px;display:grid;gap:4px}.ent a{color:var(--brand)}.void a{color:inherit}.ent .tag{white-space:nowrap}
+.six{margin:0;padding-left:20px;display:grid;gap:4px}.ent a,.box h3+a{color:var(--brand)}.void a{color:inherit}.ent .tag{white-space:nowrap}
