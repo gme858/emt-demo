@@ -117,6 +117,7 @@ const loadWork = async () => { try { [work, dues, asks] = await Promise.all([tea
 /* darbai pagal modulį: kiek jų, kas laukia ir kur atidaryti */
 const WORK = {
   atr: x => ({ n: x.docs.length + x.form, name: x.name, what: [...x.docs, ...(x.form ? [t('workForm')] : [])], since: x.since, href: 'atranka.html#' + encodeURIComponent(x.id) }),
+  mok: x => ({ n: x.n, name: x.name, what: [T('workProofs', { n: x.n })], since: x.since, href: 'mokymai#r/' + encodeURIComponent(x.id) }),
 };
 const toApprove = () => Object.entries(WORK).flatMap(([id, read]) => (work?.[id] || []).map(x => ({ module: id, ...read(x) })));
 

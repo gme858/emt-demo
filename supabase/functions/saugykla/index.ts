@@ -76,6 +76,7 @@ const DO: Record<string, (ask: Ask, fn: string, a: Obj, token: string) => Promis
   crew_file: file, candidate_file: file, add_crew_file: put, send_my_doc: put,
   doc_file: file, doc_add: put, doc_new_version: put,
   lib_file: file, lib_add: put, lib_new_version: put,
+  training_proof: file, my_proof_send: put, training_proof_add: put,
   // Pasirašytas sudėties lapas (team) bazėje nešifruotas
   folder_auto_open: (ask, fn, a) => a.p_kind === 'team' ? ask(fn, a) : file(ask, fn, a),
   candidate_form: async (ask, fn, a) => { const { sealed, ...r } = await ask(fn, a); return { ...r, parts: await fill({ parts: r.parts, sealed }, false) }; },
