@@ -2,7 +2,7 @@
 KALBA.add('de', {
   sit: {
     edit: 'Bearbeiten', done: 'Fertig', editTitle: 'Was angezeigt wird und in welcher Reihenfolge', editNote: 'Sie ändern nur Ihre eigene Seite. Für andere ändert sich nichts.', up: 'Nach oben: {name}', down: 'Nach unten: {name}', reset: 'Ursprüngliche Reihenfolge wiederherstellen',
-    open: 'Modul öffnen', openMission: 'Einsatz öffnen', openBadge: 'Ausweis öffnen', others: 'Weitere Anwendungen', allHidden: 'Alle Module sind ausgeblendet. Mit „Bearbeiten“ blenden Sie sie wieder ein.',
+    open: 'Modul öffnen', openMission: 'Einsatz öffnen', openBadge: 'Mein Profil öffnen', others: 'Weitere Anwendungen', allHidden: 'Alle Module sind ausgeblendet. Mit „Bearbeiten“ blenden Sie sie wieder ein.',
     views: { sit: 'Lage', mis: 'Einsatz', day: 'Tag' }, viewsAria: 'Ansicht der Startseite', tripsAria: 'Welcher Einsatz oder welche Übung angezeigt wird', tripsQ: '{n} laufen. Angezeigt wird:', firstQ: 'Was sich nach der Anmeldung öffnet',
     mine: 'Meine Informationen', old: 'Die neuesten Daten konnten nicht geladen werden, angezeigt werden frühere.',
     cannot: 'Heute könnten wir noch nicht aufbrechen', can: 'Heute könnten wir aufbrechen', canWhy: 'Laut System sind genug Personen da und die Kisten geprüft.', partly: 'In den für Sie sichtbaren Modulen gibt es keine Hindernisse', away: '{stage}', awayWhy: '„{name}“ läuft bereits.', today: 'Was heute wichtig ist',
@@ -54,7 +54,7 @@ KALBA.add('de', {
       bought: 'des Planbetrags {year} bereits eingekauft', askN: ['Artikel mit laufender Preisanfrage', 'Artikel mit laufender Preisanfrage'], buyN: ['Einkauf begonnen', 'Einkäufe begonnen'], doneN: ['Artikel beschafft', 'Artikel beschafft'],
     },
     man: {
-      cannot: 'Sie können nicht mitkommen', cannotWhy: 'Nicht geeignet für den Einsatz: {list}. Neue Dokumente trägt das Team des Moduls Personal ein.', renew: 'Erneuern Sie Ihre Dokumente', renewWhy: 'Zu erneuern: {list}. Neue Dokumente trägt das Team des Moduls Personal ein.', poll: 'Ihre Antwort wird erwartet', pollWhy: 'Das Team fragt, ob Sie mitkommen können.', soon: 'Dokumente laufen ab', fine: 'Alles in Ordnung', fineWhy: 'Ihre Dokumente sind gültig.',
+      cannot: 'Sie können nicht mitkommen', cannotWhy: 'Nicht geeignet für den Einsatz: {list}. Neue Dokumente reichen Sie in Ihrem Profil ein.', renew: 'Erneuern Sie Ihre Dokumente', renewWhy: 'Zu erneuern: {list}. Neue Dokumente reichen Sie in Ihrem Profil ein.', poll: 'Ihre Antwort wird erwartet', pollWhy: 'Das Team fragt, ob Sie mitkommen können.', soon: 'Dokumente laufen ab', fine: 'Alles in Ordnung', fineWhy: 'Ihre Dokumente sind gültig.',
       badN: ['Dokument muss jetzt geklärt werden', 'Dokumente müssen jetzt geklärt werden'], soonN: ['Dokument läuft bald ab', 'Dokumente laufen bald ab'], pollN: ['Umfrage wartet auf Antwort', 'Umfragen warten auf Antwort'], okN: 'Dokumente sind gültig',
       kinds: { pasas: 'Reisepass', skiepai: 'Impfungen', licencija: 'medizinische Zulassung', sveikata: 'Gesundheitszeugnis', vaikai: 'Erlaubnis für die Arbeit mit Kindern', vairuotojo: 'Führerschein', kontaktai: 'Kontakte', cv: 'Lebenslauf' },
     },
