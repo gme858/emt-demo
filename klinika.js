@@ -1,5 +1,5 @@
-/* Klinika – viena iš misijos dalių: pacientų registracija, eilė, rūšiavimas ir kortelės laukai.
-   Adresas: klinika.html#misija, #misija/p/apsilankymas, #misija/laukai, #misija/komanda, #misija/zurnalas.
+/* Klinika – viena iš misijos dalių: pacientų registracija, eilė, rūšiavimas, baigtis, dienos ataskaita ir kortelės laukai.
+   Adresas: klinika.html#misija, #misija/p/apsilankymas, #misija/ataskaita/diena, #misija/laukai, #misija/komanda, #misija/zurnalas.
    Ką kas mato, sprendžia duomenų bazė; šis langas tik parodo, ką ji atidavė. */
 (() => {
 const $ = id => document.getElementById(id), api = window.EMT, dlg = $('dlg');
@@ -7,11 +7,11 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const t = (key, v = {}) => esc(T(key, v)), K = (key, v) => T('klin.' + key, v), k = (key, v) => t('klin.' + key, v);
 /* klinikoje viskas rodoma misijos vietos laiku */
 const when = x => LAIKAS.show(x, st.mission.tz);
-const lead = () => st.role === 'vadovas', medic = () => ['medikas', 'vadovas'].includes(st.role), works = () => st.role !== 'valdymas';
+const lead = () => st.role === 'vadovas', medic = () => ['medikas', 'vadovas'].includes(st.role), works = () => st.role !== 'valdymas', reads = () => ['vadovas', 'valdymas'].includes(st.role);
 const newKey = () => crypto.randomUUID(), SECS = ['reg', 'tri', 'doc', 'proc', 'ref'], FILLED = ['reg', 'tri'];
 
 /* st – klinikos būsena, card – atidaryta kortelė, draft – dar neišsaugoti kortelės laukų nustatymai */
-let access = null, team = null, st = null, card = null, hist = null, draft = null, sec = 'reg', skew = 0;
+let access = null, team = null, st = null, card = null, hist = null, rep = null, zeros = false, draft = null, sec = 'reg', skew = 0;
 const route = () => { const [id, view = '', visit = ''] = location.hash.slice(1).split('/'); return { id, view, visit }; };
 
 let toastTimer = 0;
@@ -60,8 +60,9 @@ async function load() {
   const r = route(), here = location.hash;
   const [state, c] = await Promise.all([api.clinic.state(r.id), r.view === 'p' ? api.clinic.card(r.visit) : null]);
   const h = r.view === 'zurnalas' && state.open ? await api.clinic.history(r.id) : null;
+  const d = r.view === 'ataskaita' && ['vadovas', 'valdymas'].includes(state.role) ? await api.clinic.report(r.id, r.visit) : null;
   if (location.hash !== here) return;
-  st = state; card = c; hist = h; if (st.now) skew = new Date(st.now) - Date.now(); draw();
+  st = state; card = c; hist = h; rep = d; if (st.now) skew = new Date(st.now) - Date.now(); draw();
 }
 /* kitų žmonių pakeitimai; atidarytas dialogas ir neišsaugoti laukai netrikdomi */
 const quiet = () => { if (st && !dlg.open && !document.hidden && !(draft && route().view === 'laukai')) load().catch(e => console.warn(e)); };
@@ -81,6 +82,7 @@ const back = (href, name) => `<a class="back" href="${esc(href)}">← ${esc(name
 function draw() {
   const focus = document.activeElement?.dataset?.key, { id, view } = route();
   if (view === 'p') drawCard();
+  else if (view === 'ataskaita' && rep) drawReport();
   else if (['laukai', 'komanda', 'zurnalas'].includes(view) && st.open && st.people) drawSettings(view);
   else drawQueue(id);
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
@@ -98,22 +100,24 @@ const lackText = (list, fields) => K('lack', { list: list.map(id => labelOf(id, 
 function rowOf(v) {
   const tags = [v.urgent && ['', K('urgentTag')], v.isolate && ['', K('isolate')], v.allergy === 'yra' && ['', K('allergyTag')], v.missing.length && ['soon', lackText(v.missing, st.template.fields)]].filter(Boolean);
   return `<a class="q" href="#${esc(st.mission.id)}/p/${esc(v.id)}" data-key="${esc(v.id)}">${colorTag(v.triage)}<span><b>${esc(titleOf(v.name, v.unknown_no))}</b><span class="mut">${esc(v.no)} · ${esc(who(v))}</span>${tags.length ? `<span class="tags">${tags.map(([c, x]) => `<span class="tag ${c}">${esc(x)}</span>`).join('')}</span>` : ''}</span>
-    <span class="w">${esc(v.status === 'isejo' ? '' : K(v.status === 'vyksta' ? 'inCare' : 'waits', { t: span(v.since) }))}</span></a>`;
+    <span class="w">${esc(['isejo', 'baigtas'].includes(v.status) ? '' : K(v.status === 'vyksta' ? 'inCare' : 'waits', { t: span(v.since) }))}</span></a>`;
 }
 function drawQueue(id) {
   const top = `${back('misijos.html#' + id, st.mission.name)}${drill()}`;
   const gear = st.people && st.open ? `<a class="b" style="display:flex;align-items:center;color:inherit;text-decoration:none" href="#${esc(id)}/${lead() ? 'laukai' : 'komanda'}">${k('settings')}</a>` : '';
   const head = `<div class="row head"><h2 class="grow">${k('title')}</h2>${gear}</div>`;
+  const tabs = reads() ? reportTabs(false) : '';
   if (!st.open) return shell(`${top}${head}<section class="box"><h3>${k('closed')}</h3><p>${st.admin ? k('closedAdmin') : k('closedNote')}</p>${st.admin ? `<p style="margin-top:16px"><button class="b p" data-do="open">${k('open')}</button></p>` : ''}</section>`);
   const counts = `<div class="cnt">${Object.keys(K('counts')).map(c => `<div><b>${st.counts[c]}</b>${k('counts.' + c)}</div>`).join('')}</div>`;
   if (!st.role) return shell(`${top}${head}${counts}<p class="box">${k('numbersOnly')}</p>`);
   const list = s => st.queue.filter(v => v.status === s).sort((a, b) => (s === 'gydytojas' ? RANK[a.triage] - RANK[b.triage] : 0) || new Date(a.since) - new Date(b.since));
   const block = (s, note = '') => { const rows = list(s); return `<section class="box"><h3>${k('status.' + s)} <span class="mut">${rows.length}</span></h3>${note && rows.length > 1 ? `<p class="mut" style="margin:-6px 0 10px">${note}</p>` : ''}${rows.map(rowOf).join('') || `<p class="mut">${k('none.' + s)}</p>`}</section>`; };
-  const gone = list('isejo');
-  shell(`${top}${head}<p class="tip warn" style="margin:0">${k('demo')}</p><p class="mut">${k('clock', { date: when(Date.now() + skew), zone: LAIKAS.label(st.mission.tz) })}</p>
+  const gone = list('isejo'), over = list('baigtas');
+  shell(`${top}${head}${tabs}<p class="tip warn" style="margin:0">${k('demo')}</p><p class="mut">${k('clock', { date: when(Date.now() + skew), zone: LAIKAS.label(st.mission.tz) })}</p>
     ${works() ? `<div class="act"><button class="b p" data-do="register" data-key="reg">${k('register')}</button><button class="b c" data-do="urgent" data-key="urg">${k('urgent')}</button></div>` : `<p class="mut">${k('viewOnly')}</p>`}
     ${block('gydytojas', k('order'))}${block('rusiavimas')}${block('vyksta')}
-    ${gone.length ? `<section class="box"><h3>${k('counts.isejo')} <span class="mut">${gone.length}</span></h3>${gone.map(rowOf).join('')}</section>` : ''}${counts}`);
+    ${gone.length ? `<section class="box"><h3>${k('counts.isejo')} <span class="mut">${gone.length}</span></h3>${gone.map(rowOf).join('')}</section>` : ''}
+    ${over.length ? `<section class="box"><h3>${k('counts.baigtas')} <span class="mut">${over.length}</span></h3>${over.map(rowOf).join('')}</section>` : ''}${counts}`);
 }
 
 /* ---------- formos dalys ---------- */
@@ -206,13 +210,14 @@ function drawCard() {
   const fixed = ids => ids.map(id => row(fixedName(id), fixedText(id, d[id]))).join(''), rows = s => fillable(c.fields, s).map(f => row(nameOf(f), valueText(f, d[f.id]))).join('');
   const box = (s, act, body, edit = 'edit') => `<section class="box"><div class="row"><h3 class="grow">${k('sec.' + s)}</h3>${act ? `<button class="b" data-do="${act}" aria-label="${k('edit', { what: K('sec.' + s) })}">${t(edit)}</button>` : ''}</div><dl style="margin-top:12px">${body}</dl></section>`;
   const btn = (act, text, cls = '') => `<button class="b ${cls}" data-do="${act}">${k(text)}</button>`, s = c.status, sorted = c.triage && d.allergy;
-  const acts = !c.edit ? '' : [c.medic && s === 'rusiavimas' && btn('triage', 'triage', 'p'), c.medic && s === 'gydytojas' && btn('take', 'take', 'p'), c.medic && s === 'vyksta' && btn('putBack', 'putBack'), ['rusiavimas', 'gydytojas'].includes(s) && btn('leave', 'leave'), s === 'isejo' && btn('cameBack', 'cameBack', 'p')].filter(Boolean).join('');
+  const acts = !c.edit ? '' : [c.medic && s === 'rusiavimas' && btn('triage', 'triage', 'p'), c.medic && s === 'gydytojas' && btn('take', 'take', 'p'), c.medic && s === 'vyksta' && btn('finish', 'finish', 'p') + btn('putBack', 'putBack'), c.medic && s === 'baigtas' && btn('reopen', 'reopen'), ['rusiavimas', 'gydytojas'].includes(s) && btn('leave', 'leave'), s === 'isejo' && btn('cameBack', 'cameBack', 'p')].filter(Boolean).join('');
   shell(`${back('#' + st.mission.id, K('toQueue'))}${drill()}
     <div class="row head"><div class="grow"><h2>${esc(titleOf(d.name, c.unknown_no))}</h2><p class="mut">${esc(c.no)} · ${esc(who(d))}${d.name && c.unknown_no ? ` · ${k('wasUnknown', { n: c.unknown_no })}` : ''}</p></div>${colorTag(c.triage)}</div>
-    <section class="box row"><div class="grow"><b style="font-size:20px">${k('status.' + s)}</b><p class="mut">${k('arrived')} ${esc(when(c.arrived))}${s === 'isejo' ? '' : ` · ${k(s === 'vyksta' ? 'inCare' : 'waits', { t: span(c.since) })}`}</p></div><div class="act">${acts}</div></section>
+    <section class="box row"><div class="grow"><b style="font-size:20px">${k('status.' + s)}</b><p class="mut">${k('arrived')} ${esc(when(c.arrived))}${['isejo', 'baigtas'].includes(s) ? '' : ` · ${k(s === 'vyksta' ? 'inCare' : 'waits', { t: span(c.since) })}`}</p></div><div class="act">${acts}</div></section>
     ${d.allergy === 'yra' ? `<p class="tip warn" style="margin:0">${k('allergyQ')}: ${esc(d.allergy_text)}</p>` : ''}
     ${c.missing.length ? `<p class="tip warn" style="margin:0">${esc(lackText(c.missing, c.fields))}</p>` : ''}
-    ${c.medic ? box('tri', c.edit && s !== 'rusiavimas' && s !== 'isejo' ? 'triage' : '', sorted || c.triage ? fixed(['triage', 'allergy']) + (d.allergy === 'yra' ? fixed(['allergy_text']) : '') + rows('tri') : `<dd class="mut" style="grid-column:1/-1">${k('noTriage')}</dd>`) : ''}
+    ${c.medic && d.mds ? mdsBox(c, s === 'baigtas') : ''}
+    ${c.medic ? box('tri', c.edit && !['rusiavimas', 'isejo', 'baigtas'].includes(s) ? 'triage' : '', sorted || c.triage ? fixed(['triage', 'allergy']) + (d.allergy === 'yra' ? fixed(['allergy_text']) : '') + rows('tri') : `<dd class="mut" style="grid-column:1/-1">${k('noTriage')}</dd>`) : ''}
     ${box('reg', c.edit ? 'editReg' : '', fixed(['name', 'age', 'sex', 'why']) + rows('reg') + fixed(['informed']))}
     <p class="mut">${c.medic ? k('later') + ' ' : ''}${k('cardVersion', { n: c.template })}</p>
     ${c.log ? `<section class="box"><h3>${k('tabLog')}</h3><p class="mut" style="margin:-6px 0 10px">${k('logNote')}</p>${c.log.map(r => logRow(r, c.fields)).join('')}</section>` : ''}`);
@@ -221,13 +226,67 @@ function logRow(r, fields) {
   const d = r.detail, role = x => x ? K('role')[x] : K('roleNone');
   let text = K('logs.' + r.action, { ...d, from: role(d.from), to: role(d.to) });
   if (d.status) text += `: „${K('status')[d.status.from]}“ → „${K('status')[d.status.to]}“`;
-  const show = (id, v) => { const f = fields.find(f => f.id === id); return (FIXED[id] ? fixedText(id, v) : valueText(f || {}, v)) || K('empty'); };
-  const list = fields && d.fields ? Object.entries(d.fields).map(([id, x]) => `${labelOf(id, fields)}: ${show(id, x.from)} → ${show(id, x.to)}`) : [];
+  const show = (id, v) => { const f = fields.find(f => f.id === id); return (id === 'mds' ? (v || []).map(mdsName).join('; ') : FIXED[id] ? fixedText(id, v) : valueText(f || {}, v)) || K('empty'); };
+  const list = fields && d.fields ? Object.entries(d.fields).map(([id, x]) => `${id === 'mds' ? K('mds.title') : labelOf(id, fields)}: ${show(id, x.from)} → ${show(id, x.to)}`) : [];
   return `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by)}</b> ${r.no ? esc(r.no) + ': ' : ''}${esc(text)}${list.length ? `<span class="mut" style="display:block">${list.map(esc).join('<br>')}</span>` : ''}</span></div>`;
 }
 async function move(to, done) {
   try { await api.clinic.move(card.id, card.version, to); toast(K(done)); } catch (e) { console.warn(e); toast(errText(e)); }
   await load().catch(e => toast(errText(e)));
+}
+
+/* ---------- būklė ir baigtis: MDS žymos ---------- */
+const MDS = { proc: [30, 31, 32, 33, 34, 35], rel: [44, 45, 46], out: [36, 37, 38, 39, 40, 41, 42], rehab: [43], vul: [47, 48, 49, 50] };
+const mdsName = n => K('mds.rows')[n];
+function mdsBox(c, edit) {
+  const has = list => c.data.mds.filter(n => list.includes(n)).map(mdsName).join('; '), row = (name, v) => v ? `<dt>${esc(name)}</dt><dd>${esc(v)}</dd>` : '';
+  return `<section class="box"><div class="row"><h3 class="grow">${k('mds.title')}</h3>${c.edit && edit ? `<button class="b" data-do="finish" aria-label="${k('edit', { what: K('mds.title') })}">${t('edit')}</button>` : ''}</div>
+    <dl style="margin-top:12px">${row(K('mds.cond'), has(K('mds.groups').flatMap(g => g[1])))}${['proc', 'rel', 'out', 'rehab', 'vul'].map(x => row(K('mds.' + x).split(',')[0], has(MDS[x]))).join('')}</dl>${c.edit ? '' : `<p class="mut" style="margin-top:10px">${k('mds.vulHidden')}</p>`}</section>`;
+}
+function finish() {
+  const c = card, on = c.data.mds || [], done = c.status === 'baigtas';
+  const pills = (name, list, type, title, note = '', req = false) => `<fieldset class="set all"><legend>${title}${must(req)}${note ? ` <span class="mut">${esc(note)}</span>` : ''}</legend>${list.map(n => `<label><input type="${type}" name="${name}" value="${n}"${on.includes(n) ? ' checked' : ''}><span>${esc(mdsName(n))}</span></label>`).join('')}</fieldset>`;
+  form(`${K(done ? 'mds.title' : 'finish')}: ${titleOf(c.data.name, c.unknown_no)}`, `<p class="mut">${k('mds.note')}</p>
+    <div class="mdsg"><h3>${k('mds.cond')}${must(true)} <span class="mut">${k('mds.condNote')}</span></h3>${K('mds.groups').map(([name, list]) => pills('cond', list, 'checkbox', esc(name))).join('')}</div>
+    ${pills('proc', MDS.proc, 'checkbox', k('mds.proc'))}${pills('rel', MDS.rel, 'radio', k('mds.rel'), '', true)}${pills('out', MDS.out, 'radio', k('mds.out'), '', true)}${pills('rehab', MDS.rehab, 'checkbox', k('mds.rehab'))}${pills('vul', MDS.vul, 'checkbox', k('mds.vul'), K('mds.vulNote'))}`, done ? T('save') : K('finishSave'), async d => {
+    try { await api.clinic.finish(c.id, c.version, ['cond', 'proc', 'rel', 'out', 'rehab', 'vul'].flatMap(n => d.getAll(n).map(Number))); } catch (e) { return errText(e, c.fields); }
+    dlg.close(); toast(done ? T('saved') : K('finishDone')); await load(); return true;
+  }, { wide: true });
+}
+
+/* ---------- dienos ataskaita ---------- */
+const reportTabs = on => `<nav class="tabs"><a href="#${esc(st.mission.id)}"${on ? '' : ' aria-current="page"'}>${k('report.now')}</a><a href="#${esc(st.mission.id)}/ataskaita"${on ? ' aria-current="page"' : ''}>${k('report.tab')}</a></nav>`;
+/* nelaukiant dienos pabaigos pranešama apie įtariamus tymus, meningitą, stabligę, paralyžių ir mirtis */
+const TELL = [13, 14, 15, 16, 41, 42];
+const sum = a => a.reduce((x, y) => x + y, 0);
+function drawReport() {
+  const id = st.mission.id, y = rep.tally, last = rep.approved[0], stale = last && last.hash !== rep.hash, noAge = rep.lack.some(x => x.missing.includes('age')), R = (key, v) => k('report.' + key, v);
+  const cols = noAge ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4], bySex = s => y.sex[s] || [0, 0, 0, 0, 0, 0], all = Object.values(y.sex), sexes = [...Object.keys(K('report.sexes')), ...(y.sex.nera ? ['nera'] : [])];
+  const cells = a => cols.map(i => `<td>${a[i]}</td>`).join('') + `<td><b>${sum(a)}</b></td>`, lines = Object.keys(K('mds.rows')).filter(n => zeros || y.rows[n]);
+  const tell = TELL.filter(n => y.rows[n]).map(n => `${mdsName(n).toLowerCase()} – ${sum(y.rows[n])}`);
+  const act = lead() && (!last || stale) ? `<button class="b p" data-do="approve" ${rep.lack.length ? 'disabled' : ''}>${R(last ? 'again' : 'approve')}</button>` : '';
+  shell(`${back('misijos.html#' + id, st.mission.name)}${drill()}<div class="row head"><h2 class="grow">${k('title')}</h2></div>${reportTabs(true)}
+    <p class="tip warn" style="margin:0">${R('draft')}</p>
+    <section class="box"><div class="row"><div class="grow"><h3 style="margin:0">${R('title', { date: rep.day })}</h3><p>${last ? R('ok', { by: last.by, at: when(last.at) }) : R('live')}</p></div>${act}</div>
+      ${stale ? `<p class="tip warn">${R('changed')}</p>` : ''}
+      <label class="dayp">${R('days')}<select class="f" id="repday" data-key="repday">${rep.days.map(x => `<option value="${esc(x.day)}"${x.day === rep.day ? ' selected' : ''}>${R('dayN', { day: x.day, n: x.n })}${x.ok ? `, ${R('dayOk')}` : ''}</option>`).join('')}</select></label>
+      ${tell.length ? `<p class="tip warn"><b>${R('tell', { list: tell.join(', ') })}</b></p>` : ''}
+      ${rep.lack.length ? `<div class="tip warn"><b>${R('lack')}</b> ${rep.lack.map(x => `<a href="#${esc(id)}/p/${esc(x.id)}">${esc(x.no)}</a> (${x.missing.map(m => esc(fixedName(m).toLowerCase())).join(', ')})`).join(', ')}</div>` : y.total ? `<p class="mut">${R('ready')}</p>` : ''}
+      ${rep.inside ? `<p class="mut">${R('inside', { n: rep.inside })}</p>` : ''}${rep.gone ? `<p class="mut">${R('gone', { n: rep.gone })}</p>` : ''}</section>
+    <section class="box"><h3>${R('total')} <span class="mut">${y.total}</span></h3>${y.total ? `<div class="tw"><table class="rt"><caption>${R('bySex')}</caption><thead><tr><th scope="col">${R('sex')}</th>${cols.map(i => `<th scope="col">${esc(K('report.ages')[i] || K('report.none'))}</th>`).join('')}<th scope="col">${R('sum')}</th></tr></thead>
+      <tbody>${sexes.map(s => `<tr><th scope="row">${s === 'nera' ? R('noSex') : R('sexes.' + s)}</th>${cells(bySex(s))}</tr>`).join('')}<tr class="sum"><th scope="row">${R('sum')}</th>${cells([0, 1, 2, 3, 4, 5].map(i => sum(all.map(a => a[i]))))}</tr></tbody></table></div>` : `<p>${R('empty')}</p>`}</section>
+    <section class="box"><div class="row"><h3 class="grow">${R('rowsTitle')}</h3><button class="b t" data-do="zeros" data-key="zeros">${R(zeros ? 'filled' : 'all')}</button></div>
+      ${lines.length ? `<table class="rt"><thead><tr><th scope="col">${R('row')}</th><th scope="col">${R('under')}</th><th scope="col">${R('over')}</th>${noAge ? `<th scope="col">${R('none')}</th>` : ''}<th scope="col">${R('sum')}</th></tr></thead><tbody>${lines.map(n => { const a = y.rows[n] || [0, 0, 0]; return `<tr><th scope="row"><span class="mut">${n}</span> ${esc(mdsName(n))}</th><td>${a[0]}</td><td>${a[1]}</td>${noAge ? `<td>${a[2]}</td>` : ''}<td><b>${sum(a)}</b></td></tr>`; }).join('')}</tbody></table>` : `<p>${R('empty')}</p>`}<p class="mut" style="margin-top:12px">${R('rowsNote')}</p></section>
+    ${rep.approved.length ? `<section class="box"><h3>${R('history')}</h3>${rep.approved.map(x => `<div class="li"><span class="mut when">${esc(when(x.at))}</span><span class="grow"><b>${esc(x.by)}</b> ${R('histRow', { n: x.n })}${[[K('report.reason'), x.reason], [K('report.need'), x.note]].filter(([, v]) => v).map(([a, v]) => `<span class="mut" style="display:block;white-space:pre-line">${esc(a)}: ${esc(v)}</span>`).join('')}</span></div>`).join('')}</section>` : ''}`);
+}
+function approve() {
+  const r = rep, last = r.approved[0];
+  form(K('report.sure', { date: r.day }), `<p>${k('report.sureText', { n: r.tally.total })}</p>${r.day === r.today ? `<p class="tip warn" style="margin:0">${k('report.notOver')}</p>` : ''}
+    <label>${k('report.need')}<textarea class="f" name="note" rows="4" maxlength="2000">${esc(last?.note)}</textarea><span class="mut">${k('report.needNote')}</span></label>
+    ${last ? `<label>${k('report.reason')}${must(true)}<input class="f" name="reason" maxlength="300" autocomplete="off"></label>` : ''}`, K('report.yes'), async d => {
+    try { await api.clinic.approve(st.mission.id, r.day, r.hash, d.get('note'), d.get('reason') || ''); } catch (e) { return errText(e); }
+    toast(K('report.done')); await load();
+  });
 }
 
 /* ---------- nustatymai ---------- */
@@ -324,6 +383,7 @@ const DO = {
   start, out: () => api.signOut(), close: () => dlg.close(), open: openClinic, register: () => register(), urgent, editReg, triage: () => editTriage(),
   take: () => move('vyksta', 'takeDone'), putBack: () => move('gydytojas', 'putBackDone'), cameBack: () => move('grizo', 'cameBackDone'),
   leave: () => form(K('leaveSure'), `<p>${k('leaveText', { no: card.no })}</p>`, K('leaveYes'), () => move('isejo', 'leaveDone')),
+  finish, approve, zeros: () => { zeros = !zeros; draw(); }, reopen: () => form(K('reopenSure'), `<p>${k('reopenText', { no: card.no })}</p>`, K('reopenYes'), () => move('vyksta', 'reopenDone')),
   field: b => editField(b.dataset.id), unfield: b => { dlg.close(); change(list => list.filter(f => !same(f, b.dataset.id))); },
   up: b => shift(b.dataset.id, -1), down: b => shift(b.dataset.id, 1), undo: () => { draft = null; draw(); }, saveFields,
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
@@ -333,6 +393,7 @@ addEventListener('change', e => {
   const x = e.target;
   if (x.dataset.set) setField(x.dataset.id, x.dataset.set, x.checked);
   else if (x.dataset.staff) setStaff(x.dataset.staff, x.value);
+  else if (x.id === 'repday') location.hash = `${st.mission.id}/ataskaita/${x.value}`;
   else if (x.name === 'sec' && !dlg.contains(x)) { sec = x.value; draw(); }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
