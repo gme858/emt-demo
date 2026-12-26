@@ -1,0 +1,24 @@
+/* Inventorius: papildo lemtis.css ir misijos.css */
+.filter{display:grid;gap:12px;margin-bottom:6px}.li.go{color:inherit;text-decoration:none}.li.go:hover b{text-decoration:underline}.li .mut{display:block}.li b{overflow-wrap:anywhere}
+.li .r{flex:0 1 auto;text-align:right;font-weight:600}.li .b{min-height:44px;padding:0 14px}.tag.none{background:var(--bg);color:var(--mut)}
+.two2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;align-items:end}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}.three .f{margin:0}
+#dform>label,.two2 label{display:block}#dform details{border-top:1px solid var(--line);padding-top:12px}#dform summary{cursor:pointer;min-height:40px;font-weight:600}#dform details>*+*{margin-top:12px}
+.tick b{display:block}.box h4{margin:18px 0 0;font-size:18px}.box h4:first-of-type{margin-top:0}
+.point{padding:12px 0;border-top:1px solid var(--line)}.point .bar i{flex:none;height:8px}.bar.one{background:#dde1da;border-radius:4px}
+.head{align-items:flex-start}
+#cam{width:100%;aspect-ratio:4/3;max-height:46vh;object-fit:cover;border-radius:14px;background:var(--dark);display:block}
+.hit{padding:16px;border-radius:12px;font-size:22px;font-weight:800;text-align:center;background:var(--bg)}.hit.ok{background:var(--green);color:#fff}.hit.again{background:#ffc24b}.hit.foreign{background:var(--crit);color:#fff}
+.hand{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+@media(max-width:620px){.li .r{text-align:left;flex-basis:100%}}
+
+/* spausdinami lipdukai ir krovinio sąrašas */
+#sheet{display:none}
+@media print{
+  body{background:#fff;font-size:10pt}body>*{display:none!important}#sheet{display:block!important}
+  #sheet .labels{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+  #sheet .lab{display:grid;grid-template-columns:38mm minmax(0,1fr);gap:4mm;align-items:center;height:50mm;padding:3mm;border:1px dashed #888;break-inside:avoid;overflow:hidden}
+  #sheet .lab svg{width:38mm;height:38mm;display:block}#sheet .lab b{display:block;font-size:26pt;line-height:1.05;overflow-wrap:anywhere}#sheet .lab span{display:block;font-size:10pt;margin-top:1mm}
+  #sheet h1{font-size:16pt;margin:0 0 4pt}#sheet h2{font-size:12pt;margin:12pt 0 0;break-after:avoid}#sheet table{width:100%;border-collapse:collapse;margin:5pt 0}#sheet thead{display:table-header-group}#sheet th,#sheet td{border:1px solid #444;padding:2pt 4pt;text-align:left;font-size:9pt}#sheet tr{break-inside:avoid}
+  #sheet .hands{display:grid;grid-template-columns:1fr 1fr;gap:15mm;margin-top:14mm;break-inside:avoid}#sheet .hands div{border-top:1px solid #000;padding-top:2pt}#sheet small{display:block;font-size:8pt}
+  @page{size:A4;margin:12mm}
+}

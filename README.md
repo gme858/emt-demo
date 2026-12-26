@@ -88,6 +88,20 @@ Misijos dalis `sudarymas.html#<misija>/<rotacija>`: kas vyksta, kokiomis pareigo
 
 Bandymai: `supabase/tests/sudarymas.sql`.
 
+### Inventorius
+
+Langas `inventorius.html`: dėžės, prekės, galiojimas, siuntos. Lentelės `inv_*`, funkcijos `inv_state` (visas matomas sąrašas), `inv_history`, `inv_save_product`, `inv_save_box`, `inv_save_lot`, `inv_move_lot`, `inv_set_norm`, `inv_check_box`, `inv_save_ship`, `inv_ship_boxes`, `inv_scan`, `inv_save_setup`.
+
+- Sąrašas vienas visai komandai, prie partijos nurodomas savininkas. Savininkų sąrašas ir galiojimo įspėjimo riba yra komandos nustatymas (`inv_setup`).
+- Teisė `inv`: mato, pildo ir skenuoja, administruoja (tvirtina supakuotas dėžes, keičia nustatymus).
+- Kontroliuojami vaistai matomi tik turint atskirą teisę `kvs` (nemato arba mato, būtinas kodas iš telefono). Kitiems pranešama tik tai, kad siuntoje jų yra.
+- Kiekis skaičiuojamas vienetais arba, pažymėjus, pakuotėmis. Jei pakuotės dydis nežinomas, su norma nelyginama.
+- Pakeitus patikrintos dėžės turinį, patvirtinimas panaikinamas.
+- QR kode yra dėžės adresas `inventorius.html#d/<dėžė>`: jį atidaro ir paprasta telefono kamera. Skenavimui programoje naudojama `lib/jsqr.js`, kodams piešti `lib/qrcode.js`. Skenuojant reikia interneto.
+- Pramanyti pradiniai duomenys: `demo/inventorius.sql`. Tikrų sąrašų į saugyklą nekelti.
+
+Bandymai: `supabase/tests/inventorius.sql`.
+
 ### Klinika
 
 `klinika.html#<misija>` (`klinika.js`, `klinika.css`, `klinika.tekstai.js`) – viena iš misijos dalių, atidaroma misijos lange iš sąrašo „Misijos dalys“ (kita dalis pridedama `tekstai.js` sąraše `mis.partList`). Dabar yra registracija, skubus pacientas, eilė, rūšiavimas ir kortelės laukų nustatymai; gydytojo, vaistų, išleidimo, MDS ataskaitos ir nuorašo dar nėra.
