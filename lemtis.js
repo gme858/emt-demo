@@ -67,7 +67,7 @@ async function drawEnroll() {
 function drawOff() { $('app').innerHTML = `<main class="login"><div><h1 class="s">${t('offTitle')}</h1><p>${t('offText')}</p><button class="b p" data-do="out">${t('signOut')}</button></div></main>`; }
 
 /* ---------- paleidimas ---------- */
-let again = 0;
+let again = 0, missions = [];
 async function start() {
   clearTimeout(again);
   try {
@@ -83,7 +83,10 @@ async function start() {
     if (location.hash === '#d4shboard' && team.sys) return location.replace('d4shboard');
     /* kandidatas teisių dar neturi, jo vieta – savo atrankos puslapis */
     if (!APLIKACIJOS(team).length && await api.selection.mine()) return location.replace('kandidatas.html');
-    notices = await api.notices(); route();
+    notices = await api.notices();
+    /* misijos, kuriose žmogus dalyvauja; jei jų sužinoti nepavyksta, pradžios langas vis tiek atsidaro */
+    missions = (await api.folders.mine().catch(e => { console.warn(e); return []; })).filter(m => m.member || !APLIKACIJOS(team).some(a => a.id === 'mis'));
+    route();
   } catch (e) {
     console.error(e);
     $('app').innerHTML = `<main class="login"><div><p>${t('errors.other')}</p><button class="b p" data-do="start">${t('retry')}</button><button class="b t" data-do="out">${t('signOut')}</button></div></main>`;
@@ -117,7 +120,7 @@ function tiles(list, live) {
 function drawHome() {
   const list = APLIKACIJOS(team);
   shell(T('system'), `${notices.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${t('waitingCount', { n: notices.length })}</span></a>` : ''}
-    <h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : `<p class="box">${t('noApps')}</p>`}`);
+    <h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : missions.length ? '' : `<p class="box">${t('noApps')}</p>`}${missions.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${missions.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : ''}`);
 }
 function drawWork() {
   shell(T('work'), `<div><h2>${t('workTitle')}</h2><p class="mut">${t('workText')}</p></div>
