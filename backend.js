@@ -314,6 +314,8 @@ window.EMT = (() => {
       saveTriage: async (visit, version, p) => ok(await sb.rpc('clinic_save_triage', { p_visit: visit, p_version: version, p })),
       move: async (visit, version, to) => ok(await sb.rpc('clinic_move', { p_visit: visit, p_version: version, p_to: to })),
     },
+    /* kas laukia mano sprendimo; null – šioje aplinkoje dar neįjungta */
+    work: async team => { const r = await sb.rpc('my_work', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
     notices: async () => ok(await sb.from('notices').select('id,audit_log(*)').is('read_at', null).order('id', { ascending: false })),
     noticeRead: async id => ok(await sb.rpc('notice_read', { p_id: id })),
     history: async before => { let q = sb.from('history').select('*').order('id', { ascending: false }).limit(100); if (before) q = q.lt('id', before); return ok(await q); },

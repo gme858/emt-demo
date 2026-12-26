@@ -38,6 +38,10 @@ Pradžios langas (`app.html`, adresas `/app`) – prisijungimas, aplikacijų per
 - Teisių pakeitimai įrašomi į žurnalą, jo įrašų ištrinti negalima. Pakeitus savo paties teises, kiti sistemos administratoriai gauna pranešimą.
 - Misijos vadovo ir kitos misijos rolės atsiras su Misijų moduliu (`private.strong` funkcijoje jiems paliktas kodas iš telefono).
 
+### „Mano darbai“
+
+`app.html#darbai`: „Laukia mano sprendimo“ surenka tai, ką prisijungęs žmogus gali atlikti pats (funkcija `my_work`, vaizdas `WORK` faile `lemtis.js`). Kol kas tai kandidatų dokumentai ir anketos: juos mato turintys Atrankos teisę „Keičia“ arba „Administruoja“. Niekas nesaugoma atskirai, todėl patikrintas dokumentas dingsta iš visų sąrašų. Skaičius mygtuke „Mano darbai“ – laukiantys dokumentai, anketos ir pranešimai. Naujas modulis prideda savo dalį abiejose vietose.
+
 ### Pradžios langas „Situacija“
 
 Prisijungus rodoma, kas trukdo išvykti ir ko laukia kiekvienas modulis. Personalas pavaizduotas žmonėmis, Inventorius dėžėmis, Misijos sunkvežimiu ir t. t., punktyru pažymėta, ko dar trūksta. Failai `pradzia.js`, `pradzia.css`, `pradzia.tekstai.js`, funkcijos `home_state` ir `save_home`, lentelė `home_layouts`.
