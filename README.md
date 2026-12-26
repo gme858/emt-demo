@@ -95,6 +95,7 @@ Kandidatai, kurie kartu eina į įvadinius mokymus (vėliau ir į pratybas). Vie
 - Kandidatas vienu metu gali būti vienoje nebaigtoje grupėje. Savo puslapyje mato laiką, vietą ir savo rezultatą, bet ne kitus dalyvius ir ne pastabas.
 
 - Jei grupės kursas turi praktinę dalį („meet“), rezultatas „Baigė“ per `private.training_give` įrašomas į `training_passes`, o pataisius atšaukiamas (`private.training_untake`). Migracija `20270729000000_grupiu_baigimas.sql`.
+- Žymint rezultatus įrašoma, kiek valandų mokymai truko (`train_groups.hours`), jos patenka į `training_passes.hours`; neįrašius imamos kurso valandos. Migracija `20270731000000_grupiu_valandos.sql`.
 
 Bandymai: `supabase/tests/grupes.sql`.
 

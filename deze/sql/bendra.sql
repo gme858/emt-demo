@@ -25,7 +25,22 @@ insert into deze.tables values
   ('clinics', 10, 'mission_id', false, false),
   ('clinic_staff', 11, 'mission_id', false, false),
   ('clinic_visits', 12, 'mission_id', false, true),
-  ('clinic_log', 13, 'mission_id', true, true);
+  ('clinic_log', 13, 'mission_id', true, true),
+  ('rotation_locks', 14, 'mission_id', false, false),
+  ('team_changes', 15, 'mission_id', false, false),
+  ('outing_rules', 16, 'mission_id', false, false),
+  ('mission_duty', 17, 'mission_id', false, false),
+  ('outings', 18, 'mission_id', false, false),
+  ('outing_people', 19, 'mission_id', false, false),
+  ('outing_events', 20, 'mission_id', true, false),
+  ('away_rules', 21, 'mission_id', false, false),
+  ('away', 22, 'mission_id', false, false),
+  ('mission_jobs', 23, 'mission_id', false, false),
+  ('mission_job_marks', 24, 'mission_id', false, false),
+  ('mission_events', 25, 'mission_id', false, false),
+  ('mission_event_old', 26, 'mission_id', true, false),
+  ('mission_incidents', 27, 'mission_id', false, false),
+  ('mission_incident_notes', 28, 'mission_id', true, false);
 
 -- Ar abi pusės naudoja tą pačią LEMTis versiją: skiriantis lentelėms duomenų perduoti negalima
 create function deze.version() returns text language sql stable set search_path = '' as $$
@@ -81,5 +96,8 @@ end $$;
 -- Misijos žurnale matyti, kada dėžė ruošta ar prarasta
 alter table public.mission_log drop constraint mission_log_action_check;
 alter table public.mission_log add constraint mission_log_action_check check (action in ('created', 'edited', 'stage', 'rotation', 'callout', 'base_prepared', 'base_lost'));
+-- Iš kitos pusės atėjusi išvyka trumpų išėjimų pati neužbaigia: jų pabaiga atkeliauja atskirai, su tikru laiku ir vardu
+create or replace trigger outings_away after update on public.outings for each row
+  when (new.state = 'out' and old.state <> 'out' and coalesce(current_setting('deze.apply', true), '') <> 'on') execute function private.away_left();
 
 revoke execute on all functions in schema deze from public, anon, authenticated;
