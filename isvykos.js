@@ -140,9 +140,19 @@ function panel(o) {
       <div class="go2">${o.recall_at && !o.recall_ok_at ? btn('recalled', V('recalled'), 'p wide', o.id) : o.reported_at ? '' : btn('ok', V('ok'), 'p wide', o.id)}${o.reported_at ? '' : btn('report', V('report'), 'g', o.id)}${btn('later', V('delay'), '', o.id)}${o.help_at ? '' : btn('help', V('help'), 'c', o.id)}</div>`;
   } else {
     body = `<p>${esc(`${clock(o.leave_at)}, ${V('until', { at: short(o.back_at) })}`)}</p>${o.state === 'asked' ? `<p class="tip">${s('waitPermit')}</p>` : ''}
-      <div class="go2">${me && !me.kit_at ? btn('kit', V('kit'), 'p', o.id) : ''}${o.state === 'allowed' ? open.length ? '' : btn('left', V('leave'), 'p wide', o.id) : ''}</div>${o.state === 'allowed' && open.length ? `<p class="mut" style="margin-top:10px">${s('leaveKit')} (${esc(open.map(p => p.name).join(', '))})</p>` : ''}`;
+      <div class="go2">${me && !me.kit_at ? btn('kit', V('kit'), 'p', o.id) : ''}${needCar(o) ? btn('car', V('car.go'), 'p', o.id) : ''}${o.state === 'allowed' && !open.length && !needCar(o) && (!badCar(o) || desk()) ? btn('left', V('leave'), 'p wide', o.id) : ''}</div>${o.state === 'allowed' && !open.length ? needCar(o) ? `<p class="mut" style="margin-top:10px">${s('car.leave')}</p>` : badCar(o) && !desk() ? `<p class="tip warn">${t('errors.car_fault')}</p>` : '' : ''}${o.state === 'allowed' && open.length ? `<p class="mut" style="margin-top:10px">${s('leaveKit')} (${esc(open.map(p => p.name).join(', '))})</p>` : ''}`;
   }
   return `<section class="box me a${a}">${head}${body}</section>`;
+}
+/* automobilio patikra ir vietos vertinimas (SOP ANNEX87, ANNEX74) */
+const byCar = o => ['car', 'local'].includes(o.way), needCar = o => byCar(o) && D.rules.car_check && !o.car, carItems = o => Object.entries({ ...V('car.items'), ...(o.way === 'local' ? V('car.first') : {}) });
+const worry = (k, v) => v === (['crowd', 'weather'].includes(k) ? 'yes' : 'no'), badCar = o => o.car?.bad.length > 0, badNames = (o, bad) => bad.map(k => V('car.items')[k] || V('car.first')[k]).join('; ');
+const madeBy = x => `<p class="mut">${esc(x.by)}, ${esc(clock(x.at))}</p>`;
+function checks(o) {
+  const may = o.mine || desk(), mayCar = may && ['asked', 'allowed'].includes(o.state), maySite = may && ['plan', 'asked', 'allowed', 'out'].includes(o.state), c = o.car, p = o.site, bad = p ? Object.keys(V('site.items')).map(k => [k, p.answers[k]]).filter(([k, a]) => worry(k, a.v)) : [];
+  const car = byCar(o) && (c || o.state !== 'plan') ? `<section class="box"><div class="row"><h3 class="grow">${s('car.title')}</h3>${c ? tag(V(c.bad.length ? 'car.bad' : 'car.good', { n: c.bad.length }), c.bad.length ? 'soon' : 'good') : tag(V('car.none'), needCar(o) && mayCar ? 'soon' : 'none')}${mayCar ? btn('car', V(c ? 'car.again' : 'car.go'), c ? '' : 'p', o.id) : ''}</div>${c?.bad.length ? `<p><b>${s('car.badList')}:</b> ${esc(badNames(o, c.bad))}.</p><p><b>${s('car.why')}:</b> <span class="pre">${esc(c.note)}</span></p>` : ''}${c ? madeBy(c) : ''}</section>` : '';
+  const site = p || maySite ? `<section class="box"><div class="row"><h3 class="grow">${s('site.title')}</h3>${p ? tag(V(bad.length ? 'site.bad' : 'site.good', { n: bad.length }), bad.length ? 'soon' : 'good') : tag(V('site.none'), 'none')}${maySite ? btn('site', V(p ? 'site.again' : 'site.go'), '', o.id) : ''}</div>${bad.map(([k, a]) => `<p><b>${s('site.items.' + k)}: ${s('site.' + a.v).toLowerCase()}.</b> ${esc(a.note)}</p>`).join('')}${p?.note ? `<p class="pre">${esc(p.note)}</p>` : ''}${p ? madeBy(p) : ''}</section>` : '';
+  return car + site;
 }
 const pair = (k, v) => v ? `<dt>${s('card.' + k)}</dt><dd>${esc(v)}</dd>` : '', spot = (name, lat, lng) => lat == null ? name : `${name} (${lat}, ${lng})`;
 function card(o) {
@@ -151,7 +161,7 @@ function card(o) {
   /* svarbiausia viršuje: ką dabar reikia padaryti su šia išvyka */
   let act = '';
   if (o.state === 'asked') act = `<section class="box"><h3>${s('states.asked')}</h3>${o.why ? `<p class="tip warn">${s('needLead.' + o.why)}${D.lead ? ` (${esc(D.lead)})` : ''}</p>` : ''}${d ? `<div class="go2">${mayAllow ? btn('allow', V('permit'), 'p', o.id) : ''}${btn('refuse', V('refuse'), '', o.id)}</div>${!mayAllow && !o.why ? `<p class="mut">${t('errors.own_outing')}</p>` : ''}` : `<p>${s('waitPermit')}</p>`}</section>`;
-  if (o.state === 'allowed' && d && !own) act = `<section class="box"><h3>${s('states.allowed')}</h3>${open ? `<p>${s('leaveKit')}</p>` : !onDuty ? `<p class="tip warn">${s('leaveDuty')}</p>` : `<div class="go2">${btn('left', V('leaveDesk'), 'p', o.id)}</div>`}</section>`;
+  if (o.state === 'allowed' && d && !own) act = `<section class="box"><h3>${s('states.allowed')}</h3>${badCar(o) ? `<p class="tip warn">${s('car.badList')}: ${esc(badNames(o, o.car.bad))}. ${esc(o.car.note)}</p>` : ''}${open ? `<p>${s('leaveKit')}</p>` : needCar(o) ? `<p>${s('car.leave')}</p>` : !onDuty ? `<p class="tip warn">${s('leaveDuty')}</p>` : `<div class="go2">${btn('left', V('leaveDesk'), 'p', o.id)}</div>`}</section>`;
   if (o.state === 'out' && d && !own) act = `<section class="box me a${a}"><strong class="big">${esc(V('alerts')[a >= 2 ? (o.reported_at ? 'back' : a) : o.reported_at ? 'back' : o.recall_at ? 'recall' : a])}</strong>${why(o) ? `<p>${esc(why(o))}</p>` : ''}${o.help_at ? `<p class="tip warn">${s('ev.help')}, ${esc(hm(o.help_at))}${o.help_note ? `. ${esc(o.help_note)}` : ''}</p>` : ''}${V('todo')[a] && !o.reported_at ? `<p><b>${esc(V('todo')[a])}</b></p>` : ''}${o.recall_at ? `<p class="tip">${s(o.recall_ok_at ? 'recallOk' : 'recallWait')} ${s('reason')}: ${esc(o.recall_note)}</p>` : ''}
       <div class="go2">${o.help_at ? btn('helped', V('helped'), 'p', o.id) : btn('returned', V('returned'), o.reported_at ? 'p' : 'g', o.id)}${btn('call', V('call'), a >= 2 && !o.reported_at ? 'p' : '', o.id)}${btn('later', V('delayDesk'), '', o.id)}${o.recall_at ? '' : btn('cancel', V('cancel'), 'bad', o.id)}</div></section>`;
   const mayKit = p => ['asked', 'allowed'].includes(o.state) && (p.id === D.me.crew || d || o.leader_id === D.me.crew);
@@ -159,9 +169,10 @@ function card(o) {
     <section class="box"><p class="pre" style="font-size:19px">${esc(o.purpose)}</p><dl style="margin-top:14px">${pair('from', spot(o.origin, o.origin_lat, o.origin_lng))}${o.place_lat != null ? `<dt>${s('f.place')}</dt><dd>${esc(spot(o.place, o.place_lat, o.place_lng))}</dd>` : ''}${pair(o.left_at ? 'left' : 'leave', o.left_at ? clock(o.left_at) : o.leave_at ? clock(o.leave_at) : V('states.delayed'))}${pair('back', o.back_at && clock(o.back_at))}${pair('last', o.state === 'out' && clock(o.last_ok))}${pair('way', V('ways')[o.way])}${pair('vehicle', o.vehicle)}${pair('contact', o.contact)}${pair('made', `${o.made_name}, ${clock(o.made_at)}`)}${pair('ended', o.ended_at && clock(o.ended_at))}</dl>
       ${o.permit_at ? `<p class="tip">${s(o.state === 'refused' ? 'refusedBy' : 'permitBy', { by: o.permit_name, at: clock(o.permit_at) })}${o.permit_note ? `. ${esc(o.permit_note)}` : ''}</p>` : ''}${live && (d || o.made || o.leader_id === D.me.crew) ? `<p style="margin-top:16px">${btn('cancel', V('cancel'), 'bad', o.id)}</p>` : ''}</section>
     <section class="box"><h3>${s('f.who')}</h3>${o.kit.length ? `<p class="mut">${s('kitNote')}</p>` : ''}${o.people.map(p => `<div class="li"><span class="grow"><b>${esc(p.name)}</b><span class="mut">${esc([post(p.post), p.id === o.leader_id && V('card.leader'), p.kit_at && p.kit_by !== p.name && V('kitBy', { by: p.kit_by })].filter(Boolean).join(' · '))}</span>${p.missing.length ? `<span>${s('kitNo', { list: p.missing.join(', ') })}. ${s('reason')}: ${esc(p.reason)}</span>` : ''}</span>${o.state === 'plan' ? '' : p.kit_at ? tag(p.missing.length ? V('kitNo', { list: p.missing.length }) : V('kitYes'), p.missing.length ? 'soon' : 'good') : tag(V('kitWait'), 'soon')}${mayKit(p) ? btn('kit', V(p.id === D.me.crew ? 'kitGo' : 'kitFor'), '', o.id + '|' + p.id, ` aria-label="${s('kitGo')}: ${esc(p.name)}"`) : ''}</div>`).join('')}</section>
-    <section class="box"><h3>${s('history')}</h3><ol class="ev">${(events || []).map(e => `<li><span class="mut">${esc(clock(e.at))}</span><span><b>${esc(e.by)}</b> ${esc(evText(e))}${e.d.note && e.what !== 'kit' ? `: ${esc(e.d.note)}` : ''}</span></li>`).join('')}</ol></section>`;
+    ${checks(o)}
+    <section class="box"><h3>${s('history')}</h3><ol class="ev">${(events || []).map(e => `<li><span class="mut">${esc(clock(e.at))}</span><span><b>${esc(e.by)}</b> ${esc(evText(e))}${e.d.note && e.what !== 'kit' ? `${e.what === 'car' ? '.' : ':'} ${esc(e.d.note)}` : ''}</span></li>`).join('')}</ol></section>`;
 }
-const evText = ({ what, d }) => what === 'kit' ? V(d.missing.length ? 'ev.kitNo' : 'ev.kit', { who: d.who, list: `${d.missing.join(', ')}. ${d.note}` }) : what === 'call' ? V(d.answered ? 'ev.callYes' : 'ev.callNo') : V('ev.' + what, { at: d.at && short(d.at), to: d.to && short(d.to) });
+const evText = ({ what, d }) => what === 'kit' ? V(d.missing.length ? 'ev.kitNo' : 'ev.kit', { who: d.who, list: `${d.missing.join(', ')}. ${d.note}` }) : what === 'call' ? V(d.answered ? 'ev.callYes' : 'ev.callNo') : what === 'car' && d.bad.length ? V('ev.carBad', { list: badNames(null, d.bad) }) : what === 'site' ? V('ev.site', { n: Object.entries(d.answers).filter(([k, a]) => worry(k, a.v)).length }) : V('ev.' + what, { at: d.at && short(d.at), to: d.to && short(d.to) });
 
 /* ---------- dialogai ---------- */
 const dlg = $('dlg');
@@ -218,6 +229,21 @@ function kit(key) {
     return act(id, 'kit', { crew: p.id, missing, note: missing.length ? note : '' });
   });
 }
+function carCheck(id) {
+  const o = find(id), ticks = list => list.map(([k, x]) => `<label><input type="checkbox" name="good" value="${k}"><span>${esc(x)}</span></label>`).join('');
+  form(V('car.title'), `<p>${o.vehicle ? `<b>${esc(o.vehicle)}</b>. ` : ''}${s('car.tick')}</p><fieldset class="pick">${ticks(Object.entries(V('car.items')))}</fieldset>${o.way === 'local' ? `<fieldset class="pick"><legend><b>${s('car.firstTitle')}</b></legend>${ticks(Object.entries(V('car.first')))}</fieldset>` : ''}${area('note', V('car.reason'), '', 500)}`, V('car.save'), d => {
+    const good = d.getAll('good'), bad = carItems(o).map(([k]) => k).filter(k => !good.includes(k)), note = d.get('note').trim(); if (bad.length && !note) return `${bad.length > 3 ? V('car.left', { n: bad.length }) : `${V('car.badList')}: ${badNames(o, bad)}`}. ${T('errors.need_reason')}`;
+    return act(id, 'car', { way: o.way, vehicle: o.vehicle, bad, note });
+  });
+}
+function siteCheck(id) {
+  const o = find(id), old = o.site?.answers || {};
+  form(V('site.title'), `<p><b>${esc(o.place)}</b></p>${Object.entries(V('site.items')).map(([k, x]) => `<fieldset class="set" data-item="${k}"><legend><b>${esc(x)}</b></legend>${opts(k, [['yes', V('site.yes')], ['no', V('site.no')]], old[k]?.v)}<div${old[k] && worry(k, old[k].v) ? '' : ' hidden'} style="margin-top:8px">${field('note_' + k, V('site.note'), old[k]?.note, 'maxlength="300"')}</div></fieldset>`).join('')}${area('note', V('noteOpt'), o.site?.note)}`, V('site.save'), d => {
+    const answers = {}; for (const k of Object.keys(V('site.items'))) { const v = d.get(k); if (!v) return T('errors.site_open'); answers[k] = { v, note: worry(k, v) ? d.get('note_' + k) : '' }; }
+    return act(id, 'site', { place: o.place, answers, note: d.get('note') });
+  });
+  $('dform').addEventListener('change', e => { const f = e.target.closest('[data-item]'); if (f && e.target.type === 'radio') f.lastElementChild.hidden = !worry(f.dataset.item, e.target.value); });
+}
 function left(b) {
   const o = find(b.dataset.id), own = o.mine;
   form(V('leave') + '?', `<p>${s('permitText', { place: o.place, n: o.people.length, at: short(o.back_at) })}</p><p>${s('leaveText', { n: D.rules.check_min })}</p>${own ? '' : when('at', V('leaveAt'), now())}`, V(own ? 'leave' : 'leaveDesk'), d => {
@@ -226,8 +252,8 @@ function left(b) {
 }
 function rules() {
   const r = D.rules, n = k => field(k, V('r.' + k), r[k], 'type="number" inputmode="numeric" min="1" max="720"');
-  form(V('rules'), `<p class="mut">${s('rulesNote')}</p>${['check_min', 'contact_min', 'boss_min', 'crit_min'].map(n).join('')}<label class="tick"><input type="checkbox" name="new_place"${r.new_place ? ' checked' : ''}><span>${s('r.new_place')}</span></label>${area('kit', V('r.kit'), r.kit.join('\n'), 5000, V('r.kitNote'))}`, T('save'), d => {
-    const p = { new_place: !!d.get('new_place'), kit: d.get('kit').split('\n').map(x => x.trim()).filter(Boolean) }; for (const k of ['check_min', 'contact_min', 'boss_min', 'crit_min']) p[k] = Math.round(+d.get(k));
+  form(V('rules'), `<p class="mut">${s('rulesNote')}</p>${['check_min', 'contact_min', 'boss_min', 'crit_min'].map(n).join('')}<label class="tick"><input type="checkbox" name="new_place"${r.new_place ? ' checked' : ''}><span>${s('r.new_place')}</span></label><label class="tick"><input type="checkbox" name="car_check"${r.car_check ? ' checked' : ''}><span>${s('r.car_check')}</span></label>${area('kit', V('r.kit'), r.kit.join('\n'), 5000, V('r.kitNote'))}`, T('save'), d => {
+    const p = { new_place: !!d.get('new_place'), car_check: !!d.get('car_check'), kit: d.get('kit').split('\n').map(x => x.trim()).filter(Boolean) }; for (const k of ['check_min', 'contact_min', 'boss_min', 'crit_min']) p[k] = Math.round(+d.get(k));
     if (!(p.check_min >= 5 && p.check_min <= 240 && p.contact_min >= 1 && p.contact_min < p.boss_min && p.boss_min < p.crit_min && p.crit_min <= 720)) return T('errors.bad_rules');
     form(V('saveSure'), `<p>${s('saveText')}</p>`, T('save'), async () => { await api.outing.rules(route().id, r.version, p); await load(); toast(T('saved')); }); return true;
   });
@@ -273,7 +299,7 @@ const dutyAct = async (what, user = null, id = null) => { await api.outing.duty(
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const of = b => find(b.dataset.id);
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), settings, rules, awayRules, arrange, add: () => editOuting(), edit: b => editOuting(b.dataset.id), kit: b => kit(b.dataset.id), left,
+  start, out: () => api.signOut(), close: () => dlg.close(), settings, rules, awayRules, arrange, add: () => editOuting(), edit: b => editOuting(b.dataset.id), kit: b => kit(b.dataset.id), car: b => carCheck(b.dataset.id), site: b => siteCheck(b.dataset.id), left,
   allow: b => { const o = of(b); withNote(o, 'allow', V('permitSure'), `<p>${s('permitText', { place: o.place, n: o.people.length, at: short(o.back_at) })}</p>${o.why ? `<p class="tip warn">${s('needLead.' + o.why)}</p>` : ''}`, V('noteOpt'), V('permit')); },
   refuse: b => withNote(of(b), 'refuse', V('refuse') + '?', '', V('reason'), V('refuse'), 'c', true),
   cancel: b => { const o = of(b); withNote(o, 'cancel', V('cancel') + '?', `<p>${s(o.state === 'out' ? 'recallText' : 'cancelText')}</p>`, V('reason'), V('cancel'), 'c', true); },

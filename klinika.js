@@ -8,7 +8,7 @@ const t = (key, v = {}) => esc(T(key, v)), K = (key, v) => T('klin.' + key, v), 
 /* klinikoje viskas rodoma misijos vietos laiku */
 const when = x => LAIKAS.show(x, st.mission.tz);
 const lead = () => st.role === 'vadovas', medic = () => ['medikas', 'vadovas'].includes(st.role), works = () => st.role !== 'valdymas', reads = () => ['vadovas', 'valdymas'].includes(st.role);
-const newKey = () => crypto.randomUUID(), SECS = ['reg', 'tri', 'doc', 'proc', 'ref'], FILLED = ['reg', 'tri'];
+const newKey = () => crypto.randomUUID(), SECS = ['reg', 'tri', 'doc', 'proc', 'ref'], FILLED = ['reg', 'tri', 'doc'];
 
 /* st – klinikos būsena, card – atidaryta kortelė, draft – dar neišsaugoti kortelės laukų nustatymai */
 let access = null, team = null, st = null, card = null, hist = null, rep = null, zeros = false, draft = null, sec = 'reg', skew = 0;
@@ -98,7 +98,7 @@ const titleOf = (name, no) => name || (no ? K('unknownNo', { n: no }) : K('noNam
 const colorTag = c => `<span class="col${c ? ' c-' + c : ''}">${esc(c ? K('color')[c][0] : K('noTriage'))}</span>`;
 const lackText = (list, fields) => K('lack', { list: list.map(id => labelOf(id, fields).toLowerCase()).join(', ') });
 function rowOf(v) {
-  const tags = [v.urgent && ['', K('urgentTag')], v.isolate && ['', K('isolate')], v.allergy === 'yra' && ['', K('allergyTag')], v.missing.length && ['soon', lackText(v.missing, st.template.fields)]].filter(Boolean);
+  const tags = [v.urgent && ['', K('urgentTag')], v.risk && !v.isolate && ['soon', K('scr.tag')], v.isolate && ['', K('isolate')], v.allergy === 'yra' && ['', K('allergyTag')], v.missing.length && ['soon', lackText(v.missing, st.template.fields)]].filter(Boolean);
   return `<a class="q" href="#${esc(st.mission.id)}/p/${esc(v.id)}" data-key="${esc(v.id)}">${colorTag(v.triage)}<span><b>${esc(titleOf(v.name, v.unknown_no))}</b><span class="mut">${esc(v.no)} · ${esc(who(v))}</span>${tags.length ? `<span class="tags">${tags.map(([c, x]) => `<span class="tag ${c}">${esc(x)}</span>`).join('')}</span>` : ''}</span>
     <span class="w">${esc(['isejo', 'baigtas'].includes(v.status) ? '' : K(v.status === 'vyksta' ? 'inCare' : 'waits', { t: span(v.since) }))}</span></a>`;
 }
@@ -144,6 +144,14 @@ function fieldInput(f, v = '') {
   if (f.type === 'date') return label(`<input class="f" type="date" name="${n}" value="${esc(v)}">`);
   return label(`<input class="f" name="${n}" autocomplete="off" maxlength="${f.type === 'text' ? 300 : 12}" ${f.type === 'num' ? 'inputmode="decimal"' : ''} ${f.type === 'bp' ? `placeholder="${k('bpHint')}"` : ''} value="${esc(f.type === 'num' ? String(v).replace('.', ',') : v)}">`);
 }
+/* užkrečiamųjų ligų atranka: arba bent vienas požymis, arba „Nieko iš šių“ */
+const scrText = s => s ? s.yes.map(c => K('scr.codes')[c]).join('; ') || K('scr.noneText') : '';
+const scrBody = s => `<fieldset class="set all" id="scr"><legend>${k('scr.ask')}${must(true)}</legend>${Object.entries(K('scr.codes')).map(([c, name]) => `<label><input type="checkbox" name="scr" value="${c}"${s?.yes.includes(c) ? ' checked' : ''}><span>${esc(name)}</span></label>`).join('')}<label><input type="checkbox" name="scr_none" value="1"${s && !s.yes.length ? ' checked' : ''}><span>${k('scr.none')}</span></label></fieldset><p class="tip warn" id="scract" role="status" style="margin:0" ${s?.yes.length ? '' : 'hidden'}>${k('scr.act')}</p>`;
+const readScr = d => ({ yes: d.getAll('scr'), none: !!d.get('scr_none') });
+function linkScr() {
+  const f = $('dform'), none = f.elements.scr_none, all = [...f.querySelectorAll('[name=scr]')];
+  $('scr').addEventListener('change', e => { if (e.target === none && none.checked) all.forEach(x => { x.checked = false; }); else if (e.target.checked) none.checked = false; $('scract').hidden = !all.some(x => x.checked); });
+}
 const fillable = (fields, s) => fields.filter(f => f.sec === s && f.on && f.type !== 'block');
 const inputs = (fields, s, data) => { const list = fillable(fields, s).filter(f => f.id !== BORN); return list.length ? `<div class="two">${list.map(f => fieldInput(f, data[f.id] ?? '')).join('')}</div>` : ''; };
 /* GKS įrašomas tik visas: dalinis įvertinimas perduodamas kaip neteisingas ir duomenų bazė jį atmeta */
@@ -157,8 +165,8 @@ const readReg = (d, fields) => ({ name: d.get('unknown') ? '' : d.get('name').tr
 
 function register(v = {}, key = newKey(), note = '') {
   const { version, fields } = st.template, id = st.mission.id;
-  form(K('register'), (note ? `<p class="tip warn" style="margin:0">${esc(note)}</p>` : '') + regBody(v, fields), K(medic() ? 'registerTriage' : 'register'), async (d, only) => {
-    const p = readReg(d, fields); let no;
+  form(K('register'), (note ? `<p class="tip warn" style="margin:0">${esc(note)}</p>` : '') + scrBody(v.scr && (v.scr.none || v.scr.yes.length) ? v.scr : null) + regBody(v, fields), K(medic() ? 'registerTriage' : 'register'), async (d, only) => {
+    const p = { ...readReg(d, fields), scr: readScr(d) }; let no; if (!p.scr.none && !p.scr.yes.length) return K('missing', { name: labelOf('scr').toLowerCase() });
     try { no = await api.clinic.register(id, key, version, p); }
     catch (e) {
       if (e.code !== 'template_changed') return errText(e, fields);
@@ -167,10 +175,18 @@ function register(v = {}, key = newKey(), note = '') {
     }
     /* pacientas jau įrašytas: toliau arba rūšiavimas tame pačiame lange, arba grįžtama į eilę */
     const next = medic() && !only && await api.clinic.card(key).catch(e => { console.warn(e); return null; });
-    if (next) editTriage(next, K('registered', { no })); else { dlg.close(); toast(K('registered', { no })); }
+    if (next) editTriage(next, K('registered', { no })); else { dlg.close(); toast(p.scr.yes.length ? K('scr.toast', { no }) : K('registered', { no })); }
     await load().catch(e => toast(errText(e))); return true;
   }, { wide: true, alt: medic() && K('registerOnly') });
-  linkAge(); linkUnknown(st.next_unknown);
+  linkAge(); linkUnknown(st.next_unknown); linkScr();
+}
+function screen() {
+  const c = card;
+  form(`${K('scr.title')}: ${titleOf(c.data.name, c.unknown_no)}`, scrBody(c.data.scr), T('save'), async d => {
+    try { await api.clinic.screen(c.id, c.version, readScr(d)); } catch (e) { return errText(e, c.fields); }
+    toast(K('scr.done')); await load();
+  }, { wide: true });
+  linkScr();
 }
 let urgentKey = '';
 async function urgent(b) {
@@ -189,7 +205,7 @@ function editReg() {
 /* note – ką tik užregistruoto paciento numeris: rūšiuoti galima iškart arba vėliau */
 function editTriage(c = card, note = '') {
   const d = c.data;
-  form(`${K('sec.tri')}: ${titleOf(d.name, c.unknown_no)}`, `${note ? `<p class="tip good" role="status" style="margin:0">${esc(note)}</p>` : ''}<fieldset class="set"><legend>${k('colorQ')}${must(true)}</legend>${Object.entries(K('color')).map(([key, [name, note]]) => `<label class="hue ${{ raudona: 'r', geltona: 'y', zalia: 'g' }[key]}"><input type="radio" name="triage" value="${key}"${key === c.triage ? ' checked' : ''}><b>${esc(name)}</b><span>${esc(note)}</span></label>`).join('')}</fieldset>
+  form(`${K('sec.tri')}: ${titleOf(d.name, c.unknown_no)}`, `${note ? `<p class="tip good" role="status" style="margin:0">${esc(note)}</p>` : ''}${c.risk ? `<p class="tip warn" style="margin:0">${k('scr.triage', { list: scrText(d.scr).toLowerCase() })}</p>` : ''}<fieldset class="set"><legend>${k('colorQ')}${must(true)}</legend>${Object.entries(K('color')).map(([key, [name, note]]) => `<label class="hue ${{ raudona: 'r', geltona: 'y', zalia: 'g' }[key]}"><input type="radio" name="triage" value="${key}"${key === c.triage ? ' checked' : ''}><b>${esc(name)}</b><span>${esc(note)}</span></label>`).join('')}</fieldset>
     <p class="mut">${k('triageRed')}</p>${choice('allergy', K('allergyQ'), K('allergy'), d.allergy, true)}<label id="altext" ${d.allergy === 'yra' ? '' : 'hidden'}>${k('allergyText')}<input class="f" name="allergy_text" maxlength="300" autocomplete="off" value="${esc(d.allergy_text)}"></label>${inputs(c.fields, 'tri', d)}`, K('triageSave'), async x => {
     try { await api.clinic.saveTriage(c.id, c.version, { triage: x.get('triage'), allergy: x.get('allergy'), allergy_text: x.get('allergy_text'), fields: readFields(x, c.fields, 'tri') }); } catch (e) { return errText(e, c.fields); }
     dlg.close(); toast(K('triageDone', { no: c.no })); if (c.status === 'rusiavimas' && route().view === 'p') location.hash = st.mission.id; else await load(); return true;
@@ -204,6 +220,57 @@ function linkUnknown(no) {
   f.unknown.addEventListener('change', () => { if (f.unknown.checked) typed = f.name.value; sync(); }); if (f.unknown.checked) sync();
 }
 
+/* ---------- gydytojo dalis: apžiūra, matavimai, tyrimai, žaizdos ---------- */
+const LISTS = { vital: 'vitals', test: 'tests', wound: 'wounds' };
+const partText = (f, v) => f.type === 'many' ? (v || []).map(x => optOf(f, x)).join(', ') : valueText(f, v);
+const docFields = c => fillable(c.fields, 'doc');
+function docBox(c, edit) {
+  const d = c.data, row = (name, v) => `<dt>${esc(name)}</dt><dd style="white-space:pre-line"${v ? '' : ' class="mut"'}>${esc(v || K('empty'))}</dd>`;
+  return `<section class="box"><div class="row"><h3 class="grow">${k('part.doc')}</h3>${edit ? `<button class="b${d.exam ? '' : ' p'}" data-do="editDoc" aria-label="${k('edit', { what: K('part.doc') })}">${d.exam ? t('edit') : k('part.docAdd')}</button>` : ''}</div>
+    ${d.exam ? `<dl style="margin-top:12px">${row(labelOf('exam'), d.exam)}${docFields(c).map(f => row(nameOf(f), valueText(f, d[f.id]))).join('')}${row(labelOf('care'), d.care)}</dl>` : `<p class="mut" style="margin-top:8px">${k('empty')}</p>`}</section>`;
+}
+function editDoc() {
+  const c = card, d = c.data, area = (id, req) => `<label>${esc(labelOf(id))}${must(req)}<textarea class="f" name="${id}" rows="5" maxlength="4000">${esc(d[id])}</textarea></label>`;
+  form(`${K('part.doc')}: ${titleOf(d.name, c.unknown_no)}`, `<p class="mut">${k('part.docNote')}</p>${area('exam', true)}${inputs(c.fields, 'doc', d)}${area('care')}`, T('save'), async x => {
+    try { await api.clinic.saveDoc(c.id, c.version, { exam: x.get('exam'), care: x.get('care'), fields: readFields(x, c.fields, 'doc') }); } catch (e) { return errText(e, c.fields); }
+    toast(K('part.docDone')); await load();
+  }, { wide: true });
+}
+const voidNote = x => x.void ? `<span class="mut">${k('part.voided', { by: x.void.by, reason: x.void.reason })}</span>` : '';
+const voidBtn = (what, x, on) => on && !x.void ? `<button class="b t" data-do="voidEntry" data-what="${what}" data-id="${esc(x.id)}">${k('part.void')}</button>` : '';
+function listBox(c, what, edit) {
+  const list = [...(c.data[LISTS[what]] || [])].sort((a, b) => new Date(b.at) - new Date(a.at)), P = c.parts[what], entry = x => P.filter(f => x.v[f.id] !== undefined).map(f => [nameOf(f), partText(f, x.v[f.id])]);
+  let body = `<p class="mut" style="margin-top:8px">${k(`part.${what}.none`)}</p>`;
+  if (what === 'vital') {
+    /* pirmą kartą matuota rūšiuojant: tie laukai yra kortelėje, todėl lentelėje rodomi apatine eilute */
+    const first = Object.fromEntries(P.filter(f => c.fields.some(y => y.id === f.id && y.on) && c.data[f.id] !== undefined).map(f => [f.id, c.data[f.id]])), rows = [...list, ...(Object.keys(first).length ? [{ v: first }] : [])], cols = P.filter(f => f.id !== 'pastaba' && rows.some(x => x.v[f.id] !== undefined));
+    if (list.length) body = `<div class="tw"><table class="rt vit"><thead><tr><th scope="col">${k('part.time')}</th>${cols.map(f => `<th scope="col">${esc(K('part.cols')[f.id])}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr${x.void ? ' class="void"' : ''}><th scope="row">${x.at ? esc(when(x.at)) : k('part.triage')}</th>${cols.map(f => `<td>${esc(f.id === 'gks' ? valueText(f, x.v[f.id]).split(' ')[0] : partText(f, x.v[f.id])) || '–'}</td>`).join('')}</tr>${x.at ? `<tr class="sub"><td colspan="${cols.length + 1}"><span class="mut">${esc([x.by, x.v.pastaba].filter(Boolean).join(': '))}</span>${x.void ? '<br>' : ''}${voidNote(x)}${voidBtn(what, x, edit)}</td></tr>` : ''}`).join('')}</tbody></table></div>`;
+  } else if (list.length) body = list.map(x => `<div class="ent${x.void ? ' void' : ''}"><div class="row"><b class="grow">${esc(what === 'wound' ? x.v.z_vieta : when(x.at))}</b>${voidBtn(what, x, edit)}</div><p class="mut">${esc(what === 'wound' ? when(x.at) + ' · ' + x.by : x.by)}</p><dl>${entry(x).filter(([n]) => n !== K('fields').z_vieta).map(([n, v]) => `<dt>${esc(n)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${voidNote(x)}</div>`).join('');
+  return `<section class="box"><div class="row"><h3 class="grow">${k(`part.${what}.title`)}</h3>${edit ? `<button class="b" data-do="addEntry" data-what="${what}">${k(`part.${what}.add`)}</button>` : ''}</div>${body}</section>`;
+}
+function partInput(f) {
+  return f.type === 'many' ? `<fieldset class="set all"><legend>${esc(nameOf(f))}</legend>${f.opts.map(o => `<label><input type="checkbox" name="x_${f.id}" value="${esc(o)}"><span>${esc(optOf(f, o))}</span></label>`).join('')}</fieldset>` : fieldInput(f);
+}
+function addEntry(b) {
+  const c = card, what = b.dataset.what, P = c.parts[what], key = newKey(), tz = st.mission.tz, now = LAIKAS.toField(Date.now() + skew, tz), pick = ids => ids.map(id => P.find(f => f.id === id)).filter(Boolean);
+  const kada = `<label>${esc(labelOf('kada'))}<input class="f" type="datetime-local" name="kada" value="${now}" max="${now}"></label>`, two = list => `<div class="two">${list.map(partInput).join('')}</div>`;
+  const body = what === 'wound' ? K('part.woundSteps').map(([name, ids], i) => `<details class="defs"${i ? '' : ' open'}><summary>${esc(name)}</summary>${two(pick(ids))}${i ? '' : `<div class="two" style="margin-top:14px">${kada}</div>`}</details>`).join('') : `<div class="two">${kada}</div>${two(P)}`;
+  form(`${K(`part.${what}.add`)}: ${titleOf(c.data.name, c.unknown_no)}`, `${body}<p class="mut">${k('part.lock')}</p>`, T('save'), async d => {
+    const p = Object.fromEntries(P.map(f => { const v = d.getAll('x_' + f.id).map(x => x.trim()); return [f.id, f.type === 'many' ? v : f.type === 'gks' ? (v.some(Boolean) ? v.join('/') : '') : v[0] || '']; }).filter(([, v]) => v.length));
+    /* nepakeistas laikas – dabar, kad ilgiau pildant įrašas neliktų senesnis */
+    const at = d.get('kada') && d.get('kada') !== now ? LAIKAS.fromField(d.get('kada'), tz) : new Date(Date.now() + skew).toISOString();
+    try { await api.clinic.add(c.id, c.version, what, key, at, p); } catch (e) { const [code, id] = String(e?.code || '').split(':'), box = id && $('dform').querySelector(`[name="x_${CSS.escape(id)}"]`)?.closest('details'); if (box) box.open = true; return errText(e, P); }
+    toast(K(`part.${what}.done`)); await load();
+  }, { wide: true });
+}
+function voidEntry(b) {
+  const c = card, { what, id } = b.dataset;
+  form(K('part.voidSure'), `<p>${k('part.voidText')}</p><label>${esc(labelOf('void_reason'))}${must(true)}<input class="f" name="reason" maxlength="300" autocomplete="off"></label>`, K('part.voidYes'), async d => {
+    try { await api.clinic.void(c.id, c.version, what, id, d.get('reason')); } catch (e) { return errText(e); }
+    toast(K('part.voidDone')); await load();
+  });
+}
+
 /* ---------- kortelė ---------- */
 function drawCard() {
   const c = card, d = c.data, row = (name, v) => `<dt>${esc(name)}</dt><dd${v ? '' : ' class="mut"'}>${esc(v || K('empty'))}</dd>`;
@@ -216,7 +283,11 @@ function drawCard() {
     <section class="box row"><div class="grow"><b style="font-size:20px">${k('status.' + s)}</b><p class="mut">${k('arrived')} ${esc(when(c.arrived))}${['isejo', 'baigtas'].includes(s) ? '' : ` · ${k(s === 'vyksta' ? 'inCare' : 'waits', { t: span(c.since) })}`}</p></div><div class="act">${acts}</div></section>
     ${d.allergy === 'yra' ? `<p class="tip warn" style="margin:0">${k('allergyQ')}: ${esc(d.allergy_text)}</p>` : ''}
     ${c.missing.length ? `<p class="tip warn" style="margin:0">${esc(lackText(c.missing, c.fields))}</p>` : ''}
+    ${c.risk && !d.izoliacija ? `<p class="tip warn" style="margin:0">${k('scr.act')}</p>` : ''}
     ${c.medic && d.mds ? mdsBox(c, s === 'baigtas') : ''}
+    ${c.medic && (['vyksta', 'baigtas'].includes(s) || d.exam) ? docBox(c, c.edit && ['vyksta', 'baigtas'].includes(s)) : ''}
+    ${c.medic ? ['vital', 'test', 'wound'].filter(x => s !== 'rusiavimas' || d[LISTS[x]]).map(x => listBox(c, x, c.edit && s !== 'isejo')).join('') : ''}
+    <section class="box"><div class="row"><h3 class="grow">${k('scr.title')}</h3>${c.edit && !['isejo', 'baigtas'].includes(s) ? `<button class="b" data-do="screen" aria-label="${k('edit', { what: K('scr.title') })}">${t('edit')}</button>` : ''}</div><p style="margin-top:8px"${d.scr ? '' : ' class="mut"'}>${esc(scrText(d.scr) || K('empty'))}</p>${d.scr ? `<p class="mut">${esc(when(d.scr.at))} · ${esc(d.scr.by)}</p>` : ''}</section>
     ${c.medic ? box('tri', c.edit && !['rusiavimas', 'isejo', 'baigtas'].includes(s) ? 'triage' : '', sorted || c.triage ? fixed(['triage', 'allergy']) + (d.allergy === 'yra' ? fixed(['allergy_text']) : '') + rows('tri') : `<dd class="mut" style="grid-column:1/-1">${k('noTriage')}</dd>`) : ''}
     ${box('reg', c.edit ? 'editReg' : '', fixed(['name', 'age', 'sex', 'why']) + rows('reg') + fixed(['informed']))}
     <p class="mut">${c.medic ? k('later') + ' ' : ''}${k('cardVersion', { n: c.template })}</p>
@@ -226,7 +297,7 @@ function logRow(r, fields) {
   const d = r.detail, role = x => x ? K('role')[x] : K('roleNone');
   let text = K('logs.' + r.action, { ...d, from: role(d.from), to: role(d.to) });
   if (d.status) text += `: „${K('status')[d.status.from]}“ → „${K('status')[d.status.to]}“`;
-  const show = (id, v) => { const f = fields.find(f => f.id === id); return (id === 'mds' ? (v || []).map(n => mdsName(n, card?.mds)).join('; ') : FIXED[id] ? fixedText(id, v) : valueText(f || {}, v)) || K('empty'); };
+  const show = (id, v) => { const f = fields.find(f => f.id === id); return (id === 'mds' ? (v || []).map(n => mdsName(n, card?.mds)).join('; ') : id === 'scr' ? scrText(v) : FIXED[id] ? fixedText(id, v) : valueText(f || {}, v)) || K('empty'); };
   const list = fields && d.fields ? Object.entries(d.fields).map(([id, x]) => `${id === 'mds' ? K('mds.title') : labelOf(id, fields)}: ${show(id, x.from)} → ${show(id, x.to)}`) : [];
   return `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by)}</b> ${r.no ? esc(r.no) + ': ' : ''}${esc(text)}${list.length ? `<span class="mut" style="display:block">${list.map(esc).join('<br>')}</span>` : ''}</span></div>`;
 }
@@ -249,7 +320,7 @@ function finish() {
   /* grąžinus apsilankymą, kai misijos eilučių rinkinys pakeistas, tas pats numeris gali reikšti kitą ligą, todėl kintamos eilutės žymimos iš naujo */
   const c = card, done = c.status === 'baigtas', on = (c.data.mds || []).filter(n => done || !c.mds.from || ![17, 19, 20, 21, 22].includes(n));
   const used = list => list.filter(n => mdsName(n, c.mds)), pills = (name, list, type, title, note = '', req = false) => `<fieldset class="set all"><legend>${title}${must(req)}${note ? ` <span class="mut">${esc(note)}</span>` : ''}</legend>${used(list).map(n => `<label><input type="${type}" name="${name}" value="${n}"${on.includes(n) ? ' checked' : ''}><span>${esc(mdsName(n, c.mds))}</span></label>`).join('')}</fieldset>`;
-  form(`${K(done ? 'mds.title' : 'finish')}: ${titleOf(c.data.name, c.unknown_no)}`, `<p class="mut">${k('mds.note')}</p>
+  form(`${K(done ? 'mds.title' : 'finish')}: ${titleOf(c.data.name, c.unknown_no)}`, `${c.data.exam ? '' : `<p class="tip warn" style="margin:0">${k('part.docEmpty')}</p>`}<p class="mut">${k('mds.note')}</p>
     <details class="defs"><summary>${k('mds.help')}</summary><p class="mut">${k('mds.helpNote')}</p><dl>${used(Object.keys(K('mds.rows')).map(Number)).filter(n => mdsDef(n, c.mds)).map(n => `<dt>${esc(mdsName(n, c.mds))}</dt><dd>${esc(mdsDef(n, c.mds))}</dd>`).join('')}</dl></details>
     <div class="mdsg"><h3>${k('mds.cond')}${must(true)} <span class="mut">${k('mds.condNote')}</span></h3>${K('mds.groups').map(([name, list]) => pills('cond', list, 'checkbox', esc(name))).join('')}</div>
     ${pills('proc', MDS.proc, 'checkbox', k('mds.proc'))}${pills('rel', MDS.rel, 'radio', k('mds.rel'), '', true)}${pills('out', MDS.out, 'radio', k('mds.out'), '', true)}${pills('rehab', MDS.rehab, 'checkbox', k('mds.rehab'))}${pills('vul', MDS.vul, 'checkbox', k('mds.vul'), K('mds.vulNote'))}`, done ? T('save') : K('finishSave'), async d => {
@@ -405,7 +476,7 @@ const DO = {
   start, out: () => api.signOut(), close: () => dlg.close(), open: openClinic, register: () => register(), urgent, editReg, triage: () => editTriage(),
   take: () => move('vyksta', 'takeDone'), putBack: () => move('gydytojas', 'putBackDone'), cameBack: () => move('grizo', 'cameBackDone'),
   leave: () => form(K('leaveSure'), `<p>${k('leaveText', { no: card.no })}</p>`, K('leaveYes'), () => move('isejo', 'leaveDone')),
-  finish, approve, mdsSet, zeros: () => { zeros = !zeros; draw(); }, reopen: () => form(K('reopenSure'), `<p>${k('reopenText', { no: card.no })}</p>`, K('reopenYes'), () => move('vyksta', 'reopenDone')),
+  screen, editDoc, addEntry, voidEntry, finish, approve, mdsSet, zeros: () => { zeros = !zeros; draw(); }, reopen: () => form(K('reopenSure'), `<p>${k('reopenText', { no: card.no })}</p>`, K('reopenYes'), () => move('vyksta', 'reopenDone')),
   field: b => editField(b.dataset.id), unfield: b => { dlg.close(); change(list => list.filter(f => !same(f, b.dataset.id))); },
   up: b => shift(b.dataset.id, -1), down: b => shift(b.dataset.id, 1), undo: () => { draft = null; draw(); }, saveFields,
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },

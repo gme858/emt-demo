@@ -162,6 +162,11 @@ select bandymas.lygu(bandymas.st() #>> '{incidents,0,notes,4,data,damage}', 'Buf
 select bandymas.draudziama('select public.incident_form((bandymas.inc()).id, 4, ''{"hurt":"2"}'')', 'conflict', 'nematytų pakeitimų neperrašo');
 select bandymas.draudziama('select public.incident_form((bandymas.inc()).id, 5, ''{"hurt":"-1"}'')', 'incident_hurt', 'netinkamas skaičius');
 select public.incident_form((bandymas.inc()).id, 5, '{"hurt":"0","damage":"Buferis","witnesses":"Liudytojas A"}'); select bandymas.lygu(bandymas.kiek(bandymas.st() #> '{incidents,0}', 'notes'), 5, 'be pakeitimų naujo įrašo nėra');
+-- Eismo įvykio duomenys
+select public.incident_form((bandymas.inc()).id, 5, '{"hurt":"0","damage":"Buferis","witnesses":"Liudytojas A","crash":{"vehicle":"Autobusas","type":"car","police":"yes","licence":"X1"}}');
+select bandymas.lygu((bandymas.inc()).crash ->> 'vehicle' || ((bandymas.inc()).crash ->> 'police') || ((bandymas.inc()).crash ? 'licence'), 'Autobusasyesfalse', 'eismo įvykio duomenys, pažymėjimo numeris nelaikomas');
+select public.incident_form((bandymas.inc()).id, 6, '{"hurt":"0","damage":"Buferis","witnesses":"Liudytojas A"}'); select bandymas.lygu(bandymas.kiek(bandymas.st() #> '{incidents,0}', 'notes'), 6, 'neatsiųsti eismo įvykio duomenys neištrinami');
+select bandymas.draudziama('select public.incident_form((bandymas.inc()).id, 6, ''{"crash":{"type":"x"}}'')', 'bad_request', 'nežinoma įvykio rūšis');
 select bandymas.lygu(length(bandymas.v('{"kind":"environment","what":"Potvynis","hurt":"2"}')) > 0, true, 'aplinkos pavojus');
 reset role; select bandymas.draudziama('delete from public.mission_incident_notes', 'log_locked', 'eigos ištrinti negalima');
 select bandymas.lygu((select count(*)::int from public.mission_log where detail::text ~ 'Atsitrenkė|incident'), 0, 'į stebėtojams matomą žurnalą incidentas nepatenka');
