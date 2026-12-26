@@ -55,7 +55,7 @@ create function bandymas.r(m text default 'm', n integer default 1) returns json
 create function bandymas.rink(k text, o text, m text default 'm') returns void language sql as $$ select public.team_pick(bandymas.g(m), 1, bandymas.v(m), jsonb_build_array(jsonb_build_object('crew', bandymas.g(k), 'post', o))) $$;
 
 -- 1. Teisės
-select bandymas.kaip('b.kom', false);
+select bandymas.kaip('b.kom');
 select bandymas.draudziama($$select public.team_state(bandymas.g('m'))$$, 'mission_not_found', 'be Misiju teises lango nemato');
 select bandymas.kaip('b.kitas');
 select bandymas.draudziama($$select public.team_state(bandymas.g('m'))$$, 'mission_not_found', 'kita komanda nemato');

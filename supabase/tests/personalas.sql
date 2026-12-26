@@ -46,7 +46,7 @@ create function bandymas.dok(rusis text) returns text language sql as $$
 create function bandymas.gali() returns text language sql as $$ select c ->> 'ok' from jsonb_array_elements(public.crew_list('lt-emt') -> 'crew') c where c ->> 'id' = bandymas.g('n') $$;
 
 -- 1. Kas ką mato ir keičia
-select bandymas.kaip('b.kom', false);
+select bandymas.kaip('b.kom');
 insert into bandymas.k select 'n', public.save_crew('lt-emt', null, null, bandymas.kortele('gydytojas', '{"also": ["med_vadovas", "gydytojas"]}', '{"phone": " +370 600 00001 ", "email": "", "kin1_name": "Slaptas Artimasis"}'));
 insert into bandymas.k select 'data', public.crew_card(bandymas.g('n')) ->> 'data';
 select bandymas.lygu(bandymas.g('data')::jsonb -> 'card', '{"phone": "+370 600 00001", "kin1_name": "Slaptas Artimasis"}'::jsonb, 'tarpai nuimami, tusti laukai nesaugomi');
@@ -65,7 +65,7 @@ select bandymas.draudziama('select * from public.crew_cards', 'permission denied
 select bandymas.draudziama('select * from public.crew_log', 'permission denied', 'zurnalo lentele neskaitoma');
 
 -- 2. Keitimas
-select bandymas.kaip('b.kom', false);
+select bandymas.kaip('b.kom');
 select bandymas.draudziama($$select public.save_crew('lt-emt', bandymas.g('n'), bandymas.kortele('gydytojas'), bandymas.kortele('logistas'))$$, 'conflict', 'pasenusi kortele neperrasoma');
 select bandymas.draudziama($$select public.save_crew('lt-emt', null, null, bandymas.kortele('gydytojas', '{"name": " "}'))$$, 'bad_name', 'be vardo negalima');
 select bandymas.draudziama($$select public.save_crew('lt-emt', null, null, bandymas.kortele('karalius'))$$, 'bad_request', 'nezinomos pareigos');
@@ -80,6 +80,69 @@ select bandymas.lygu((public.crew_card(bandymas.g('n')) -> 'log')::text ~ 'Slapt
 insert into bandymas.k select 'kiek', jsonb_array_length(public.crew_card(bandymas.g('n')) -> 'log')::text;
 select public.save_crew('lt-emt', bandymas.g('n'), public.crew_card(bandymas.g('n')) -> 'data', public.crew_card(bandymas.g('n')) -> 'data');
 select bandymas.lygu(jsonb_array_length(public.crew_card(bandymas.g('n')) -> 'log')::text, bandymas.g('kiek'), 'nieko nepakeitus zurnalas nepildomas');
+
+-- Nuotrauka
+create function bandymas.jpg(n integer default 200) returns text language sql as $$ select encode('\xffd8ff'::bytea || decode(repeat('ab', n), 'hex'), 'base64') $$;
+select bandymas.lygu(public.crew_photo(bandymas.g('n'), 0), '{"version": 0, "has": false, "data": null}'::jsonb, 'nuotraukos dar nera');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 0, encode('<svg onload=x>'::bytea || decode(repeat('ab', 200), 'hex'), 'base64'))$$, 'bad_photo', 'ne JPG nepriimamas');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 0, '***')$$, 'bad_photo', 'sugadintas tekstas nepriimamas');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 0, bandymas.jpg(1048576))$$, 'big_photo', 'per didele nuotrauka');
+select public.save_crew_photo(bandymas.g('n'), 0, bandymas.jpg());
+select bandymas.lygu(public.crew_photo(bandymas.g('n'), 0) ->> 'data', translate(bandymas.jpg(), E'\n', ''), 'nuotrauka grazinama tokia pati');
+select bandymas.lygu(public.crew_photo(bandymas.g('n'), 1), '{"version": 1, "has": true, "data": null}'::jsonb, 'turima nuotrauka is naujo nesiunciama');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 0, bandymas.jpg())$$, 'conflict', 'pasenes langas nuotraukos neperraso');
+select bandymas.lygu(public.crew_card(bandymas.g('n')) #> '{log,0,detail}', '{"photo": true}'::jsonb, 'zurnale tik faktas');
+select bandymas.kaip('b.mato', false);
+select bandymas.lygu(public.crew_photo(bandymas.g('n'), 0) ->> 'has', 'true', 'matantis nuotrauka mato');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 1, null)$$, 'denied', 'matantis nuotraukos nesalina');
+select bandymas.draudziama('select * from public.crew_photos', 'permission denied', 'nuotrauku lentele neskaitoma');
+select bandymas.kaip('b.mis', false);
+select bandymas.draudziama($$select public.crew_photo(bandymas.g('n'), 0)$$, 'denied', 'be Personalo teises nuotraukos nemato');
+select bandymas.kaip('b.kitas');
+select bandymas.draudziama($$select public.crew_photo(bandymas.g('n'), 0)$$, 'denied', 'kita komanda nuotraukos nemato');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 1, bandymas.jpg())$$, 'denied', 'kita komanda nuotraukos nekeicia');
+select bandymas.kaip('b.kom');
+select public.save_crew_photo(bandymas.g('n'), 1, null);
+select bandymas.lygu(public.crew_photo(bandymas.g('n'), 1), '{"version": 2, "has": false, "data": null}'::jsonb, 'pasalinta');
+select bandymas.lygu(public.crew_card(bandymas.g('n')) #> '{log,0,detail}', '{"photo": false}'::jsonb, 'pasalinimas zurnale');
+
+-- Dokumentų kopijos
+create function bandymas.pdf(kas text default '') returns text language sql as $$ select encode(convert_to('%PDF-1.4 ' || kas, 'UTF8'), 'base64') $$;
+select bandymas.kaip('b.kom', false);
+select bandymas.draudziama($$select public.crew_file_list(bandymas.g('n'))$$, 'denied', 'keiciantis Personala be kodo is telefono nieko nemato');
+select bandymas.kaip('b.kom');
+insert into bandymas.k select 'pasas', public.add_crew_file(bandymas.g('n'), 'pasas', 'x', 'Slaptas pasas.pdf', bandymas.pdf('paso'))::text;
+insert into bandymas.k select 'skiepai', public.add_crew_file(bandymas.g('n'), 'skiepai', '', 's.pdf', bandymas.pdf('skiepu'))::text;
+insert into bandymas.k select 'kitas', public.add_crew_file(bandymas.g('n'), null, ' BSAFE ', 'b.pdf', bandymas.pdf('bsafe'))::text;
+select bandymas.draudziama($$select public.add_crew_file(bandymas.g('n'), null, ' ', 'b.pdf', bandymas.pdf())$$, 'need_title', 'kitam dokumentui reikia pavadinimo');
+select bandymas.draudziama($$select public.add_crew_file(bandymas.g('n'), 'kontaktai', '', 'b.pdf', bandymas.pdf())$$, 'bad_request', 'artimuju kontaktai kopijos neturi');
+select bandymas.draudziama($$select public.add_crew_file(bandymas.g('n'), 'cv', '', 'cv.pdf', encode('<html>', 'base64'))$$, 'bad_file', 'tipas tikrinamas pagal turini');
+select bandymas.draudziama($$select public.add_crew_file(bandymas.g('n'), 'cv', '', 'cv.pdf', '')$$, 'need_file', 'tuscias failas');
+select bandymas.lygu(convert_from(decode(public.crew_file(bandymas.g('pasas')::uuid) ->> 'data', 'base64'), 'UTF8'), '%PDF-1.4 paso', 'keiciantis atidaro pasa');
+select bandymas.lygu(public.crew_card(bandymas.g('n')) #> '{log,0}' ->> 'action', 'file_open', 'atidarymas zurnale');
+select bandymas.lygu((public.crew_card(bandymas.g('n')) -> 'log')::text ~ 'Slaptas pasas', false, 'failo pavadinimo zurnale nera');
+select bandymas.lygu((select string_agg(coalesce(f ->> 'kind', f ->> 'title') || ' ' || (f ->> 'open'), ', ' order by f ->> 'kind') from jsonb_array_elements(public.crew_file_list(bandymas.g('n')) -> 'files') f), 'pasas true, skiepai false, BSAFE true', 'keiciantis zino, kad sveikatos kopija yra, bet jos neatidaro');
+select bandymas.draudziama($$select public.crew_file(bandymas.g('skiepai')::uuid)$$, 'denied', 'sveikatos dokumento be teises neatidaro');
+select bandymas.kaip('b.mato');
+select bandymas.lygu(public.crew_file_list(bandymas.g('n')) -> 'files', '[]'::jsonb, 'matantis kopiju nemato');
+select bandymas.draudziama($$select public.crew_file(bandymas.g('pasas')::uuid)$$, 'denied', 'matantis paso neatidaro');
+select bandymas.draudziama($$select public.add_crew_file(bandymas.g('n'), 'cv', '', 'cv.pdf', bandymas.pdf())$$, 'denied', 'matantis neprideda');
+select bandymas.draudziama($$select public.drop_crew_file(bandymas.g('pasas')::uuid)$$, 'denied', 'matantis nesalina');
+select bandymas.draudziama('select * from public.crew_files', 'permission denied', 'kopiju lentele neskaitoma');
+select bandymas.kaip('b.kitas');
+select bandymas.draudziama($$select public.crew_file_list(bandymas.g('n'))$$, 'denied', 'kita komanda saraso nemato');
+select bandymas.draudziama($$select public.crew_file(bandymas.g('pasas')::uuid)$$, 'denied', 'kita komanda neatidaro');
+select bandymas.draudziama($$select public.drop_crew_file(bandymas.g('pasas')::uuid)$$, 'denied', 'kita komanda nesalina');
+select bandymas.draudziama($$select public.crew_file(gen_random_uuid())$$, 'denied', 'nesamas failas atsako taip pat');
+reset role;
+insert into public.rights select 'lt-emt', bandymas.zmogus('b.svk', '{"kom":1}'), 'svk', 1;
+select bandymas.kaip('b.svk');
+select bandymas.lygu(jsonb_array_length(public.crew_file_list(bandymas.g('n')) -> 'files'), 1, 'sveikatos teise rodo tik sveikatos kopijas');
+select bandymas.lygu(public.crew_file(bandymas.g('skiepai')::uuid) ->> 'name', 's.pdf', 'sveikatos teise atidaro sveikatos dokumenta');
+select bandymas.draudziama($$select public.crew_file(bandymas.g('pasas')::uuid)$$, 'denied', 'sveikatos teise paso neatidaro');
+select bandymas.kaip('b.kom');
+select public.drop_crew_file(bandymas.g('skiepai')::uuid);
+select bandymas.lygu(jsonb_array_length(public.crew_file_list(bandymas.g('n')) -> 'files') || ' ' || (public.crew_card(bandymas.g('n')) #>> '{log,0,action}'), '2 file_gone', 'pasalinta ir irasyta');
 
 -- 3. Dokumentai: vykti trukdo tik būtini
 select bandymas.lygu(bandymas.gali(), 'false', 'be dokumentu vykti negali');
@@ -99,6 +162,6 @@ select bandymas.lygu(bandymas.gali() || ',' || bandymas.dok('pasas'), 'false,tru
 reset role;
 update public.crew_docs set checked_on = '2020-05-01' where kind = 'cv' and crew_id = (select v from bandymas.k where k = 'n');
 select bandymas.draudziama($$update public.crew_log set by_name = 'x'$$, 'log_locked', 'zurnalo pakeisti negalima');
-select bandymas.kaip('b.kom', false);
+select bandymas.kaip('b.kom');
 select bandymas.lygu(bandymas.dok('cv'), 'atnaujinti', 'CV atnaujinamas kasmet');
 rollback;

@@ -139,7 +139,7 @@ function send(id) {
   const d = me.docs.find(x => x.id === id), file = d.type === 'file';
   dlg.innerHTML = `<div class="in"><h2>${esc(d.name)}</h2>${d.note ? `<p>${esc(d.note)}</p>` : ''}${d.status === 'back' ? `<p class="tip warn" style="margin:0">${a('fix', { text: d.comment })}</p>` : ''}<p class="mut">${t('atr.demo')}</p><form id="dform" novalidate style="display:grid;gap:14px">
     ${file ? `<label>${a('file')}<input class="f" style="padding-top:10px" type="file" name="file" accept="application/pdf,image/jpeg,image/png"></label>` : `<label>${a('answer')}<input class="f" name="answer" maxlength="500" autocomplete="off" value="${esc(d.answer)}"></label>`}
-    ${d.dated ? `<label>${a('until')}<input class="f" type="date" name="until" value="${esc(d.until)}"></label>` : ''}${file && !me.keep ? `<p class="mut">${a('keepNo')}</p>` : ''}
+    ${d.dated ? `<label>${a('until')}<input class="f" type="date" name="until" value="${esc(d.until)}"></label>` : ''}${file ? `<p class="mut">${a(me.keep ? 'keepYes' : 'keepNo')}</p>` : ''}
     <p class="err" id="derr" role="alert" hidden></p><div class="ft"><button type="button" class="b" data-do="close">${t('cancel')}</button><button class="b p" id="dsend">${a('send')}</button></div></form></div>`;
   dlg.showModal();
   $('dform').onsubmit = async e => {

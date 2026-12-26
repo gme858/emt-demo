@@ -206,6 +206,12 @@ window.EMT = (() => {
     crew: {
       list: async team => ok(await sb.rpc('crew_list', { p_team: team })),
       card: async id => ok(await sb.rpc('crew_card', { p_id: id })),
+      photo: async (id, known) => ok(await sb.rpc('crew_photo', { p_id: id, p_known: known })),
+      savePhoto: async (id, version, data) => ok(await sb.rpc('save_crew_photo', { p_id: id, p_version: version, p_data: data })),
+      files: async id => ok(await sb.rpc('crew_file_list', { p_id: id })),
+      file: async file => ok(await sb.rpc('crew_file', { p_file: file })),
+      addFile: async (id, f) => ok(await sb.rpc('add_crew_file', { p_id: id, p_kind: f.kind || null, p_title: f.title || '', p_name: f.name, p_data: f.data })),
+      dropFile: async file => ok(await sb.rpc('drop_crew_file', { p_file: file })),
       save: async (team, id, from, p) => ok(await sb.rpc('save_crew', { p_team: team, p_id: id, p_from: from, p })),
     },
     /* atranka: kandidatai, jų dokumentai ir komandos nustatymai */
