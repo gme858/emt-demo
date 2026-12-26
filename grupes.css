@@ -1,0 +1,9 @@
+/* Mokymų grupės: Atrankos, Mokymų ir kandidato languose */
+.gp-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.gp-row{color:inherit;text-decoration:none}.gp-row:hover b{text-decoration:underline}.gp-row .mut{display:block}
+.gp-row b,.gp-p b{overflow-wrap:anywhere}.gp-p .mut{display:block}.gp-p a{color:inherit}.gp-p .cm2{flex-basis:100%;margin:0;color:var(--mut)}
+.gp-form{display:grid;gap:14px}.gp-form .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}.gp-form label:not(.tick){display:block}.gp-form .tick{padding:4px 0}.gp-form fieldset{border:0;margin:0;padding:0;min-width:0}.gp-form legend{padding:0;font-weight:700;margin-bottom:4px}
+.gp-form .count2{font-weight:700;margin:6px 0 0}.gp-form summary{padding:10px 0;cursor:pointer;font-weight:600}
+.gp-form .gm{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px}.gm legend{padding:0 6px;margin-left:-6px}
+.gp-segs{display:flex;flex-wrap:wrap;gap:8px}.gp-form .gp-segs label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-weight:600}.gp-segs input{width:20px;height:20px;margin:0;accent-color:var(--green)}.gp-segs label:has(:checked){border-color:var(--green);background:var(--okP)}
+.gp-wait{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.gp-wait p{margin:0}.gp-pre{white-space:pre-wrap}
+@media(max-width:620px){.gp-segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gp-form .gp-segs label{flex-direction:column;justify-content:center;gap:4px;padding:8px 4px;font-size:15px}.gp-form .gm{padding:12px}.gp-tags{justify-content:flex-start}}

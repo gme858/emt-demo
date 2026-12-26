@@ -1,8 +1,8 @@
 /* Mokymai: nario kursai, kas ką baigė ir kursų kūrimas.
    Teises ir taisykles tikrina duomenų bazė; šis langas tik parodo, ką ji leidžia. Teisingų atsakymų į klausimus narys negauna.
-   Adresai: #mano, #k/<kursas> (narys), #baige, #kursai, #r/<kursas> (instruktorius). */
+   Adresai: #mano, #k/<kursas> (narys), #baige, #kursai, #r/<kursas> (instruktorius), #grupes, #g/<grupė> (grupes.js). */
 (() => {
-const $ = id => document.getElementById(id), api = window.EMT, L = window.LAIKAS, M = 'mok';
+const $ = id => document.getElementById(id), api = window.EMT, L = window.LAIKAS, GP = window.GRUPES, M = 'mok';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), I = (key, v) => T('mok.' + key, v), k = (key, v) => esc(I(key, v));
 const errT = e => T('errors.' + e?.code) || T('errors.other');
@@ -26,7 +26,7 @@ async function start() {
     $('app').innerHTML = `<main class="login"><div><p>${t('errors.other')}</p><button class="b p" data-do="start">${t('retry')}</button><button class="b t" data-do="out">${t('signOut')}</button></div></main>`;
   }
 }
-async function load() { [mine, D] = await Promise.all([api.training.mine(), team.levels[M] >= 1 ? api.training.state(team.id) : null]); draw(); }
+async function load() { [mine, D] = await Promise.all([api.training.mine(), team.levels[M] >= 1 ? api.training.state(team.id) : null, team.levels[M] >= 1 ? GP.load({ team: team.id, cards: false, toast, quiet, saved: async text => { await load(); toast(text); } }) : null]); draw(); }
 /* grįžus į langą parodomi pakeitimai, bet nepertraukiamas atsakinėjimas */
 const quiet = () => { if (mine && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
 
@@ -42,7 +42,7 @@ function shell(body, tab) {
 const btn = (what, name, cls = '', id = '', label = '') => `<button class="b ${cls}" data-do="${what}"${id ? ` data-id="${esc(id)}"` : ''} data-key="${what}${esc(id)}"${label ? ` aria-label="${esc(name)}: ${esc(label)}"` : ''}>${esc(name)}</button>`;
 const tag = (text, cls = '') => `<span class="tag ${cls}">${esc(text)}</span>`, back = tab => `<a class="back" href="#${tab}">← ${esc(I('all')[tab])}</a>`;
 const head = (name, buttons = '', note = '') => `<div class="row head"><div class="grow"><h2>${esc(name)}</h2>${note ? `<p class="mut">${esc(note)}</p>` : ''}</div>${buttons}</div>`;
-const VIEWS = { mano: drawMine, k: drawCourse, baige: drawWho, kursai: drawList, r: drawEdit };
+const VIEWS = { mano: drawMine, k: drawCourse, baige: drawWho, kursai: drawList, r: drawEdit, grupes: () => shell(GP.listPage(), 'grupes'), g: () => shell(GP.onePage(route().id), 'grupes') };
 function draw() {
   const { what } = route(), focus = document.activeElement?.dataset?.key; (!D && !['mano', 'k'].includes(what) ? drawMine : VIEWS[what] || drawMine)();
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
