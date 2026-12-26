@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Kai yra ryšys, siunčia dėžės pakeitimus į debesį ir pasiima, kas pasikeitė debesyje. Nesant ryšio pakeitimai lieka eilėje.
 # raktai/debesis: URL, viešas raktas ir dėžės kodas, po vieną eilutėje.
-# Be parametrų dirba nuolat. Vieną kartą: karta (išsiųsti), atnaujinti (pasiimti), perimti (perduoti misiją dėžei).
+# Be parametrų dirba nuolat. Vieną kartą: karta (išsiųsti), atnaujinti (pasiimti), perimti (perduoti misiją dėžei), grazinti (grąžinti debesiui).
 set -o pipefail
 sql() { psql -qAtX -v ON_ERROR_STOP=1 "$@"; }
 admin() { PGUSER=supabase_admin sql "$@"; }
@@ -71,15 +71,60 @@ perimti() {
   for k in 1 2 3; do
     atnaujinti || return
     [ "$(sql -c 'select state from deze.me')" = ruosiama ] || return 0
-    debesis base_start "$(sql -c "select jsonb_build_object('p_check', fresh_check) from deze.me")" && { sql -c "update deze.me set state = 'misijoje', fresh_check = null, error = null, error_at = null"; return; }
+    debesis base_start "$(sql -c "select jsonb_build_object('p_check', fresh_check) from deze.me")" && { sql -c "update deze.me set state = 'misijoje', fresh_check = null, want = null, want_by = null, error = null, error_at = null"; return; }
     grep -q '"changed"' /tmp/ats || return 2   # ką tik kažkas pakeitė misiją: paimama dar kartą
   done
   return 2
+}
+# Išsiunčia viską, užrakina dėžę ir paprašo debesies sutikrinti. 4 – duomenys nesutampa, misija lieka dėžėje.
+grazinti() {
+  local k dabar
+  [ -r /raktai/debesis ] || return 3
+  dabar=$(sql -c 'select state from deze.me') || return 1
+  case "$dabar" in misijoje | grizo) ;; *) return 3 ;; esac
+  for k in 1 2 3; do
+    [ "$dabar" = misijoje ] || break
+    siusti || return
+    [ "$(sql -c 'select deze.finish_lock()')" != t ] || dabar=grizo
+  done
+  [ "$dabar" = grizo ] || return 2
+  if debesis base_finish "{\"p_sums\":$(sql -c 'select deze.sums(mission_id, patients) from deze.me')}"; then
+    sql -c "update deze.me set back_at = coalesce(back_at, now()), want = null, want_by = null, want_error = null, error = null, error_at = null"; return
+  fi
+  # be aiškaus atsakymo dėžė lieka užrakinta: nežinia, ar debesis spėjo priimti, o abi pusės vienu metu keisti negali
+  grep -q '"not_same"' /tmp/ats || return 2
+  sql -c "update deze.me set state = 'misijoje', want = null, want_by = null, want_error = 'not_same', want_told = false"; return 4
+}
+pranesti() {
+  local zinia
+  [ -r /raktai/debesis ] || return 3
+  zinia=$(sql -c 'select deze.note()') || return 1
+  [ -n "$zinia" ] || return 0
+  debesis base_note "$zinia" || return 2
+  sql -v z="$zinia" <<<"update deze.me set want_told = true where deze.note() = :'z'::jsonb"
+}
+# Vienas nuolatinio darbo ratas. Mygtukų prašymai ateina iš debesies arba iš pačios dėžės langų.
+ratas() {
+  siusti; pranesti
+  ! atnaujinti || su_ats "update deze.me set want = :'p'::jsonb->>'want', want_by = :'p'::jsonb->>'want_by' where want_told;" | sql
+  case "$(sql -c "select case when state = 'grizo' and back_at is null then 'grazinti' when state = 'ruosiama' and want = 'perimti' or state = 'misijoje' and want = 'grazinti' then want end from deze.me")" in
+    perimti) perimti ;;
+    grazinti) grazinti; pranesti ;;
+  esac
+}
+# Laukia kito rato, bet dėžėje paspaudus mygtuką pradeda per 5 s
+laukti() {
+  local liko=$KAS buvo dabar
+  buvo=$(sql -c 'select deze.note()')
+  while [ "$liko" -gt 0 ]; do
+    sleep $((liko < 5 ? liko : 5)) & wait $!
+    liko=$((liko - 5)); dabar=$(sql -c 'select deze.note()'); [ "$dabar" = "$buvo" ] || return 0
+  done
 }
 # Vienu metu dirba tik vienas: nuolatinis siuntimas ir žmogaus paleista komanda nesusikerta
 vienas() { (flock 9; "$@") 9>/tmp/uzraktas; }
 case "${1:-}" in
   karta) vienas siusti; exit ;;
-  atnaujinti | perimti) vienas "$1"; exit ;;
+  atnaujinti | perimti | grazinti) vienas "$1"; exit ;;
 esac
-while :; do vienas siusti; vienas atnaujinti; sleep "$KAS" & wait $!; done
+while :; do vienas ratas; laukti; done
