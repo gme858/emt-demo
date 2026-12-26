@@ -13,6 +13,11 @@ Object.assign(window.TEKSTAI.lt, { kom: {
   checked: 'Patikrinta {date}, {by}', mark: 'Pažymėti', until: 'Galioja iki', untilOpt: 'Galioja iki (jei yra data)', needDate: 'Įrašykite, iki kada galioja.', yearly: 'Atnaujinama kasmet. Išsaugojus bus įrašyta, kad patikrinta šiandien.', docSave: 'Patikrinta, išsaugoti',
   log: 'Pakeitimų žurnalas', logNote: 'Kas ir kada pakeitė. Pačių asmens duomenų žurnale nėra.', system: 'Sistema',
   logs: { created: 'įtraukė į narių sąrašą', edited: 'pakeitė: {what}', doc: 'patikrino dokumentą „{kind}“', docUntil: 'patikrino dokumentą „{kind}“, galioja iki {date}' },
-  logWhat: { name: 'vardą', role: 'pareigas „{from}“ → „{to}“', also: 'kitas galimas pareigas', on: 'grąžino į komandą', off: 'pažymėjo, kad nebe komandoje' }, demo: 'DEMO: rašykite tik pramanytus duomenis.',
+  logWhat: { name: 'vardą', role: 'pareigas „{from}“ → „{to}“', also: 'kitas galimas pareigas', on: 'grąžino į komandą', off: 'pažymėjo, kad nebe komandoje', photo: 'įkėlė nuotrauką', photoOff: 'pašalino nuotrauką' }, demo: 'DEMO: rašykite tik pramanytus duomenis.',
+  photo: { alt: 'Nuotrauka: {name}', none: 'Nuotraukos nėra', add: 'Pridėti nuotrauką', change: 'Keisti nuotrauką', title: 'Nario nuotrauka', demo: 'DEMO: naudokite tik pramanyto žmogaus nuotrauką.',
+    file: 'Pasirinkite arba nufotografuokite', tips: 'Tinka pažymėjimui: veidas iš priekio, šviesus vientisas fonas, be kepurės ir akinių nuo saulės.',
+    move: 'Nuotrauką traukite pirštu ar pele, kad veidas būtų apskritimo viduryje. Pažymėjime matysis tik tai, kas apskritime. Klaviatūra: rodyklių klavišai.', area: 'Nuotraukos apkarpymas', zoom: 'Priartinti',
+    small: 'Šioje vietoje nuotrauka per smulki: atspausdinta pažymėjime gali būti neryški. Mažiau priartinkite arba pasirinkite didesnę.',
+    remove: 'Pašalinti nuotrauką', sure: 'Ar tikrai pašalinti nuotrauką?', sureText: 'Nario {name} nuotrauka bus ištrinta. Atkurti jos nebus galima, reikės įkelti iš naujo.' },
 } });
-Object.assign(window.TEKSTAI.lt.errors, { bad_phone: 'Telefono numerį rašykite skaičiais, pavyzdžiui, +370 600 00000.', bad_email: 'Patikrinkite el. pašto adresą.' });
+Object.assign(window.TEKSTAI.lt.errors, { bad_phone: 'Telefono numerį rašykite skaičiais, pavyzdžiui, +370 600 00000.', bad_email: 'Patikrinkite el. pašto adresą.', need_photo: 'Pirmiausia pasirinkite nuotrauką.', bad_photo: 'Šio failo atidaryti nepavyko. Pasirinkite JPG arba PNG nuotrauką.', big_photo: 'Nuotrauka per didelė. Pasirinkite kitą.' });
