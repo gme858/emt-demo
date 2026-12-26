@@ -15,6 +15,11 @@ window.EMT = (() => {
   };
   /* jautrių duomenų bazė neatiduoda, jei kodas iš telefono įvestas seniau nei prieš 10 min.: tada paprašoma kodo ir kartojama */
   const sure = async ask => { try { return ok(await ask()); } catch (e) { if (e.code !== 'fresh_code' || !window.KODAS) throw e; await window.KODAS(); return ok(await ask()); } };
+  /* failai ir anketos bazėje užšifruoti, todėl eina per serverio funkciją „saugykla“: tik ji turi raktą */
+  const safe = (fn, args = {}) => sure(async () => {
+    const { data, error } = await sb.functions.invoke('saugykla', { body: { fn, args } });
+    return error ? { error: { message: error.message } } : data.error ? { error: { code: 'P0001', message: data.error } } : { data: data.data };
+  });
   const emit = c => { for (const s of subs) if (!c || s.c === c) s.fn(snap(s.c)); };
   const snap = c => { const docs = [...rows.values()].filter(r => r.coll === c).map(r => ({ id: r.id, data: () => structuredClone(r.data) })); return { docs, size: docs.length, metadata: { fromCache: false } }; };
 
@@ -198,13 +203,13 @@ window.EMT = (() => {
       save: async (id, f) => ok(await sb.rpc('folder_save', { p_id: id, p_folder: f.id ?? null, p_parent: f.parent ?? null, p_version: f.version ?? null, p_name: f.name, p_expected: f.expected })),
       remove: async (folder, version) => ok(await sb.rpc('folder_remove', { p_folder: folder, p_version: version })),
       rights: async (folder, version, base, people) => ok(await sb.rpc('folder_set_rights', { p_folder: folder, p_version: version, p_base: base, p_rights: people })),
-      add: async (folder, d) => ok(await sb.rpc('doc_add', { p_folder: folder, p_title: d.title, p_slot: d.slot, p_name: d.name, p_data: d.data })),
-      version: async (doc, version, name, data) => ok(await sb.rpc('doc_new_version', { p_doc: doc, p_version: version, p_name: name, p_data: data })),
+      add: (folder, d) => safe('doc_add', { p_folder: folder, p_title: d.title, p_slot: d.slot, p_name: d.name, p_data: d.data }),
+      version: (doc, version, name, data) => safe('doc_new_version', { p_doc: doc, p_version: version, p_name: name, p_data: data }),
       saveDoc: async (doc, version, d) => ok(await sb.rpc('doc_save', { p_doc: doc, p_version: version, p_title: d.title, p_slot: d.slot, p_folder: d.folder })),
       removeDoc: async (doc, version) => ok(await sb.rpc('doc_remove', { p_doc: doc, p_version: version })),
       restore: async (doc, version) => ok(await sb.rpc('doc_restore', { p_doc: doc, p_version: version })),
-      file: (doc, no) => sure(() => sb.rpc('doc_file', { p_doc: doc, p_no: no })),
-      auto: (id, kind, ref) => sure(() => sb.rpc('folder_auto_open', { p_id: id, p_kind: kind, p_ref: ref })),
+      file: (doc, no) => safe('doc_file', { p_doc: doc, p_no: no }),
+      auto: (id, kind, ref) => safe('folder_auto_open', { p_id: id, p_kind: kind, p_ref: ref }),
     },
     /* inventorius: visas matomas sąrašas vienu skaitymu; from – keičiamo įrašo versija */
     stock: {
@@ -240,8 +245,8 @@ window.EMT = (() => {
       photo: async (id, known) => ok(await sb.rpc('crew_photo', { p_id: id, p_known: known })),
       savePhoto: async (id, version, data) => ok(await sb.rpc('save_crew_photo', { p_id: id, p_version: version, p_data: data })),
       files: async id => ok(await sb.rpc('crew_file_list', { p_id: id })),
-      file: file => sure(() => sb.rpc('crew_file', { p_file: file })),
-      addFile: async (id, f) => ok(await sb.rpc('add_crew_file', { p_id: id, p_kind: f.kind || null, p_title: f.title || '', p_name: f.name, p_data: f.data })),
+      file: file => safe('crew_file', { p_file: file }),
+      addFile: (id, f) => safe('add_crew_file', { p_id: id, p_kind: f.kind || null, p_title: f.title || '', p_name: f.name, p_data: f.data }),
       dropFile: async file => ok(await sb.rpc('drop_crew_file', { p_file: file })),
       badge: async id => ok(await sb.rpc('crew_badge', { p_id: id })),
       issueBadge: async (id, version, until) => ok(await sb.rpc('issue_badge', { p_id: id, p_version: version, p_until: until })),
@@ -261,21 +266,21 @@ window.EMT = (() => {
       end: async (id, on) => ok(await sb.rpc('end_candidate', { p_id: id, p_on: on })),
       invite: async id => ok(await sb.rpc('invite_candidate', { p_id: id })),
       check: async (id, doc, version, good, until, comment) => ok(await sb.rpc('check_candidate_doc', { p_id: id, p_doc: doc, p_version: version, p_ok: good, p_until: until || null, p_comment: comment })),
-      file: (id, doc) => sure(() => sb.rpc('candidate_file', { p_id: id, p_doc: doc })),
+      file: (id, doc) => safe('candidate_file', { p_id: id, p_doc: doc }),
       member: async (id, by, on) => ok(await sb.rpc('make_member', { p_id: id, p_approved_by: by, p_approved_on: on })),
       /* paties kandidato puslapis */
       mine: async () => ok(await sb.rpc('my_selection')),
-      send: async (doc, version, v) => ok(await sb.rpc('send_my_doc', { p_doc: doc, p_version: version, p_answer: v.answer || '', p_until: v.until || null, p_name: v.name || '', p_data: v.data || '' })),
+      send: (doc, version, v) => safe('send_my_doc', { p_doc: doc, p_version: version, p_answer: v.answer || '', p_until: v.until || null, p_name: v.name || '', p_data: v.data || '' }),
     },
     /* pilna nario anketa: pildo kandidatas, tikrina vedantis atranką; sveikatos dalis atiduodama atskirai */
     form: {
-      mine: async () => ok(await sb.rpc('my_form')),
-      save: async (version, answers, send) => ok(await sb.rpc('save_my_form', { p_version: version, p_answers: answers, p_send: send })),
-      candidate: id => sure(() => sb.rpc('candidate_form', { p_id: id })),
+      mine: () => safe('my_form'),
+      save: (version, answers, send) => safe('save_my_form', { p_version: version, p_answers: answers, p_send: send }),
+      candidate: id => safe('candidate_form', { p_id: id }),
       check: async (id, version, good, comment) => ok(await sb.rpc('check_form', { p_id: id, p_version: version, p_ok: good, p_comment: comment })),
       crew: async id => ok(await sb.rpc('crew_form', { p_crew: id })),
-      parts: id => sure(() => sb.rpc('crew_form_parts', { p_crew: id })),
-      health: id => sure(() => sb.rpc('form_health', { p_form: id })),
+      parts: id => safe('crew_form_parts', { p_crew: id }),
+      health: id => safe('form_health', { p_form: id }),
     },
     /* klinika: lentelės tiesiogiai neskaitomos, duomenų bazė atiduoda tik tai, ką žmogui leidžia jo pareigos klinikoje */
     clinic: {

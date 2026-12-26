@@ -153,6 +153,7 @@ window.TEKSTAI = {
       bad_username: 'Vartotojo vardas: 3–40 mažųjų lotyniškų raidžių, skaičių, taškų ar brūkšnelių.', bad_name: 'Įrašykite vardą ir pavardę.', bad_password: 'Slaptažodis turi būti 10–72 simbolių ir sunkiau atspėjamas.', taken: 'Toks vartotojo vardas jau yra.',
       bad_code: 'Neteisingas arba jau panaudotas kodas.', setup_done: 'Administratorius jau sukurtas. Prisijunkite.', denied: 'Šiam veiksmui teisės neturite.', self: 'Savo paskyros taip keisti negalima.', not_found: 'Tokios paskyros nebėra.',
       two_admins: 'Turi likti bent du sistemos administratoriai. Pirmiausia paskirkite kitą.', inactive: 'Pirmiausia įjunkite šio žmogaus prieigą.', is_sys: 'Pirmiausia atimkite sistemos administratoriaus teises.', other_team: 'Šis žmogus priklauso ir kitai komandai, todėl čia to padaryti negalima.', is_module_admin: 'Modulio administratoriui išimtys netaikomos.',
+      no_key: 'Šifravimo raktas neįrašytas arba netinka, todėl dokumentų dabar įkelti ir atidaryti negalima. Praneškite sistemos administratoriui.', sealed_bad: 'Šios kopijos iššifruoti nepavyko. Įkelkite ją iš naujo.',
       cancelled: 'Kodas neįvestas, todėl neatidaryta.', fresh_code: 'Įveskite kodą iš telefono ir bandykite dar kartą.', view_limit: 'Atidarėte neįprastai daug dokumentų, todėl peržiūra laikinai sustabdyta. Bandykite po valandos. Apie tai pranešta sistemos administratoriui.',
       other: 'Nepavyko. Patikrinkite ryšį ir bandykite dar kartą.',
     },
