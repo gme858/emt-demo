@@ -1,5 +1,5 @@
 -- Vartotojų veiksmų žurnalas: prisijungimai, visų modulių veiksmai vienoje vietoje, vienodas užraktas.
--- Paleidžiama vieną kartą po 20270601000000_personalo_administravimas.sql.
+-- Paleidžiama vieną kartą po 20270703000000_mano_darbai.sql.
 --
 -- Taisyklės:
 --  * modulių žurnalai lieka savo vietose, čia pridedama tik tai, ko juose nebuvo;

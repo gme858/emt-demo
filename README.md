@@ -38,6 +38,10 @@ Pradžios langas (`app.html`, adresas `/app`) – prisijungimas, aplikacijų per
 - Teisių pakeitimai įrašomi į žurnalą, jo įrašų ištrinti negalima. Pakeitus savo paties teises, kiti sistemos administratoriai gauna pranešimą.
 - Misijos vadovo ir kitos misijos rolės atsiras su Misijų moduliu (`private.strong` funkcijoje jiems paliktas kodas iš telefono).
 
+### „Mano darbai“
+
+`app.html#darbai`: „Laukia mano sprendimo“ surenka tai, ką prisijungęs žmogus gali atlikti pats (funkcija `my_work`, vaizdas `WORK` faile `lemtis.js`). Kol kas tai kandidatų dokumentai ir anketos: juos mato turintys Atrankos teisę „Keičia“ arba „Administruoja“. Niekas nesaugoma atskirai, todėl patikrintas dokumentas dingsta iš visų sąrašų. Skaičius mygtuke „Mano darbai“ – laukiantys dokumentai, anketos ir pranešimai. Naujas modulis prideda savo dalį abiejose vietose.
+
 ### Pradžios langas „Situacija“
 
 Prisijungus rodoma, kas trukdo išvykti ir ko laukia kiekvienas modulis. Personalas pavaizduotas žmonėmis, Inventorius dėžėmis, Misijos sunkvežimiu ir t. t., punktyru pažymėta, ko dar trūksta. Failai `pradzia.js`, `pradzia.css`, `pradzia.tekstai.js`, funkcijos `home_state` ir `save_home`, lentelė `home_layouts`.
@@ -117,6 +121,7 @@ Dokumentų kopijos (`crew_files`, `candidate_docs`), misijos aplankų failai (`m
 - Etapai ir dokumentai yra komandos nustatymas (`selection_setup`), kode jų nėra. Lietuvos EMT komandos pradinis sąrašas įrašytas migracijoje.
 - Prieiga: `invite_candidate` grąžina vienkartinį raktą (bazėje lieka tik maiša, galioja 7 dienas), nuoroda `kandidatas.html#k=…`. Paskyrą sukuria funkcija `team` (`join_info`, `join`); turinčiam paskyrą nauja nuoroda keičia tik slaptažodį ir neveikia, jei žmogus jau turi kitų teisių. Laiškų sistema nesiunčia.
 - Kopija (PDF, JPG, PNG iki 5 MB) laikoma `candidate_docs.file` ir po patikros pašalinama, nebent komanda įjungė „Palikti priimtų dokumentų kopijas“. Kiekvienas atidarymas įrašomas į `candidate_log`.
+- Pildomas prašymas: dokumentas su forma (`selection_setup.docs[].paper`, tekstas tik duomenų bazėje) kandidato puslapyje užpildomas, `prasymas.js` naršyklėje sukuria PDF (šriftas `lib/serif.js`), kandidatas jį pasirašo elektroniniu parašu arba ranka ir įkelia. Įrašyti duomenys į duomenų bazę nepatenka, saugomas tik įkeltas užšifruotas failas. Tikrinant rodoma, kas įrašyta PDF elektroninio parašo sertifikate (`PRASYMAS.signers`); paties parašo galiojimas netikrinamas.
 - Iš paskutinio etapo `make_member` sukuria narį Personale: perkelia kontaktus, priimtus dokumentus ir jų kopijas (`private.member_files`), paskyra lieka ta pati (`crew.user_id`).
 
 #### Pilna nario anketa
