@@ -281,7 +281,7 @@ window.EMT = (() => {
     group: {
       state: async team => { const r = await sb.rpc('group_state', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
       save: async (team, id, version, p) => ok(await sb.rpc('group_save', { p_team: team, p_id: id, p_version: version, p })),
-      mark: async (id, version, p, done) => ok(await sb.rpc('group_mark', { p_id: id, p_version: version, p, p_done: done })),
+      mark: async (id, version, p, done, hours) => ok(await sb.rpc('group_mark', { p_id: id, p_version: version, p, p_done: done, p_hours: hours })),
       cancel: async (id, version) => ok(await sb.rpc('group_cancel', { p_id: id, p_version: version })),
       next: async (id, version, who) => ok(await sb.rpc('group_next', { p_id: id, p_version: version, p_who: who })),
       going: async (id, version, on) => ok(await sb.rpc('my_group_going', { p_id: id, p_version: version, p_on: on })),

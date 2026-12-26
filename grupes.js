@@ -24,6 +24,9 @@ const amount = x => x.state === 'done' ? G('passedOf', { n: passed(x).length, al
 const row = x => `<a class="li gp-row" href="#g/${esc(x.id)}" data-key="g${esc(x.id)}"><span class="grow"><b>${esc(x.name)}</b><span class="mut">${esc(when(x.starts_at, x.ends_at))}</span><span class="mut">${esc([x.place, amount(x)].filter(Boolean).join(' · '))}</span></span>${stTag(x)}</a>`;
 const waitBox = () => { const w = waiting(); return w.length && edit() ? `<div class="gp-wait"><div class="grow"><p><b>${g('waitN', { n: w.length })}</b></p><p class="mut">${esc(w.slice(0, 6).map(c => c.name).join(', '))}${w.length > 6 ? '…' : ''}</p></div>${btn('make', G('make'), 'p')}</div>` : ''; };
 
+/* valandos nuo pradžios iki pabaigos, suapvalintos iki pusvalandžio */
+const span = x => Math.round((Date.parse(x.ends_at) - Date.parse(x.starts_at)) / 18e5) / 2, num = n => String(n).replace('.', ',');
+
 /* trumpai Atrankos sąraše: laukiantys ir nebaigtos grupės; kai rodyti nėra ko, skyriaus nėra */
 function brief() {
   if (!S) return '';
@@ -47,10 +50,10 @@ function person(p, x) {
 function onePage(id) {
   const x = one(id), back = `<a class="back" href="#grupes">← ${g('back')}</a>`; if (!x) return `${back}<p class="box">${g('gone')}</p>`;
   const on = edit() && x.state === 'open', move = movable(x), next = S.stages[stageAt(x.stage) + 1], marked = x.people.filter(p => p.result).length;
-  const dl = [['when', `<b>${esc(when(x.starts_at, x.ends_at))}</b>`], ['place', x.place ? link(x.place) : `<span class="mut">${g('noPlace')}</span>`], x.teachers && ['teachers', esc(x.teachers)], x.course && [x.meet ? 'courseMeet' : 'course', esc(x.course)], x.info && ['info', `<span class="gp-pre">${esc(x.info)}</span>`]].filter(Boolean);
+  const dl = [['when', `<b>${esc(when(x.starts_at, x.ends_at))}</b>`], ['place', x.place ? link(x.place) : `<span class="mut">${g('noPlace')}</span>`], x.teachers && ['teachers', esc(x.teachers)], x.course && [x.meet ? 'courseMeet' : 'course', esc(x.course)], x.state === 'done' && x.meet && (x.hours ?? x.course_hours) && ['lasted', g('hoursN', { n: num(x.hours ?? x.course_hours) })], x.info && ['info', `<span class="gp-pre">${esc(x.info)}</span>`]].filter(Boolean);
   return `${back}<div class="row head"><div class="grow"><h2>${esc(x.name)}</h2><p class="mut">${esc([S.stages[stageAt(x.stage)]?.name, amount(x)].filter(Boolean).join(' · '))}</p></div>${stTag(x)}${on ? btn('edit', G('edit'), '', x.id) : ''}</div>
     ${move.length ? `<section class="box"><div class="gp-wait"><div class="grow"><p><b>${g('nextText', { n: move.length })}</b></p>${passed(x).length < x.people.length ? `<p class="mut">${g('again')}</p>` : ''}</div>${btn('next', G('next', { name: next.name }), 'p', x.id)}</div></section>` : ''}
-    <section class="box"><h3>${g('facts')}</h3><dl>${dl.map(([k, v]) => `<dt>${g(k)}</dt><dd>${v}</dd>`).join('')}</dl>${x.state === 'open' && !past(x) ? `<div class="row" style="margin-top:14px">${btn('ics', G('ics'), '', x.id)}</div>` : ''}</section>
+    <section class="box"><h3>${g('facts')}</h3><dl>${dl.map(([k, v]) => `<dt>${g(k)}</dt><dd>${v}</dd>`).join('')}</dl>${on && x.meet && span(x) < x.course_hours ? `<p class="tip warn" style="margin:14px 0 0">${g('short', { n: num(span(x)), all: num(x.course_hours) })}</p>` : ''}${x.state === 'open' && !past(x) ? `<div class="row" style="margin-top:14px">${btn('ics', G('ics'), '', x.id)}</div>` : ''}</section>
     <section class="box"><h3>${g('people')}</h3>${x.people.map(p => person(p, x)).join('') || `<p class="mut">${g('peopleNone')}</p>`}
       ${edit() && x.people.length && x.state !== 'cancelled' ? `<div class="gp-wait" style="margin-top:16px">${x.state === 'open' && !begun(x) ? `<p class="mut">${g('early')}</p>` : `${btn('mark', G(x.state === 'done' ? 'markChange' : 'mark'), x.state === 'done' ? '' : 'p', x.id)}${x.state === 'open' && marked ? `<p class="mut">${g('partly', { n: marked, all: x.people.length })}</p>` : ''}`}</div>` : ''}</section>
     ${on ? `<div>${btn('cancel', G('cancel'), 'bad', x.id)}</div>` : ''}`;
@@ -104,9 +107,10 @@ function mark(x) {
   const send = end => async d => {
     const list = x.people.map(p => ({ id: p.id, result: d.get('r_' + p.id) || null, note: d.get('n_' + p.id) }));
     if (end && list.some(p => !p.result)) return T('errors.group_results');
-    await api.group.mark(x.id, x.version, list, end); await C.saved(end ? G('finished') : T('saved'));
+    const hours = x.meet ? d.get('hours').trim().replace(',', '.') : ''; if (hours && !(/^\d{1,3}(\.\d)?$/.test(hours) && +hours > 0)) return T('errors.group_hours');
+    await api.group.mark(x.id, x.version, list, end, +hours || null); await C.saved(end ? G('finished') : T('saved'));
   }, done = x.state === 'done';
-  form(G('markTitle'), `${x.meet ? `<p style="margin:0">${g('markMeet', { name: x.course })}</p>` : ''}<p class="mut" style="margin:0">${g('noteHelp')}</p><div><button type="button" class="b" data-grp="all">${g('allPassed')}</button></div>${x.people.map(p => `<fieldset class="gm"><legend>${esc(p.name)}</legend><div class="gp-segs">${Object.entries(G('results')).map(([v, name]) => `<label><input type="radio" name="r_${esc(p.id)}" value="${v}"${p.result === v ? ' checked' : ''}><span>${esc(name)}</span></label>`).join('')}</div><label>${g('note')}<input class="f" name="n_${esc(p.id)}" maxlength="1000" autocomplete="off" value="${esc(p.note)}"></label></fieldset>`).join('')}`,
+  form(G('markTitle'), `${x.meet ? `<p style="margin:0">${g('markMeet', { name: x.course })}</p><label>${g('hours')}<input class="f gp-num" name="hours" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(num(x.hours ?? x.course_hours ?? span(x)))}"><span class="mut">${g('hoursHelp', { n: num(span(x)) })}${x.course_hours ? ' ' + g('hoursCourse', { n: num(x.course_hours) }) : ''}</span></label>` : ''}<p class="mut" style="margin:0">${g('noteHelp')}</p><div><button type="button" class="b" data-grp="all">${g('allPassed')}</button></div>${x.people.map(p => `<fieldset class="gm"><legend>${esc(p.name)}</legend><div class="gp-segs">${Object.entries(G('results')).map(([v, name]) => `<label><input type="radio" name="r_${esc(p.id)}" value="${v}"${p.result === v ? ' checked' : ''}><span>${esc(name)}</span></label>`).join('')}</div><label>${g('note')}<input class="f" name="n_${esc(p.id)}" maxlength="1000" autocomplete="off" value="${esc(p.note)}"></label></fieldset>`).join('')}`,
     done ? [[T('save'), 'p', send(true)]] : [[G('later'), '', send(false)], [G('finish'), 'p', send(true)]], true);
   $('dform').addEventListener('input', () => { dirty = true; });
 }
