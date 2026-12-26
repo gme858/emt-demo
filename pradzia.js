@@ -43,10 +43,10 @@ const READ = {
     if (!x.id) return { level: 2, state: S('mis.none'), why: S('mis.noneWhy'), facts: [] };
     const left = x.depart && daysTo(x.depart);
     const todo = x.tasks - x.done, stages = Object.keys(T('mis.stages')), late = before(d) && !!x.depart && left < 0, facts = [];
-    if (before(d)) facts.push(!x.depart ? ['–', S('mis.noDate')] : left > 0 ? [num(left), N('mis.days', left)] : left === 0 ? [S('mis.todayGo'), S('mis.todayGoN')] : [num(-left), N('mis.lateN', -left), true]);
+    if (before(d) && !d.off.includes('vyk')) facts.push(!x.depart ? ['–', S('mis.noDate')] : left > 0 ? [num(left), N('mis.days', left)] : left === 0 ? [S('mis.todayGo'), S('mis.todayGoN')] : [num(-left), N('mis.lateN', -left), true]);
     if (x.tasks) facts.push([`${num(x.done)} / ${num(x.tasks)}`, S('mis.tasks')]);
     facts.push([`${stages.indexOf(x.stage) + 1} / ${stages.length}`, S('mis.stage')], [num(x.active), N('mis.activeN', x.active)]);
-    const [level, state] = late ? [1, S('mis.late')] : !x.tasks ? [1, S('mis.noTasks')] : todo ? [1, N('mis.left', todo)] : [2, S('mis.going')];
+    const [level, state] = late ? [1, S('mis.late')] : !x.tasks && !d.off.includes('vyk') ? [1, S('mis.noTasks')] : todo ? [1, N('mis.left', todo)] : [2, S('mis.going')];
     return { level, state, why: S('mis.why', { kind: T('mis.kinds')[x.kind], name: x.name, stage: T('mis.stages')[x.stage][0] }), facts };
   },
   atr(x) {
@@ -137,9 +137,9 @@ const P = (key, v) => S('path.' + key, v);
 const bar = (text, done, all, none) => all ? { text, done, all } : { text: none };
 const PATH = {
   pranesimas: { kom: x => x.silent === undefined ? null : bar(P('answered'), x.all - x.silent, x.all, S('kom.none')), mis: x => ({ text: P('notice', { date: date(x.since.pranesimas) }) }), inv: (x, d) => { const r = READ.inv(x, d); return { text: r.state + '. ' + r.why }; } },
-  mobilizacija: { kom: (x, d) => bar(READ.kom(x, d).why, x.have, x.need, S('kom.noCompWhy')), inv: x => bar(S('inv.checked').replace(/^./, c => c.toUpperCase()) + '.', x.checked, x.boxes, S('inv.none') + '.'), mis: (x, d, trip) => ({ ...bar(P('docs'), ...(x.areas.docs || [0, 0]), P('noDocs')), href: trip }) },
-  vykimas: { mis: (x, d, trip) => ({ ...bar(P('legs'), x.came, x.legs, P('noLegs')), href: trip }), kom: x => x.unfit === undefined ? null : bar(P('ok'), x.have - Math.min(x.have, x.unfit), x.have, P('noPicks')), inv: (x, d) => d.cargo && bar(P('cargo'), d.cargo.got, d.cargo.boxes, P('noCargo')) },
-  atvykimas: { mis: (x, d, trip) => ({ ...bar(P('arrival'), ...(x.areas.arrival || [0, 0]), P('noArrival')), href: trip }), inv: (x, d) => d.cargo && bar(P('cargo'), d.cargo.got, d.cargo.boxes, P('noCargo')) },
+  mobilizacija: { kom: (x, d) => bar(READ.kom(x, d).why, x.have, x.need, S('kom.noCompWhy')), inv: x => bar(S('inv.checked').replace(/^./, c => c.toUpperCase()) + '.', x.checked, x.boxes, S('inv.none') + '.'), mis: (x, d, trip) => trip && ({ ...bar(P('docs'), ...(x.areas.docs || [0, 0]), P('noDocs')), href: trip }) },
+  vykimas: { mis: (x, d, trip) => trip && ({ ...bar(P('legs'), x.came, x.legs, P('noLegs')), href: trip }), kom: x => x.unfit === undefined ? null : bar(P('ok'), x.have - Math.min(x.have, x.unfit), x.have, P('noPicks')), inv: (x, d) => d.cargo && bar(P('cargo'), d.cargo.got, d.cargo.boxes, P('noCargo')) },
+  atvykimas: { mis: (x, d, trip) => trip && ({ ...bar(P('arrival'), ...(x.areas.arrival || [0, 0]), P('noArrival')), href: trip }), inv: (x, d) => d.cargo && bar(P('cargo'), d.cargo.got, d.cargo.boxes, P('noCargo')) },
   veikla: { mis: () => ({ text: P('work') }), inv: x => { const n = [x.expired && `${num(x.expired)} ${N('inv.expiredN', x.expired)}`, x.short && `${num(x.short)} ${N('inv.shortN', x.short)}`].filter(Boolean); return { text: (n.length ? n.join(', ') : S('inv.fine')) + '.' }; } },
   perdavimas: { mis: () => ({ text: P('hand') }), inv: () => ({ text: P('leave') }) },
   grizimas: { mis: () => ({ text: P('back') }), inv: () => ({ text: P('check') }) },
@@ -153,10 +153,11 @@ function drawPath(d, links, see, view) {
   if (!m.id) return { say: [P('none'), P('noneText')], scene: '', about: links.mis ? `<p><a class="b p lone" href="${esc(links.mis)}">${esc(P('all'))}</a></p>` : '' };
   const ids = Object.keys(T('sit.path.stages')), now = ids.indexOf(m.stage), at = ids.includes(stop) ? ids.indexOf(stop) : now, id = ids[at], left = m.depart && daysTo(m.depart), names = T('sit.path.stages');
   const flag = !before(d) ? P('stageOf', { n: now + 1, all: ids.length }) : !m.depart ? '' : left > 0 ? N('path.left', left) : left === 0 ? P('today') : P('late');
-  const say = [`${T('mis.kinds')[m.kind]} „${m.name}“`, before(d) ? m.depart ? P('go', { date: date(m.depart) }) : P('noGo') : T('mis.stages')[m.stage][1], flag];
+  const say = [`${T('mis.kinds')[m.kind]} „${m.name}“`, before(d) ? m.depart ? P('go', { date: date(m.depart) }) : d.off.includes('vyk') ? '' : P('noGo') : T('mis.stages')[m.stage][1], flag];
   const scene = `<div class="path" tabindex="-1"><nav aria-label="${esc(P('aria'))}"><svg viewBox="0 0 1000 178" preserveAspectRatio="none" aria-hidden="true"><path d="${road(ids.length - 1)}" fill="none" stroke="#7fb5a4" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${now ? `<path d="${road(now)}" fill="none" stroke="#f6b903" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}</svg>
     ${ids.map((s, i) => `<button class="stop${i < now ? ' was' : i === now ? ' now' : ''}" style="left:${X(i)}%;top:${STOPS[i]}px" data-do="homeStop" data-id="${s}" data-key="e${s}" aria-pressed="${i === at}"${i === now ? ' aria-current="step"' : ''}><i></i><span>${esc(names[s][0])}</span></button>`).join('')}</nav></div>`;
-  const trip = `vykimas.html#${encodeURIComponent(m.id)}`, own = { ...links, mis: 'misijos.html#' + encodeURIComponent(m.id) };
+  /* išjungus dalį „Vykimas ir atvykimas“, jos eilučių nėra */
+  const trip = d.off.includes('vyk') ? '' : `vykimas.html#${encodeURIComponent(m.id)}`, own = { ...links, mis: 'misijos.html#' + encodeURIComponent(m.id) };
   const go = (k, href) => href ? `<a class="go" href="${esc(href)}" aria-label="${esc(P('openOf', { name: name(k) }))}">${esc(P('open'))}</a>` : '';
   const rows = see.map(k => [k, PATH[id][k]?.(d[k], d, trip)]).filter(([, r]) => r).map(([k, r]) => `<div class="leg"><h3>${esc(name(k))}</h3><div class="t"><p>${esc(r.text)}</p>${r.all ? `<div class="bar${r.done >= r.all ? ' full' : ''}" aria-hidden="true"><i style="width:${Math.round(r.done / r.all * 100)}%"></i></div>` : ''}</div>${r.all ? `<b class="${r.done >= r.all ? 'full' : ''}">${esc(P('of', { n: num(r.done), all: num(r.all) }))}</b>` : ''}${go(k, r.href || own[k])}</div>`).join('');
   const since = m.since[id], when = at < now ? P('past') : at > now ? P('next') : since ? P('nowFrom', { date: date(since) }) : P('now');

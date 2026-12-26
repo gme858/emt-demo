@@ -50,7 +50,7 @@ Object.assign(window.TEKSTAI.lt, { atr: {
     states: { none: 'dar nepateikta', sent: 'tikrinama', ok: 'priimta', back: 'reikia pataisyti', gone: 'pateikite iš naujo' }, file: 'Failas (PDF, JPG arba PNG, iki 5 MB)', answer: 'Įrašykite', until: 'Galioja iki', sent: 'Pateikta', keepNo: 'Kai dokumentą patikrinsime, jo kopiją iš sistemos pašalinsime.', keepYes: 'Priimto dokumento kopiją saugosime. Nutraukus atranką ją ištrinsime.',
     member: 'Sveikiname, Jūs esate komandos narys!', memberText: 'Atranka baigta. Prisijungimas lieka tas pats.', path: 'Atrankos kelias', done: 'atlikta', nowTag: 'dabar',
     joinTitle: 'Prisijunkite prie atrankos', joinText: 'Sveiki, {name}. Susikurkite prisijungimą: juo pateiksite dokumentus ir matysite atrankos eigą.', resetTitle: 'Susikurkite naują slaptažodį', resetText: 'Sveiki, {name}. Jūsų vartotojo vardas: {user}.', userNote: 'Įsiminkite: juo prisijungsite kitą kartą.', join: 'Prisijungti', other: 'Šiame lange dabar prisijungęs kitas žmogus ({name}). Tęsiant jis bus atjungtas.',
-    badLink: 'Nuoroda nebegalioja', badLinkText: 'Ji veikia vieną kartą ir 7 dienas. Jei slaptažodį jau susikūrėte, prisijunkite. Jei ne, paprašykite naujos nuorodos.', signIn: 'Eiti į prisijungimą',
+    closed: 'Atranka dabar išjungta', closedText: 'Komanda laikinai nesinaudoja atrankos moduliu. Kreipkitės į žmogų, kuris atsiuntė nuorodą. Vėl įjungus, nuoroda veiks, jei jos galiojimas dar nebus pasibaigęs.', badLink: 'Nuoroda nebegalioja', badLinkText: 'Ji veikia vieną kartą ir 7 dienas. Jei slaptažodį jau susikūrėte, prisijunkite. Jei ne, paprašykite naujos nuorodos.', signIn: 'Eiti į prisijungimą',
   },
 } });
 Object.assign(window.TEKSTAI.lt.errors, {

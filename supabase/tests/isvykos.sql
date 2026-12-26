@@ -178,6 +178,12 @@ select bandymas.is('n', array['gyd', 'log'], '{"place":"Visai nauja vieta"}'); s
 
 -- Žurnalas ir uždarymas
 reset role;
+insert into public.team_modules_off (team_id, module) select team_id, 'mis' from public.module_items where id = bandymas.g('m');
+select bandymas.kaip('b.gyd'); select bandymas.draudziama('select bandymas.st()', 'module_off', 'išjungus Misijas narys išvykų nebemato');
+select bandymas.kaip('b.keicia'); select bandymas.draudziama('select bandymas.d(''n'', ''left'')', 'module_off', 'išjungus Misijas išvykos nekeičiamos');
+reset role;
+update public.team_modules_off set off = false;
+reset role;
 select bandymas.lygu((select count(*)::int from public.mission_log where mission_id = bandymas.g('m') and detail #>> '{outing,what}' in ('ok', 'call', 'kit')), 0, 'pasižymėjimai misijos žurnalo neužgožia');
 select bandymas.lygu((select count(*) > 5 from public.mission_log where mission_id = bandymas.g('m') and detail ? 'outing'), true, 'svarbiausi veiksmai yra misijos žurnale');
 select bandymas.lygu((select count(*)::int from public.mission_log where mission_id = bandymas.g('m') and detail::text ~ 'Ligoninė|Blogėja|Sugedo'), 0, 'misijos žurnale nėra išvykų vietų ir priežasčių');

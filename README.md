@@ -86,6 +86,19 @@ Bandymai: `supabase/tests/isvaizda.sql`.
 
 Bandymai: `supabase/tests/zurnalas.sql`.
 
+### Modulių jungikliai
+
+„Administravimas“ → „Moduliai“ (`app#moduliai`, tik sistemos administratoriui): modulį arba misijos dalį (Klinika, Vykimas ir atvykimas, Misijos dokumentai) galima išjungti visai komandai. Migracija `20270712000000_moduliu_jungikliai.sql`, lentelės `module_switches` (kas jungiama ir nuo ko priklauso) ir `team_modules_off`, funkcijos `module_state`, `set_module`.
+
+- Išjungus niekas netrinama. Prieigą uždaro duomenų bazė: `private.module_on(komanda, modulis)` tikrinama `private.my_level` ir `private.item_level` viduje, todėl moduliui papildomai nieko daryti nereikia.
+- **Funkcija, kuri duomenis duoda be modulio teisės** (pavyzdžiui, pačiam nariui ar kandidatui) **arba priklauso misijos daliai, jungiklį turi patikrinti pati**: `private.need_part(<misija>, 'kli' | 'vyk' | 'dok')` arba `private.module_on`. Misijos dalių funkcijas tikrina bandymas.
+- Lange: `ISJUNGTA(team, '<id>')` (`my_access` grąžina `off`).
+- Personalo negalima išjungti, kol įjungtos Misijos arba Atranka. Misijų, Klinikos ir Personalo – kol misijos serveris jai ruošiamas arba misija jame. Narių sveikata ir kontroliuojami vaistai atskirai nejungiami, jie išsijungia kartu su savo moduliu.
+- Naujas modulis be eilutės `module_switches` veikia, bet jo jungiklio nebus.
+- Į misijos serverį jungikliai nekeliauja: ten veikia visos misijos dalys.
+
+Bandymai: `supabase/tests/moduliai.sql`.
+
 ### Teisių bandymai
 
 Teises tikrina duomenų bazė, ne tik puslapis. Taisyklių bandymai: `supabase/tests/teises.sql`. Keitus taisykles, juos būtina paleisti bandomojoje duomenų bazėje.
@@ -241,7 +254,7 @@ Bandymai: `supabase/tests/uzdarymas.sql`.
 
 ### Klinika
 
-`klinika.html#<misija>` (`klinika.js`, `klinika.css`, `klinika.tekstai.js`) – viena iš misijos dalių, atidaroma misijos lange iš sąrašo „Misijos dalys“ (kita dalis pridedama `tekstai.js` sąraše `mis.partList`). Dabar yra registracija, skubus pacientas, eilė, rūšiavimas ir kortelės laukų nustatymai; gydytojo, vaistų, išleidimo, MDS ataskaitos ir nuorašo dar nėra.
+`klinika.html#<misija>` (`klinika.js`, `klinika.css`, `klinika.tekstai.js`) – viena iš misijos dalių, atidaroma misijos lange iš sąrašo „Misijos dalys“ (kita dalis pridedama `tekstai.js` sąraše `mis.partList`). Dabar yra registracija, skubus pacientas, eilė, rūšiavimas, apsilankymo baigimas su žymomis ataskaitai, dienos ataskaita (juodraštis) ir kortelės laukų nustatymai; gydytojo apžiūros, vaistų, perdavimo ir nuorašo dar nėra.
 
 - **Veikia tik DEMO bazėje** (`public.demo_aplinka`). Tikriems pacientams reikia įstaigos sprendimo, duomenų apsaugos įvertinimo, nepriklausomos saugumo patikros ir kodo iš telefono visai klinikos komandai.
 - Kliniką atidaro ir jos vadovą skiria Misijų modulio administratorius. Pareigos: klinikos vadovas (medicinos grandies vadovas), valdymo grandis (komandos vadovas ir pavaduotojas, tik skaito), medikas, registracija (`clinic_staff`). Nepaskirti žmonės, ir administratoriai, mato tik skaičius.
@@ -250,12 +263,15 @@ Bandymai: `supabase/tests/uzdarymas.sql`.
 - Paciento numeris: trys misijos raidės, diena, eilės numeris.
 - Pacientas be vardo gauna numerį „Nežinomas 1, 2, 3…“, misijoje jis nesikartoja (`clinic_visits.unknown_no`).
 - Įrašius gimimo datą, amžius apskaičiuojamas naršyklėje. Medikas po registracijos iškart pereina į rūšiavimą tame pačiame lange („Registruoti ir rūšiuoti“).
+- Baigdamas apsilankymą medikas pažymi MDS eilutes (`clinic_finish`): bent vieną būklę, ryšį su įvykiu ir vieną baigtį. Žymos yra kortelės duomenyse (`clinic_visits.data`, raktas `mds`), todėl su kortele keliauja ir iš misijos serverio.
+- Dienos ataskaita `klinika.html#<misija>/ataskaita/<diena>` (`clinic_report`) kaskart suskaičiuojama iš tą dieną misijos vietos laiku baigtų apsilankymų, vardų joje nėra. Mato klinikos vadovas ir valdymo grandis, tvirtina klinikos vadovas (`clinic_report_approve`); patvirtinti skaičiai lieka žurnale (`clinic_log`, `report`), pataisymas – naujas patvirtinimas su priežastimi. Eilučių numeriai kaip LEMT kortelėje, **oficiali PSO forma dar nesutikrinta**.
+- Jei iš misijos serverio kortelės į debesį nesiunčiamos, debesyje ataskaita būtų nepilna: tada ją rodyti tik serveryje.
 
 Bandymai: `supabase/tests/klinika.sql`.
 
 ### Išvykos į užduotis
 
-`isvykos.html#<misija>[/<išvyka>]` – kas misijos metu išsiųstas iš bazės, kas leido ir kada grįš. Komandos kelionė iš Lietuvos yra atskirai („Vykimas ir atvykimas“). Taisyklės ir jų priežastys aprašytos migracijos `20270711000000_isvykos.sql` pradžioje.
+`isvykos.html#<misija>[/<išvyka>]` – kas misijos metu išsiųstas iš bazės, kas leido ir kada grįš. Komandos kelionė iš Lietuvos yra atskirai („Vykimas ir atvykimas“). Taisyklės ir jų priežastys aprašytos migracijos `20270714000000_isvykos.sql` pradžioje.
 
 - Būsenos: `plan` → `asked` → `allowed` → `out` → `done`; dar `refused` ir `cancelled`. Atšaukus jau išvykusius (`recall_at`), išvyka lieka `out`, kol budintis patvirtina grįžimą.
 - Budintis – `mission_duty`: budėjimas galioja jį priėmus, perduodant ankstesnis budi, kol naujas priima.

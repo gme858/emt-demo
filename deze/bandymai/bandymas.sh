@@ -113,6 +113,12 @@ v deze3 vadovas "select save_rotation('$M2', 1, '2026-12-20', '2027-01-03')" >/d
 nauja 'Trečias bandymas' TRE; yra "$(laukai debesis | tr '\n' ' '; q debesis -c "select 'versija '||max(version) from clinic_templates")" 'versija 2' 'debesyje laukus keisti galima ir dėžėms esant misijose'; M=$M1
 issiusta deze1; ok "$(q debesis -c "select count(*), count(distinct no) from clinic_visits")" '24|24' '24 pacientai, registruoti vienu metu, debesyje be pasikartojimų'
 vienodi deze1 'po darbo abi pusės vienodos (kūrimas, keitimas, trynimas)'
+V=$(q deze1 -c "select id from clinic_visits where seq = 3"); v deze1 vadovas "select clinic_move('$V', 1, 'vyksta')" >/dev/null; v deze1 vadovas "select clinic_finish('$V', 2, '{8,36,44}')" >/dev/null
+q deze1 -c "update clinic_visits set age = 30, sex = 'vyras' where id = '$V'"; ataskaita() { v "$1" vadovas "select clinic_report('$M', null) $2"; }
+v deze1 vadovas "select clinic_report_approve('$M', (r ->> 'day')::date, r ->> 'hash', '', '') from clinic_report('$M', null) r" >/dev/null; issiusta deze1
+ok "$(ataskaita debesis "#>> '{tally,rows}'")|$(ataskaita debesis "#>> '{approved,0,n}'")" '{"8": [0, 1, 0], "36": [0, 1, 0], "44": [0, 1, 0]}|1' 'serveryje baigtas apsilankymas ir patvirtinta dienos ataskaita matomi debesyje'
+vienodi deze1 'po dienos ataskaitos abi pusės vienodos'
+yra "$(v debesis vadovas "select clinic_report_approve('$M', current_date - 1, '', '', '')")" mission_at_base 'kol misija serveryje, debesyje ataskaitos tvirtinti negalima'
 dienos() { v "$1" vadovas "select clinic_state('$M') -> 'counts'"; }
 ok "$(dienos debesis)|$(dienos debesis | grep -c 24)" "$(dienos deze1)|1" 'serverio pacientai įskaičiuoti į debesies klinikos dienos skaičius'
 ok "$(q debesis -c "select (select count(*) from team_picks), (select length(file) from team_sheets)")" '1|5000000' 'komandos sudėtis ir didelis failas nukeliavo'

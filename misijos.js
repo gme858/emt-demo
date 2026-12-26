@@ -117,7 +117,7 @@ function reopenMission(x) {
 /* misijos dalys pagal grupes; išvykos į misijos serverį dar nekeliauja, todėl jame nerodomos */
 const PARTS = { administravimas: ['rotacijos', 'dokumentai'], veikla: ['isvykos'], klinika: ['klinika'], logistika: ['inventorius', 'vykimas'] };
 function parts(x) {
-  const id = esc(x.id), href = { rotacijos: `#${id}/rotacijos`, inventorius: `inventorius.html#m/${id}` }, can = k => k === 'isvykos' ? !window.EMT_CONFIG?.base : k !== 'inventorius' || APLIKACIJOS(team).some(a => a.id === 'inv' && a.href);
+  const id = esc(x.id), href = { rotacijos: `#${id}/rotacijos`, inventorius: `inventorius.html#m/${id}` }, can = k => k === 'isvykos' ? !window.EMT_CONFIG?.base : k === 'inventorius' ? APLIKACIJOS(team).some(a => a.id === 'inv' && a.href) : !ISJUNGTA(team, { klinika: 'kli', vykimas: 'vyk', dokumentai: 'dok' }[k]);
   return `<div class="groups">${Object.entries(PARTS).filter(([, list]) => list.some(can)).map(([g, list]) => `<section class="box"><h3>${esc(T('mis.partGroups')[g])}</h3><div class="plist">${list.filter(can).map(k => { const [name, about] = T('mis.partList')[k];
     return `<a class="part" href="${href[k] || `${k}.html#${id}`}"><b>${esc(name)}</b><span class="mut">${esc(about)}</span>${k === 'rotacijos' && logOf === x.id ? brief.rotations.map(r => `<span class="rline"><b>${p('rot', { n: r.no })}</b> ${esc(rotState(r))}${r.asks ? ` <span class="tag soon">${m('rots.asks', { n: r.asks })}</span>` : ''}</span>`).join('') : ''}${k === 'isvykos' && logOf === x.id && outs ? outLine() : ''}</a>`; }).join('')}</div></section>`).join('')}</div>`;
 }
@@ -359,7 +359,7 @@ function editMission(x, tree) {
   linkZone(x);
 }
 /* jei struktūros gauti nepavyksta, misiją vis tiek galima sukurti, aplankus tada sukuria duomenų bazė */
-async function newMission() { const tree = await api.folders.template(team.id).catch(e => { console.warn(e); return null; }); editMission(null, tree); }
+async function newMission() { const tree = ISJUNGTA(team, 'dok') ? null : await api.folders.template(team.id).catch(e => { console.warn(e); return null; }); editMission(null, tree); }
 /* pirmiausia pasirenkamas etapas, tada perklausiama */
 function changeStage(x) {
   const now = at(x);

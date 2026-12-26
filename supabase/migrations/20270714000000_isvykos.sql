@@ -1,5 +1,5 @@
 -- Išvykos į užduotis: dalis komandos misijos metu išsiunčiama iš bazės ir grįžta. Tai ne komandos kelionė iš Lietuvos (trip_*).
--- Paleidžiama vieną kartą po 20270710000000_isvaizda.sql.
+-- Paleidžiama vieną kartą po 20270713000000_dienos_ataskaita.sql.
 --
 -- Taisyklės:
 --  * registruoja misijos narys (savo grupę), budintis arba galintis keisti misiją; leidžia budintis;
@@ -129,6 +129,7 @@ create function private.outing_who(p_id text, out crew text, out edit boolean, o
 declare l smallint := private.item_level(p_id);
 begin
   perform private.need(exists (select 1 from public.module_items i join public.missions m on m.id = i.id where i.id = p_id and i.team_id in (select private.my_teams())), 'mission_not_found');
+  perform private.need_part(p_id, 'mis');  -- nariai čia patenka ir be Misijų teisės, todėl jungiklis tikrinamas atskirai
   select c.id into crew from public.crew c where c.user_id = auth.uid() and c.active and c.id in (select private.mission_crew(p_id)) limit 1;
   duty := exists (select 1 from public.mission_duty where mission_id = p_id and user_id = auth.uid() and accepted_at is not null and to_at is null);
   boss := private.boss(p_id) or (private.can_set_lead(p_id) and not exists (select 1 from public.mission_leads where mission_id = p_id and user_id is not null));
