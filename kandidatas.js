@@ -3,7 +3,7 @@
 (() => {
 const $ = id => document.getElementById(id), api = window.EMT;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const t = (key, v = {}) => esc(T(key, v)), a = (key, v) => t('atr.me.' + key, v);
+const t = (key, v = {}) => esc(T(key, v)), a = (key, v) => t('atr.me.' + key, v), z = (key, v) => t('zm.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 let me = null, courses = [], F = null, P = null;
 
@@ -67,7 +67,7 @@ const formLine = () => Z.row({ href: 'anketa', name: t('ank.title'), text: me.fo
 const line = x => x.form ? me.form === 'ok' ? '' : formLine() : docRow(x.d);
 const MENU = () => [['', 'home', a('nav.home')], ['dokumentai', 'docs', a('nav.docs')], ['kelias', 'path', a('nav.path')], ['pagalba', 'help', a('nav.help')]];
 function shell(body, { here, title = T('atr.me.title'), one = false, back = '' } = {}) {
-  $('app').innerHTML = `<header class="top zt">${back ? `<a class="b" style="text-decoration:none" href="#${back === 'home' ? '' : back}">← ${a('back')}</a>` : ''}<h1>${esc(title)}</h1>${back ? '' : `<button class="b" data-do="out">${t('signOut')}</button>`}</header>${here === undefined || me.status === 'member' ? '' : Z.nav(MENU(), here, a('nav.name'))}<main class="z${one ? ' one' : ''}">${body}</main>`;
+  $('app').innerHTML = `<header class="top zt">${back ? `<a class="b" style="text-decoration:none" href="#${back === 'home' ? '' : back}">← ${z('back')}</a>` : ''}<h1>${esc(title)}</h1>${back ? '' : `<button class="b" data-do="out">${t('signOut')}</button>`}</header>${here === undefined || me.status === 'member' ? '' : Z.nav(MENU(), here, a('nav.name'))}<main class="z${one ? ' one' : ''}">${body}</main>`;
 }
 const cur = () => me.stages.findIndex(s => s.id === me.stage);
 let shown = null, pick = null, doneId = '', aim = '';
@@ -102,8 +102,8 @@ const box = (title, body) => `<section class="box"><h3>${title}</h3>${body}</sec
 /* vienas svarbiausias darbas arba aiškiai pasakoma, kad dabar daryti nieko nereikia */
 function nowCard(list) {
   const x = list[0];
-  if (x?.form) return Z.now({ kick: a('now'), title: a(me.form === 'back' ? 'fixIt' : 'fillIt', { name: T('ank.title') }), text: me.form === 'back' ? esc(me.form_comment) : m('about', { n: me.form_parts }), href: '#anketa', button: m('fill') });
-  if (x) { const back = x.r === 0; return Z.now({ kick: a('now'), title: a(back ? 'fixIt' : 'sendIt', { name: x.d.name }), text: x.d.status === 'back' ? esc(x.d.comment) : esc(x.d.why || x.d.note), href: '#' + docHref(x.d), button: a(back ? 'fixGo' : 'go') }); }
+  if (x?.form) return Z.now({ kick: z('now'), title: (me.form === 'back' ? z : a)(me.form === 'back' ? 'fixIt' : 'fillIt', { name: T('ank.title') }), text: me.form === 'back' ? esc(me.form_comment) : m('about', { n: me.form_parts }), href: '#anketa', button: m('fill') });
+  if (x) { const back = x.r === 0; return Z.now({ kick: z('now'), title: (back ? z : a)(back ? 'fixIt' : 'sendIt', { name: x.d.name }), text: x.d.status === 'back' ? esc(x.d.comment) : esc(x.d.why || x.d.note), href: '#' + docHref(x.d), button: back ? z('fixGo') : a('go') }); }
   const waits = me.form === 'sent' || me.docs.some(d => d.status === 'sent');
   return Z.now({ calm: true, kick: a(waits ? 'ourTurn' : 'calm'), title: waits ? a('allSent') : esc(me.stages[cur()]?.name), text: waits ? a('allSentText') : esc(me.stages[cur()]?.info) });
 }
@@ -132,39 +132,31 @@ function drawHelp() {
 function drawDoc(d) {
   const file = d.type === 'file', closed = !open1(d), plainNote = !d.why && !d.wher && !d.fits, facts = plainNote ? [['', d.note]].filter(x => x[1]) : [['why', d.why], ['wher', d.wher], ['fits', [d.fits, d.note].filter((x, i, l) => x && l.indexOf(x) === i).join('. ').replace(/\.\. /g, '. ')]].filter(x => x[1]);
   const again = closed && !d.again, until = d.dated ? `<label>${a('until')}<input class="f" type="date" id="until" value="${esc(pick?.until ?? d.until)}"></label>` : '';
-  const chosen = pick && `<section class="box"><div class="zpick">${pick.url ? `<img src="${pick.url}" alt="${a('chosenAlt')}">` : '<span>PDF</span>'}<div class="grow"><p><b>${esc(pick.name)}</b></p><p class="mut">${a(pick.url ? 'lookPhoto' : 'lookPdf')}</p></div></div>${pick.who ? `<p class="tip">${esc(pick.who)}</p>` : ''}</section>`;
-  /* „Fotografuoti“ siūloma tik lietimui valdomuose įrenginiuose: kompiuteryje mygtukas tiesiog atvertų failus */
-  const touch = matchMedia('(pointer:coarse)').matches, choose = (id, act, icon, cls) => `<button class="b big ${cls}" type="button" data-do="${act}">${icon && Z.icon(icon, 22)}${a(id)}</button>`;
-  const files = `<input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pic" accept="application/pdf,image/jpeg,image/png" hidden>`;
   const act = d.status === 'ok' ? '' : again ? `<button class="b big" type="button" data-do="again">${a('resend')}</button>`
-    : pick || !file ? `<form id="dform" class="zdo" novalidate>${chosen || ''}${file ? '' : `<label>${a('answer')}<input class="f" id="answer" maxlength="500" autocomplete="off" value="${esc(d.answer)}"></label>`}${until}<p class="mut">${t('atr.demo')}${file ? ' ' + a(me.keep ? 'keepYes' : 'keepNo') : ''}</p><p class="err" id="derr" role="alert" hidden></p><button class="b p big" id="dsend">${a('send')}</button>${file ? `<button class="b t" type="button" data-do="unpick">${a('other1')}</button>` : ''}</form>`
-    : `<div class="zdo">${d.paper ? `<button class="b p big" type="button" data-do="go" data-to="p/${esc(encodeURIComponent(d.id))}">${pp('open')}</button><p class="mut">${a('haveSigned')}</p>` : ''}${touch ? choose('photo', 'cam', 'photo', d.paper ? '' : 'p') + choose('chooseFile', 'pic', 'file', '') + `<p class="mut">${a('fileNote')}</p>` : `<div class="zdrop" id="drop">${Z.icon('file', 40)}<b>${a('drop')}</b><p class="mut">${a('fileNote')}</p>${choose('chooseFile', 'pic', '', d.paper ? '' : 'p')}</div>`}<p class="err" id="derr" role="alert" hidden></p></div>${files}`;
+    : pick || !file ? `<form id="dform" class="zdo" novalidate>${pick ? Z.chosen(pick, esc(pick.who)) : ''}${file ? '' : `<label>${a('answer')}<input class="f" id="answer" maxlength="500" autocomplete="off" value="${esc(d.answer)}"></label>`}${until}<p class="mut">${t('atr.demo')}${file ? ' ' + a(me.keep ? 'keepYes' : 'keepNo') : ''}</p><p class="err" id="derr" role="alert" hidden></p><button class="b p big" id="dsend">${a('send')}</button>${file ? `<button class="b t" type="button" data-do="unpick">${z('other1')}</button>` : ''}</form>`
+    : `<div class="zdo">${d.paper ? `<button class="b p big" type="button" data-do="go" data-to="p/${esc(encodeURIComponent(d.id))}">${pp('open')}</button><p class="mut">${a('haveSigned')}</p>` : ''}${Z.choose(!d.paper)}<p class="err" id="derr" role="alert" hidden></p></div>`;
   shell(titled(esc(d.name), d.must ? '' : `<p class="mut">${docText({ ...d, status: 'none' })}</p>`)
-    + '<div class="zdoc"><div class="zl">' + (d.status === 'back' ? `<section class="zfix"><b>${a('whatFix')}</b>${esc(d.comment)}</section>` : d.status === 'gone' ? `<section class="zfix">${a('states.gone')}</section>` : '')
+    + '<div class="zdoc"><div class="zl">' + (d.status === 'back' ? `<section class="zfix"><b>${z('whatFix')}</b>${esc(d.comment)}</section>` : d.status === 'gone' ? `<section class="zfix">${a('states.gone')}</section>` : '')
     + (closed ? `<section class="box"><p><b>${a(d.status === 'ok' ? 'isOk' : 'isSent')}</b></p><p class="mut">${esc([d.answer || d.file_name, d.until && T('atr.me.okUntil', { date: d.until })].filter(Boolean).join(' · '))}</p>${d.status === 'sent' ? `<p class="mut">${a('isSentText')}</p>` : ''}</section>` : '')
     + `<div class="zact">${act}</div></div>` + (facts.length ? `<section class="box zfacts"><dl class="zinfo">${facts.map(([k, x]) => `${k ? `<dt>${a('doc.' + k)}</dt>` : ''}<dd>${esc(x)}</dd>`).join('')}</dl></section>` : '') + '</div>', { title: T('atr.me.doc.title'), one: !facts.length, back: 'home' });
-  for (const id of ['cam', 'pic']) if ($(id)) $(id).onchange = e => choose1(d, e.target.files[0]);
-  const drop = $('drop');
-  if (drop) { drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); }; drop.ondragleave = () => drop.classList.remove('on'); drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); choose1(d, e.dataTransfer.files[0]); }; }
+  Z.onFile(f => choose1(d, f));
   if ($('dform')) $('dform').onsubmit = e => { e.preventDefault(); sendDoc(d); };
 }
 const docErr = text => { const e = $('derr'); if (e) { e.textContent = text; e.hidden = false; e.scrollIntoView({ block: 'nearest' }); } else toast(text); };
-/* nuotrauka sumažinama ir netenka vietos duomenų (ikelimas.js); rodoma tai, kas bus išsiųsta */
 async function choose1(d, f) {
   if (!f) return; $('derr').hidden = true;
-  if (!/^(application\/pdf|image\/)/.test(f.type)) return docErr(T('errors.bad_file'));
   try {
-    const x = await window.IKELIMAS.read(f), jpg = f.type.startsWith('image/'); let who = '';
-    if (d.paper && !jpg) { const l = window.PRASYMAS.signers(new Uint8Array(await f.arrayBuffer())); who = l.length ? T('atr.paper.found', { who: l.map(y => y.name || T('atr.paper.noName')).join(', ') }) : T('atr.paper.notFound'); }
+    const x = await Z.read(f); let who = '';
+    if (d.paper && !x.url) { const l = window.PRASYMAS.signers(new Uint8Array(await f.arrayBuffer())); who = l.length ? T('atr.paper.found', { who: l.map(y => y.name || T('atr.paper.noName')).join(', ') }) : T('atr.paper.notFound'); }
     if (byHash() !== d) return;
-    pick = { ...x, who, url: jpg ? 'data:image/jpeg;base64,' + x.data : '' }; drawDoc(d); $('dsend').scrollIntoView({ block: 'nearest' }); $('dsend').focus({ preventScroll: true });
+    pick = { ...x, who }; drawDoc(d); $('dsend').scrollIntoView({ block: 'nearest' }); $('dsend').focus({ preventScroll: true });
   } catch (e) { console.warn(e); docErr(errT(e)); }
 }
 async function sendDoc(d) {
   const file = d.type === 'file', until = d.dated ? $('until').value : '', answer = file ? '' : $('answer').value.trim(), b = $('dsend');
   const code = !file && !answer ? 'need_answer' : d.dated && !until ? 'need_date' : '';
   if (code) { docErr(errT({ code })); return $(code === 'need_date' ? 'until' : 'answer').focus(); }
-  b.disabled = true; b.textContent = T('atr.me.sending'); if (pick) pick.until = until;
+  b.disabled = true; b.textContent = T('zm.sending'); if (pick) pick.until = until;
   try { await api.selection.send(d.id, d.version, { answer, until, name: file ? pick.name : undefined, data: file ? pick.data : '' }); }
   catch (e) { console.warn(e); if (e.code === 'conflict') { toast(errT(e)); pick = null; return start(); } b.disabled = false; b.textContent = T('atr.me.send'); return docErr(errT(e)); }
   pick = null; doneId = d.id; me = await api.selection.mine().catch(e => (console.warn(e), { ...me, docs: me.docs.map(x => x.id === d.id ? { ...x, status: 'sent' } : x) })) || me;
@@ -173,7 +165,7 @@ async function sendDoc(d) {
 const FORM = '#anketa'; /* anketos vietoje dokumento id: tokio id dokumentai neturi */
 function drawDone() {
   const next = todo()[0], name = doneId === FORM ? T('ank.title') : me.docs.find(x => x.id === doneId)?.name;
-  shell(`<div class="zdone"><span>${Z.icon('ok', 56)}</span><h2 tabindex="-1" id="ftop">${a('sent')}</h2><p><b>${esc(name)}</b></p><p class="mut">${a('sentText')}</p></div><div class="zdo">${next ? `<a class="b p big" href="#${next.form ? 'anketa' : docHref(next.d)}">${a('nextOne', { name: next.form ? T('ank.title') : next.d.name })}</a>` : ''}<a class="b${next ? '' : ' p'} big" href="#">${a('toHome')}</a></div>`, { one: true });
+  shell(`<div class="zdone"><span>${Z.icon('ok', 56)}</span><h2 tabindex="-1" id="ftop">${a('sent')}</h2><p><b>${esc(name)}</b></p><p class="mut">${a('sentText')}</p></div><div class="zdo">${next ? `<a class="b p big" href="#${next.form ? 'anketa' : docHref(next.d)}">${z('nextOne', { name: next.form ? T('ank.title') : next.d.name })}</a>` : ''}<a class="b${next ? '' : ' p'} big" href="#">${z('toHome')}</a></div>`, { one: true });
 }
 
 /* ---------- nario anketa: dalys pildomos bet kuria tvarka (#anketa/<nr>), pateikiama iš #anketa/pateikti ---------- */
@@ -209,7 +201,7 @@ function drawForm(part) {
   const all = F.form.sections, wide = matchMedia('(min-width:821px)').matches, end = part === 'pateikti', no = +part - 1, s = all[no], ready = all.filter(done).length, first = all.findIndex(x => !done(x));
   if (part && !s && !end) return location.replace('#anketa');
   const here = end ? -1 : s ? no : first, showEnd = end || !s && first < 0;
-  const notes = `${F.comment && F.status === 'back' ? `<section class="zfix"><b>${a('whatFix')}</b>${esc(F.comment)}</section>` : ''}${F.status === 'sent' ? `<p class="tip">${m('sentNote')}</p>` : ''}`;
+  const notes = `${F.comment && F.status === 'back' ? `<section class="zfix"><b>${z('whatFix')}</b>${esc(F.comment)}</section>` : ''}${F.status === 'sent' ? `<p class="tip">${m('sentNote')}</p>` : ''}`;
   const list = `<section class="box"><h3>${m('ready1', { n: ready, all: all.length })}</h3>${all.map((x, i) => partRow(x, i, wide || !part ? here : -1)).join('')}${Z.row({ href: 'anketa/pateikti', name: m('last'), text: '', kind: 'part', sign: '→', here: showEnd && wide })}</section>`;
   const prep = !part && F.form.prep ? box(m('prep'), `<p>${esc(F.form.prep)}</p>`) : '', body = showEnd ? endPart() : onePart(all[here], here);
   const head = titled(t('ank.title'), `<p class="mut">${m('any', { n: all.length })}</p>`);
@@ -295,7 +287,7 @@ addEventListener('input', e => { const id = e.target.dataset?.paper; if (id && P
 
 const going = on => async b => { b.disabled = true; try { await api.group.going(me.group.id, me.group.version, on); } catch (e) { console.warn(e); toast(errT(e)); } await start(); };
 const DO = { groupYes: going(true), groupNo: going(false), groupIcs: () => window.GRUPES.calendar(me.group, me.group.name), talkIcs: () => window.POKALBIS.ics({ ...me.talk, uid: 'mano' }, T('atr.talk.icsMine', { team: me.team })), blank: () => getPaper(null), start, out: () => api.signOut(), go: b => { location.hash = b.dataset.to; },
-  cam: () => $('cam').click(), pic: () => $('pic').click(), unpick: () => { pick = null; drawDoc(byHash()); }, again: () => { const d = byHash(); d.again = true; drawDoc(d); }, aim: b => { aim = b.dataset.id; location.hash = b.dataset.to; } };
+  unpick: () => { pick = null; drawDoc(byHash()); }, again: () => { const d = byHash(); d.again = true; drawDoc(d); }, aim: b => { aim = b.dataset.id; location.hash = b.dataset.to; } };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'); if (b) DO[b.dataset.do](b); });
 /* grįžus į langą parodoma naujausia būsena, bet pradėtas darbas neliečiamas (failo pasirinkimas irgi grąžina į langą) */
 addEventListener('focus', () => { if (me && !F && !P?.dirty && !pick && !/^#(d|p|anketa)\b/.test(location.hash)) start(); });

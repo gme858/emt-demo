@@ -344,4 +344,19 @@ select bandymas.draudziama($$select public.save_selection('lt-emt', s, jsonb_set
 select bandymas.draudziama($$select public.save_selection('lt-emt', s, jsonb_set(s, '{talk_stage}', '"nera"')) from (select public.selection_list('lt-emt') -> 'setup' s) q$$, 'bad_request', 'pokalbio etapas turi buti');
 select public.save_selection('lt-emt', s, jsonb_set(s, '{talk,0,ask}', '"Naujas klausimas"')) from (select public.selection_list('lt-emt') -> 'setup' s) q;
 select bandymas.lygu(public.selection_list('lt-emt') #>> '{setup,talk,0,ask}', 'Naujas klausimas', 'sablonas pakeistas');
+-- Kandidato langas: paaiškinimai, pagalbos kontaktas, pasiruošimas ir klausimai su sąlyga
+select public.save_selection('lt-emt', s, jsonb_set(jsonb_set(jsonb_set(jsonb_set(s, '{docs,0,why}', '" Kam reikia "'), '{docs,0,wher}', '""'), '{help}', '{"name":" X Vedantis ","phone":"+370 600 00000","email":"x@example.org","kita":1}'), '{form}', $f${"consent":"Taip","prep":" Pasas ","sections":[{"id":"d","name":"X","health":false,"fields":[
+  {"id":"rez","label":"Ar?","note":"","type":"select","options":["Taip","Ne"],"must":true,"map":null},
+  {"id":"a","label":"Kur?","note":"","type":"text","options":[],"must":false,"map":null,"when":{"id":"rez","is":"Taip"}},
+  {"id":"b","label":"Kas?","note":"","type":"text","options":[],"must":true,"map":null,"when":{"id":"rez","is":"Taip"}},
+  {"id":"c","label":"Kada?","note":"","type":"text","options":[],"must":false,"map":null,"when":{"id":"rez","is":"Galbut"}}]}]}$f$)) from (select public.selection_list('lt-emt') -> 'setup' s) q;
+select bandymas.lygu(public.selection_list('lt-emt') #>> '{setup,docs,0,why}', 'Kam reikia', 'dokumento paaiskinimas issaugotas');
+select bandymas.lygu(public.selection_list('lt-emt') #> '{setup,docs,0}' ? 'wher', false, 'tuscias paaiskinimas nesaugomas');
+select bandymas.lygu(public.selection_list('lt-emt') #> '{setup,help}', '{"name":"X Vedantis","phone":"+370 600 00000","email":"x@example.org"}'::jsonb, 'pagalbos kontaktas be nereikalingu lauku');
+select bandymas.lygu(public.selection_list('lt-emt') #>> '{setup,form,prep}', 'Pasas', 'pasiruosimo tekstas issaugotas');
+select bandymas.lygu(public.selection_list('lt-emt') #> '{setup,form,sections,0,fields,1,when}', '{"id":"rez","is":"Taip"}'::jsonb, 'salyga issaugota');
+select bandymas.lygu(public.selection_list('lt-emt') #> '{setup,form,sections,0,fields,2}' ? 'when', false, 'butinas klausimas rodomas visada');
+select bandymas.lygu(public.selection_list('lt-emt') #> '{setup,form,sections,0,fields,3}' ? 'when', false, 'nesamo atsakymo salyga nutylima');
+select bandymas.draudziama($$select public.save_selection('lt-emt', s, jsonb_set(s, '{help,phone}', '"abc"')) from (select public.selection_list('lt-emt') -> 'setup' s) q$$, 'bad_phone', 'pagalbos telefonas tikrinamas');
+select bandymas.draudziama($$select public.save_selection('lt-emt', s, jsonb_set(s, '{docs,0,fits}', to_jsonb(repeat('x', 501)))) from (select public.selection_list('lt-emt') -> 'setup' s) q$$, 'bad_setup', 'per ilgas paaiskinimas nepriimamas');
 rollback;
