@@ -14,7 +14,7 @@ paruosti() { # vardas, https, http
   local d=$W/$1; mkdir -p "$d"; tar -C "$src" --exclude=.git --exclude=node_modules --exclude=deze/.env --exclude=deze/raktai -cf - . | tar -C "$d" -xf -
   if [ -n "${PAPILDOMAI:-}" ]; then cp "$PAPILDOMAI" "$d/deze/docker-compose.override.yml"; fi
   if [ "$1" = debesis ]; then # tie patys konteineriai, tik su debesies puse ir atviru http prievadu
-    cp "$d/deze/sql/debesis.sql" "$d/deze/sql/baze.sql"; sed -i.b 's#^http://web:8000#:8000#' "$d/deze/Caddyfile"
+    cat "$d/deze/sql/debesis.sql" "$d/deze/sql/debesis-istorija.sql" >"$d/deze/sql/baze.sql"; sed -i.b 's#^http://web:8000#:8000#' "$d/deze/Caddyfile"
     sed -i.b 's#^    ports: \[\(.*\)\]#    ports: [\1, "8000:8000"]#' "$d/deze/docker-compose.yml"
   fi
   i "$1" env HTTPS_PORT="$2" HTTP_PORT="$3" SIUSTI_KAS=2 ./lemtis.sh idiegti lemtis.local >"$W/$1.log" 2>&1 || { cat "$W/$1.log"; echo "neįdiegta: $1"; }
@@ -49,6 +49,7 @@ yra "$(paimti deze1 "$K")" 'Dėžė parengta' 'misija paimta'
 
 echo '== Parengtis: misija dar keičiama debesyje, dėžė pati atsinaujina'
 yra "$(v deze1 vadovas "select save_rotation('$M', 1, '2026-12-20', '2027-01-03')")" ERROR 'parengties būsenoje dėžėje keisti negalima'
+sulaukti debesis "select count(*) from deze.syncs" 1   # dėžė patvirtino pirmą įrašymą
 v debesis vadovas "select save_rotation('$M', 2, '2027-01-04', '2027-01-18')" >/dev/null
 zmogus() { q debesis -c "insert into invites (username, name, team_id, must_change) values ('$1', 'Pramanytas $1', 'lt-emt', false)"
   i debesis docker compose exec -T db curl -sS -o /dev/null -H "Authorization: Bearer $(sed -n 's/^SERVICE_KEY=//p' "$W/debesis/deze/.env")" -H 'Content-Type: application/json' -d "{\"email\":\"$1@emt.invalid\",\"password\":\"Pramanytas-123\",\"email_confirm\":true}" http://auth:9999/admin/users
@@ -113,6 +114,14 @@ yra "$(v deze1 vadovas "select set_right('lt-emt', '$(uid reg)', 'mis', 2)")" on
 yra "$(q deze1 -c "insert into invites (username, name, team_id, by_user) values ('vietinis', 'Vietinis', 'lt-emt', '$(uid vadovas)')")" only_in_cloud 'žmonių dėžėje kviesti negalima'
 v deze1 vadovas "select set_answer('$M', 1, 'b-2', 'gali')" >/dev/null; issiusta deze1; vienodi deze1 'naujas narys bazėje iškart naudojamas, abi pusės vienodos'
 ok "$(v deze1 vadovas "select (s ->> 'here') || (s ->> 'linked') || ((s ->> 'now')::timestamptz - (s ->> 'fresh_at')::timestamptz < '1 min') from base_state('$M') s")" truetruetrue 'dėžė rodo, kurio laiko debesies duomenis turi'
+
+echo '== Sinchronizavimo istorija'
+syncs() { q debesis -c "select count(*) from deze.syncs s join deze.boxes b on b.id = s.box where b.mission_id = '$1' and $2"; }
+ok "$(syncs "$M1" "dir = 'i_deze' and first and (items ->> 'missions')::int = 1")" 1 'pirmas misijos įrašymas matomas istorijoje'
+ok "$(syncs "$M1" "dir = 'i_deze' and not first and items ? 'rotations' and not items ? 'missions'")|$(syncs "$M1" "dir = 'i_deze' and items ? 'crew' and items ? 'docs'")" '1|1' 'istorija rodo tik tai, kas pasikeitė'
+ok "$(q debesis -c "select sum((items ->> 'patients')::int) from deze.syncs s join deze.boxes b on b.id = s.box where b.mission_id = '$M2'")|$(syncs "$M2" "items ? 'clinic_visits'")" '9|0' 'be leidimo istorijoje tik pacientų skaičius'
+yra "$(v debesis reg "select base_syncs('lt-emt')")" denied 'kiti istorijos nemato'
+ok "$(v debesis vadovas "select count(*) from jsonb_object_keys(base_syncs('lt-emt'))")" 2 'administratorius mato abiejų dėžių istoriją'
 
 echo '== Nutrūksta ryšys'
 i debesis docker compose stop web >/dev/null 2>&1; for k in 1 2 3; do skubus deze1; done; sulaukti deze1 "select error is not null from deze.me" t
