@@ -3,7 +3,7 @@ Object.assign(window.TEKSTAI.lt, {
   sit: {
     edit: 'Redaguoti', done: 'Baigti', editTitle: 'Kas rodoma ir kokia tvarka', editNote: 'Keičiate tik savo langą. Kitiems niekas nepasikeis.', up: 'Aukščiau: {name}', down: 'Žemiau: {name}', reset: 'Grąžinti pradinę tvarką',
     open: 'Atidaryti modulį', openMission: 'Atidaryti misiją', openBadge: 'Atidaryti pažymėjimą', others: 'Kitos aplikacijos', allHidden: 'Visi moduliai paslėpti. Juos įjungsite mygtuku „Redaguoti“.',
-    views: { sit: 'Situacija', mis: 'Misija' }, viewsAria: 'Pradžios lango vaizdas', firstQ: 'Kas atsidaro prisijungus',
+    views: { sit: 'Situacija', mis: 'Misija', day: 'Diena' }, viewsAria: 'Pradžios lango vaizdas', firstQ: 'Kas atsidaro prisijungus',
     mine: 'Mano informacija', old: 'Naujausių duomenų gauti nepavyko, rodomi ankstesni.',
     /* antraštė */
     cannot: 'Šiandien išvykti dar negalėtume', can: 'Šiandien galėtume išvykti', canWhy: 'Pagal sistemos duomenis žmonių pakanka, dėžės patikrintos.', partly: 'Jūsų matomuose moduliuose kliūčių nėra', away: '{stage}', awayWhy: '„{name}“ jau vyksta.', today: 'Kas šiandien svarbu',
@@ -20,6 +20,16 @@ Object.assign(window.TEKSTAI.lt, {
       answered: 'Nariai atsakė, ar gali vykti.', notice: 'Žinia gauta {date}', docs: 'Atlikti kelionės dokumentų darbai.', noDocs: 'Kelionės dokumentų darbų sąrašas dar tuščias.', arrival: 'Atlikti darbai atvykus.', noArrival: 'Darbų atvykus sąrašas dar tuščias.',
       legs: 'Įveiktos kelionės atkarpos.', noLegs: 'Kelionės planas dar neįrašytas.', cargo: 'Misijos dėžės priimtos vietoje.', noCargo: 'Misijai dėžių dar nepriskirta.', ok: 'Parinktų žmonių dokumentai tinka vykti.', noPicks: 'Žmonių dar neparinkta.',
       work: 'Klinika, išvykos ir dienos darbai misijos lange.', hand: 'Pacientų ir darbų perdavimas vietos tarnyboms.', back: 'Grįžimo kelionė ir žmonių priežiūra.', check: 'Sutikrinkite grįžtančias dėžes ir trūkumus.', leave: 'Nuspręskite, kas paliekama vietoje, o kas grįžta.', report: 'Ataskaitos ir pamokos.', costs: 'Misijos išlaidos ir pirkimai.',
+    },
+    /* vaizdas „Diena“ */
+    day: {
+      wait: ['Šiandien laukia {n} darbas', 'Šiandien laukia {n} darbai', 'Šiandien laukia {n} darbų'], allDone: 'Šiandien viskas padaryta', nothing: 'Šiandien darbų nėra', note: 'Pasirinkite dieną. Kvadratėlis reiškia vieną darbą, raudonas – vėluojantį.', lateN: ['{n} vėluoja', '{n} vėluoja', '{n} vėluoja'], aria: 'Artimiausios 14 dienų',
+      today: 'Šiandien', tomorrow: 'Rytoj', goTag: 'Išvykstame', cargoTag: 'Krovinys', limitTag: '72 val.', rotTag: 'Rotacija', count: ['{n} darbas', '{n} darbai', '{n} darbų'], free: 'Darbų nėra', left: ['Liko {n} darbas', 'Liko {n} darbai', 'Liko {n} darbų'], done: 'Visi darbai atlikti',
+      soon: 'Artimiausios dienos', soonNone: 'Artimiausiomis dienomis terminų nėra.', undated: 'Be termino', undatedN: ['{n} misijos darbas neturi termino', '{n} misijos darbai neturi termino', '{n} misijos darbų neturi termino'], late: ['Vėluoja {n} dieną', 'Vėluoja {n} dienas', 'Vėluoja {n} dienų'], over: ['Baigėsi prieš {n} dieną', 'Baigėsi prieš {n} dienas', 'Baigėsi prieš {n} dienų'], me: 'Jūsų darbas',
+      goPeople: 'Išvykimas {time}', goCargo: 'Krovinio išvykimas {time}', from: 'Prasideda {no} rotacija', to: 'Baigiasi {no} rotacija', limit: 'Baigiasi 72 valandų terminas ({time})',
+      docs: ['Baigia galioti {n} nario dokumentas', 'Baigia galioti {n} narių dokumentai', 'Baigia galioti {n} narių dokumentų'], docsLate: ['Nebegalioja {n} nario dokumentas', 'Nebegalioja {n} narių dokumentai', 'Nebegalioja {n} narių dokumentų'],
+      lots: ['Baigia galioti {n} prekių partija', 'Baigia galioti {n} prekių partijos', 'Baigia galioti {n} prekių partijų'], lotsLate: ['Nebegalioja {n} prekių partija', 'Nebegalioja {n} prekių partijos', 'Nebegalioja {n} prekių partijų'],
+      own: 'Jūsų dokumentas baigia galioti: {name}', ownLate: 'Jūsų dokumentas nebegalioja: {name}', need: 'Pateikite dokumentą: {name}',
     },
     kom: {
       none: 'Narių dar nėra', noneWhy: 'Pridėkite komandos narius Personalo modulyje.', noComp: 'Nenustatyta sudėtis', noCompWhy: 'Nurodykite, kiek ir kokių žmonių reikia.',

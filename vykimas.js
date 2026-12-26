@@ -115,7 +115,7 @@ function daiktai(r) {
 function darbai(r) {
   return ['docs', 'arrival'].map(area => {
     const list = r.tasks.filter(k => k.area === area), left = list.filter(k => k.state !== 'skip'), ok = left.filter(k => k.state === 'done').length, name = area === 'docs' ? 'docsList' : 'arrival';
-    return `<section class="box"><div class="row"><h3 class="grow">${s(name)}</h3>${left.length ? tag(V('of', { n: ok, all: left.length }), ok < left.length ? 'soon' : 'good') : ''}${edit() ? btn('add', V('add'), list.length ? '' : 'p', area) : ''}</div><p class="mut">${s(name + 'Note')}</p>${list.length ? list.map(k => `<div class="li task ${k.state}"><span class="grow"><b>${esc(k.name)}</b><span class="mut">${esc([edit() && `${V('owner')}: ${k.owner || V('noOwner')}`, k.ref, k.note, k.state === 'done' && k.at && (k.by_name ? V('doneBy', { by: k.by_name, date: doneAt(k) }) : doneAt(k))].filter(Boolean).join(' · '))}</span></span>
+    return `<section class="box"><div class="row"><h3 class="grow">${s(name)}</h3>${left.length ? tag(V('of', { n: ok, all: left.length }), ok < left.length ? 'soon' : 'good') : ''}${edit() ? btn('add', V('add'), list.length ? '' : 'p', area) : ''}</div><p class="mut">${s(name + 'Note')}</p>${list.length ? list.map(k => `<div class="li task ${k.state}"><span class="grow"><b>${esc(k.name)}</b>${late(k) ? tag(V('dueLate', { date: k.due }), 'crit') : ''}<span class="mut">${esc([k.due && !late(k) && ['todo', 'doing'].includes(k.state) && V('dueBy', { date: k.due }), edit() && `${V('owner')}: ${k.owner || V('noOwner')}`, k.ref, k.note, k.state === 'done' && k.at && (k.by_name ? V('doneBy', { by: k.by_name, date: doneAt(k) }) : doneAt(k))].filter(Boolean).join(' · '))}</span></span>
       ${edit() ? `<select class="f" data-do="state" data-id="${esc(k.id)}" data-key="s${esc(k.id)}" aria-label="${s('stateOf', { name: k.name })}">${Object.entries(V('taskStates')).map(([v, x]) => `<option value="${v}"${v === k.state ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>${btn('task', V('edit'), '', k.id, ` aria-label="${s('edit')}: ${esc(k.name)}"`)}` : tag(V('taskStates')[k.state], { done: 'good', doing: 'soon' }[k.state] || 'none')}</div>`).join('') : `<p>${s('empty')}</p>`}</section>`;
   }).join('');
 }
@@ -194,9 +194,10 @@ function editItem(id) {
 }
 function editTask(id) {
   const k = find('tasks', id), people = rot().people.map(p => [p.id, p.name]); if (k.owner_id && !people.some(([v]) => v === k.owner_id)) people.unshift([k.owner_id, k.owner]);
-  form(V(k.area === 'docs' ? 'docsList' : 'arrival'), `${field('name', V('name'), k.name, 'maxlength="200"')}${pick('state', V('state'), Object.entries(V('taskStates')), k.state)}${pick('owner', V('owner'), [['', V('noOwner')], ...people], k.owner_id || '')}${field('ref', V('ref'), k.ref, 'maxlength="120"')}${area('note', V('note'), k.note, 500)}${offBtn('taskOff', id)}`, T('save'), d => done('task', k.id, k.version, Object.fromEntries(['name', 'state', 'owner', 'ref', 'note'].map(x => [x, d.get(x)]))));
+  form(V(k.area === 'docs' ? 'docsList' : 'arrival'), `${field('name', V('name'), k.name, 'maxlength="200"')}${pick('state', V('state'), Object.entries(V('taskStates')), k.state)}${pick('owner', V('owner'), [['', V('noOwner')], ...people], k.owner_id || '')}${field('due', V('due'), k.due || '', 'type="date"')}${field('ref', V('ref'), k.ref, 'maxlength="120"')}${area('note', V('note'), k.note, 500)}${offBtn('taskOff', id)}`, T('save'), d => done('task', k.id, k.version, Object.fromEntries(['name', 'state', 'owner', 'due', 'ref', 'note'].map(x => [x, d.get(x)]))));
 }
-const taskData = k => ({ name: k.name, state: k.state, owner: k.owner_id, ref: k.ref, note: k.note });
+const late = k => !!k.due && ['todo', 'doing'].includes(k.state) && k.due < new Date().toLocaleDateString('sv', { timeZone: 'Europe/Vilnius' });
+const taskData = k => ({ name: k.name, state: k.state, owner: k.owner_id, ref: k.ref, note: k.note, due: k.due || '' });
 function print() {
   const r = rot(), P = (key, v) => s('paper.' + key, v), en = V('rolesEn');
   $('sheet').innerHTML = `<h1>${P('title')}</h1><p>${D.kind === 'pratybos' ? `<b>${P('drill')}.</b> ` : ''}<b>${esc(D.team)}</b>, ${esc([D.name, D.country].filter(Boolean).join(', '))}<br>${P('date')}: ${esc(D.today)}${r.status === 'approved' ? '' : `<br><b>${P('draft')}</b>`}</p>

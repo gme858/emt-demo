@@ -58,13 +58,13 @@ create function bandymas.dalys() returns text language sql as $$ select coalesce
 
 -- 1. Kiekvienas gauna tik savo modulius
 select bandymas.kaip('b.visi');
-select bandymas.lygu(bandymas.dalys(), 'atr,inv,kom,mis,proj', 'matantis viska gauna penkis modulius');
+select bandymas.lygu(bandymas.dalys(), 'atr,days,inv,kom,mis,proj', 'matantis viska gauna penkis modulius');
 select bandymas.kaip('b.kom');
-select bandymas.lygu(bandymas.dalys(), 'kom', 'Personala matantis kitu moduliu negauna');
+select bandymas.lygu(bandymas.dalys(), 'days,kom', 'Personala matantis kitu moduliu negauna');
 select bandymas.kaip('b.inv');
-select bandymas.lygu(bandymas.dalys(), 'inv', 'Inventoriu matantis kitu moduliu negauna');
+select bandymas.lygu(bandymas.dalys(), 'days,inv', 'Inventoriu matantis kitu moduliu negauna');
 select bandymas.kaip('b.narys');
-select bandymas.lygu(bandymas.dalys(), 'man', 'narys be teisiu mato tik savo informacija');
+select bandymas.lygu(bandymas.dalys(), 'days,man', 'narys be teisiu mato tik savo informacija');
 select bandymas.lygu(bandymas.h('man.kinds'), '["pasas"]'::jsonb, 'narys mato, kuris jo dokumentas pasibaiges');
 select bandymas.lygu(bandymas.h('man.ok'), 'false'::jsonb, 'pasibaigus pasui narys vykti negali');
 select bandymas.kaip('b.kitas');
@@ -102,7 +102,7 @@ select bandymas.lygu((bandymas.h('mis.depart') #>> '{}')::timestamptz, '2099-03-
 select bandymas.lygu(bandymas.h('mis.active'), '2'::jsonb, 'nebaigtos misijos ir pratybos');
 select bandymas.kaip('b.kom');
 select bandymas.lygu(bandymas.h('kom') ?| array['silent', 'unfit'], false, 'misijos nematantis jos skaiciu negauna');
-select bandymas.lygu(bandymas.dalys(), 'kom', 'misijos nematantis jos pavadinimo negauna');
+select bandymas.lygu(bandymas.dalys(), 'days,kom', 'misijos nematantis jos pavadinimo negauna');
 
 -- 4. Inventorius
 reset role;
@@ -153,4 +153,45 @@ select bandymas.draudziama($$select public.save_home('b1', '{}', '{}', 'kazkas')
 select bandymas.draudziama($$select public.save_home('b1', null, '{}')$$, 'bad_request', 'tuscios tvarkos neissaugo');
 select bandymas.kaip('b.kom');
 select bandymas.lygu(bandymas.h('layout'), null::jsonb, 'kitam zmogui tvarka nepasikeicia');
+-- 7. Diena: terminai pagal teises
+create function bandymas.d(rusis text) returns jsonb language sql as $$ select coalesce(jsonb_agg(x - 'id' - 'ref' order by x ->> 'd', x ->> 'text'), '[]') from jsonb_array_elements(public.home_state('b1') #> '{days,items}') x where x ->> 'k' = rusis $$;
+create function bandymas.t(p integer) returns text language sql as $$ select (public.home_state('b1') #>> '{days,today}')::date + p $$;
+reset role;
+insert into bandymas.k select 'dt', id from public.trip_tasks where mission_id = bandymas.g('m') and state = 'todo';
+insert into public.trip_tasks (mission_id, no, area, name, due) select bandymas.g('m'), 1, 'docs', n, private.today() + s from (values ('B vakar', -1), ('B po 13', 13), ('B po 14', 14)) q(n, s);
+insert into bandymas.k select 'dv', id from public.trip_tasks where name = 'B vakar';
+update public.trip_legs set depart_at = (private.today() + 6 + time '00:30') at time zone 'Europe/Vilnius' where mission_id = bandymas.g('m');
+update public.rotations set starts_on = private.today() + 6, ends_on = private.today() + 40 where mission_id = bandymas.g('m') and no = 1;
+update public.missions set requested_at = now() where id = bandymas.g('m');
+select bandymas.kaip('b.visi');
+select bandymas.lygu(public.home_state('b1') #> '{days,undated}', '1'::jsonb, 'matoma, kiek darbu be termino');
+select public.trip_save_task(bandymas.g('dt'), 1, jsonb_build_object('name', 'B darbas', 'state', 'todo', 'due', bandymas.t(2)));
+select public.trip_save_task(bandymas.g('dt'), 2, '{"name": "B darbas", "state": "doing"}');
+select bandymas.lygu(jsonb_path_query_array(bandymas.d('task'), '$[*].d'), jsonb_build_array(bandymas.t(0), bandymas.t(2), bandymas.t(13)), 'senas langas termino neistrina, 14 dienu riba');
+select bandymas.lygu(bandymas.d('task') -> 0, jsonb_build_object('d', bandymas.t(0), 'k', 'task', 'no', 1, 'mod', 'mis', 'ver', 1, 'done', false, 'edit', true, 'late', bandymas.t(-1), 'text', 'B vakar', 'place', 'B misija'), 'veluojantis darbas perkeliamas i siandiena');
+select bandymas.draudziama($$select public.trip_save_task(bandymas.g('dt'), 3, '{"name": "x", "state": "todo", "due": "2027-02-31"}')$$, 'bad_request', 'neteisingos datos neissaugo');
+select public.home_tick(bandymas.g('dv'), 1, true);
+select bandymas.lygu((bandymas.d('task') -> 0) - 'mod' - 'k' - 'no' - 'edit' - 'place', jsonb_build_object('d', bandymas.t(0), 'ver', 2, 'done', true, 'text', 'B vakar'), 'pazymetas darbas lieka matomas ir nebeveluoja');
+select bandymas.draudziama($$select public.home_tick(bandymas.g('dv'), 1, false)$$, 'conflict', 'sena versija nepazymi');
+select public.trip_save_task(bandymas.g('dt'), 3, '{"name": "B darbas", "state": "todo", "due": ""}');
+select bandymas.lygu(jsonb_array_length(bandymas.d('task')), 2, 'terminas panaikinamas');
+select bandymas.lygu(jsonb_build_array(bandymas.d('go') -> 0 -> 'd', bandymas.d('from') -> 0 -> 'd', bandymas.d('to'), bandymas.d('limit') -> 0 -> 'd'), jsonb_build_array(bandymas.t(6), bandymas.t(6), '[]'::jsonb, bandymas.t(3)), 'isvykimas pagal Lietuvos diena, rotacija ir 72 val.');
+select bandymas.lygu(bandymas.d('docs'), jsonb_build_array(jsonb_build_object('d', bandymas.t(0), 'k', 'docs', 'n', 2, 'mod', 'kom', 'late', bandymas.t(-1))), 'nariu dokumentai tik skaiciumi');
+select bandymas.lygu(jsonb_path_query_array(bandymas.d('lots'), '$[*].n'), '[2, 1]'::jsonb, 'baigiancios galioti prekes');
+select bandymas.kaip('b.inv');
+select bandymas.lygu(jsonb_path_query_array(public.home_state('b1') #> '{days,items}', '$[*].k'), '["lots", "lots"]'::jsonb, 'Inventoriu matantis kitu terminu negauna');
+select bandymas.lygu(bandymas.d('lots') -> 0 -> 'n', '1'::jsonb, 'kontroliuojamos prekes neiskaiciuotos');
+select bandymas.draudziama($$select public.home_tick(bandymas.g('dv'), 2, false)$$, 'mission_not_found', 'misijos nematantis darbo nepazymi');
+select bandymas.kaip('b.narys');
+select bandymas.lygu(public.home_state('b1') #> '{days,items}', jsonb_build_array(jsonb_build_object('d', bandymas.t(0), 'k', 'own', 'mod', 'man', 'kind', 'pasas', 'late', bandymas.t(-1))), 'narys mato tik savo dokumentu terminus');
+select bandymas.lygu(public.home_state('b1') #> '{days,undated}', '0'::jsonb, 'narys darbu skaiciaus negauna');
+reset role;
+insert into public.item_rights (team_id, item_id, user_id, level) select 'b1', bandymas.g('m'), bandymas.id('b.narys'), 1;
+select bandymas.kaip('b.narys');
+select bandymas.lygu(bandymas.d('task') -> 0 -> 'edit', 'false'::jsonb, 'tik matantis misija keisti negali');
+select bandymas.draudziama($$select public.home_tick(bandymas.g('dv'), 2, false)$$, 'denied', 'tik matantis misija darbo nepazymi');
+select public.save_home('b1', '{}', '{}', 'day');
+select bandymas.lygu(bandymas.h('layout.first'), '"day"'::jsonb, 'Diena gali atsidaryti pirma');
+select public.save_home('b1', '{man}', '{}');
+select bandymas.lygu(bandymas.h('layout.first'), '"day"'::jsonb, 'senas langas pirmo vaizdo nekeicia');
 rollback;

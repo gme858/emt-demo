@@ -134,13 +134,18 @@ function paintHome() {
   const wait = notices.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${t('waitingCount', { n: notices.length })}</span></a>` : '';
   const mine = badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : '';
   const own = missions.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${missions.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : '';
-  const slid = document.querySelector('.path')?.scrollLeft;
+  const slid = document.querySelector('.path,.strip')?.scrollLeft;
   if (scene) shell(T('system'), `${wait}${scene.about}${mine}${own}${rest.length ? `<h2>${t('sit.others')}</h2>${tiles(rest, true)}` : ''}`, scene.top);
   else shell(T('system'), `${wait}${mine}<h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : missions.length ? '' : `<p class="box">${t('noApps')}</p>`}${own}`);
   /* siaurame ekrane etapų kelias slenkamas: rodomas dabartinis etapas, perpiešus lieka ta pati vieta */
-  const path = document.querySelector('.path'), now = path?.querySelector('.now');
+  const path = document.querySelector('.path,.strip'), now = path?.querySelector('.now');
   if (path) path.scrollLeft = slid ?? (now ? now.offsetLeft - path.clientWidth / 2 : 0);
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+}
+/* varnelė rodoma iškart; po to skaičiai ir kiti vaizdai paimami iš bazės */
+function tick(id, on) {
+  const x = PRADZIA.tick(home, id, on); paintHome();
+  saving = saving.then(() => api.home.tick(id, x.ver, on)).catch(e => toast(errT(e))).then(() => api.home.load(team.id)).then(next => { home = next; if (page() === 'home') paintHome(); }, () => toast(T('sit.old')));
 }
 /* išdėstymas rodomas iškart, o saugomas iš eilės; nepavykus grįžtama prie to, kas įrašyta bazėje */
 let saving = Promise.resolve();
@@ -324,6 +329,7 @@ const DO = {
   homeEdit: () => { PRADZIA.toggle(); paintHome(); },
   homeMove: b => arrange(PRADZIA.move(home, b.dataset.id, +b.dataset.by)),
   homeReset: () => arrange({ order: [], hidden: [], first: 'sit' }),
+  homeDay: b => { PRADZIA.pickDay(b.dataset.id); paintHome(); },
   homeView: b => { PRADZIA.turn(b.dataset.id); paintHome(); },
   homeStop: b => { PRADZIA.stopAt(b.dataset.id); paintHome(); },
   start, out: () => api.signOut(), close: () => dlg.close(), work: () => { location.hash = 'darbai'; }, older: () => drawLog(true).catch(e => toast(errT(e))),
@@ -347,6 +353,7 @@ addEventListener('change', e => {
   const x = e.target;
   if (x.dataset.do === 'homeShow') arrange(PRADZIA.show(home, x.dataset.id, x.checked));
   if (x.dataset.do === 'homeFirst') arrange(PRADZIA.keep(home, { first: x.value }));
+  if (x.dataset.do === 'homeTick') tick(x.dataset.id, x.checked);
   if (x.dataset.do === 'sys') setSys(x.checked);
   if (x.dataset.do === 'item') { const p = current(); change(() => api.admin.setItem(x.dataset.id, p.user_id, x.value === '' ? null : +x.value)); }
 });

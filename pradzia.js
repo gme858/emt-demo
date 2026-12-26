@@ -166,8 +166,48 @@ function drawPath(d, links, see, view) {
   return { say, scene, about };
 }
 
+/* ---------- „Diena“: artimiausių 14 dienų terminai ---------- */
+const Y = (key, v) => S('day.' + key, v), next = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10), gap = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
+const say = (iso, o) => new Date(iso).toLocaleDateString(lang(), { timeZone: 'UTC', ...o }), cap = x => x.replace(/^./, c => c.toUpperCase());
+const long = (iso, today) => gap(today, iso) < 2 ? Y(gap(today, iso) ? 'tomorrow' : 'today') : cap(say(iso, { weekday: 'long' })) + ', ' + say(iso, { month: 'long', day: 'numeric' });
+/* įvykiai (išvykimas, rotacija, 72 val.) rodomi, bet darbais neskaičiuojami */
+const EVENTS = ['go', 'from', 'to', 'limit'], work = x => !EVENTS.includes(x.k), open = x => work(x) && !x.done;
+const hour = t => new Date(t).toLocaleTimeString(lang(), { timeZone: 'Europe/Vilnius', hour: '2-digit', minute: '2-digit' });
+/* eilutė: [kas, paaiškinimas] */
+const LINE = {
+  task: x => [x.text, [x.me && Y('me'), x.place]],
+  go: x => [`${Y(x.what === 'cargo' ? 'goCargo' : 'goPeople', { time: hour(x.at) })}: ${x.text}`, [x.place]],
+  from: x => [Y('from', { no: x.no }), [x.place]], to: x => [Y('to', { no: x.no }), [x.place]],
+  limit: x => [Y('limit', { time: hour(x.at) }), [x.place]],
+  docs: x => [N(x.late ? 'day.docsLate' : 'day.docs', x.n), []], lots: x => [N(x.late ? 'day.lotsLate' : 'day.lots', x.n), []],
+  own: x => [Y(x.late ? 'ownLate' : 'own', { name: x.text || T('sit.man.kinds')[x.kind] || x.kind }), []], need: x => [Y('need', { name: x.text || T('sit.man.kinds')[x.kind] || x.kind }), []],
+};
+const goTo = (x, links) => ['task', 'go'].includes(x.k) ? `vykimas.html#${encodeURIComponent(x.ref)}/${x.no}/${x.k === 'go' ? 'kelias' : 'darbai'}` : x.mod === 'mis' ? 'misijos.html#' + encodeURIComponent(x.ref) : links[x.mod];
+function drawDay(d, links, see) {
+  const { today, undated } = d.days, all = d.days.items.filter(x => see.includes(x.mod)), of = iso => all.filter(x => x.d === iso), days = Array.from({ length: 14 }, (_, i) => next(today, i));
+  if (!days.includes(chosen)) chosen = today;
+  const now = of(today), n = now.filter(open).length, late = now.filter(x => x.late).length;
+  const head = [n ? N('day.wait', n) : Y(now.some(work) ? 'allDone' : 'nothing'), Y('note'), late ? N('day.lateN', late) : ''];
+  const strip = `<div class="strip"><div role="group" aria-label="${esc(Y('aria'))}">${days.map(iso => {
+    const l = of(iso), left = l.filter(open), go = l.find(x => x.k === 'go'), tag = go ? Y(go.what === 'cargo' ? 'cargoTag' : 'goTag') : iso === today ? Y('today') : l.some(x => x.k === 'limit') ? Y('limitTag') : l.some(x => x.k === 'from' || x.k === 'to') ? Y('rotTag') : '';
+    return `<button class="day${go ? ' out' : ''}" data-do="homeDay" data-id="${iso}" data-key="d${iso}" aria-pressed="${iso === chosen}" aria-label="${esc([long(iso, today), left.length ? N('day.count', left.length) : Y('free'), iso === today ? '' : tag].filter(Boolean).join('. '))}"><span>${esc(cap(say(iso, { weekday: 'short' })))}</span><b>${+iso.slice(8)}</b><span class="marks">${left.slice(0, 8).map(x => `<i${x.late ? ' class="late"' : ''}></i>`).join('')}${left.length > 8 ? `<em>+${left.length - 8}</em>` : ''}</span><span class="tag1">${esc(tag)}</span></button>`;
+  }).join('')}</div></div>`;
+  /* pirma vėluojantys, tada įvykiai ir paties žmogaus darbai, tada kiti jo modulių tvarka */
+  const rank = x => (x.late && !x.done ? 0 : x.done ? 4 : work(x) ? x.me || x.mod === 'man' ? 2 : 3 : 1), sel = of(chosen).sort((a, b) => rank(a) - rank(b) || see.indexOf(a.mod) - see.indexOf(b.mod)), left = sel.filter(open).length;
+  const rows = sel.map(x => {
+    const [text, more] = LINE[x.k](x), sub = [x.late && !x.done && N(x.k === 'task' ? 'day.late' : 'day.over', gap(x.late, today)), ...more].filter(Boolean), href = goTo(x, links), body = `<span class="what"><b>${esc(text)}</b>${sub.length ? `<span class="mut">${x.late && !x.done ? `<strong>${esc(sub.shift())}</strong>${sub.length ? ', ' : ''}` : ''}${esc(sub.join(', '))}</span>` : ''}</span>`;
+    return `<div class="todo${x.done ? ' done' : ''}${work(x) ? '' : ' event'}">${x.edit ? `<label><input type="checkbox" data-do="homeTick" data-id="${esc(x.id)}" data-key="k${esc(x.id)}"${x.done ? ' checked' : ''}>${body}</label>` : `<div class="flat">${body}</div>`}${href ? `<a class="go" href="${esc(href)}" aria-label="${esc(P('openOf', { name: name(x.mod) }))}">${esc(name(x.mod))}</a>` : ''}</div>`;
+  }).join('');
+  const later = days.slice(1).filter(iso => iso !== chosen && of(iso).some(x => !x.done)).slice(0, 4);
+  const about = `<div class="legs"><section><h2>${esc(long(chosen, today))}</h2><p class="mut">${esc(!sel.some(work) ? (sel.length ? '' : Y('free')) : left ? N('day.left', left) : Y('done'))}</p>${rows}</section>
+    <aside><h3>${esc(Y('soon'))}</h3>${later.length ? later.map(iso => `<div class="soon"><b>${esc(gap(today, iso) === 1 ? Y('tomorrow') : cap(say(iso, { weekday: 'short' })) + ', ' + +iso.slice(8) + ' d.')}</b><div>${of(iso).filter(x => !x.done).slice(0, 4).map(x => `<p>${esc(LINE[x.k](x)[0])}</p>`).join('')}</div></div>`).join('') : `<p>${esc(Y('soonNone'))}</p>`}
+    ${undated && see.includes('mis') ? `<div class="soon"><b>${esc(Y('undated'))}</b><div><p>${esc(N('day.undatedN', undated))}</p>${d.mis.id ? `<a class="go" href="vykimas.html#${encodeURIComponent(d.mis.id)}">${esc(P('open'))}</a>` : ''}</div></div>` : ''}</aside></div>`;
+  return { say: head, scene: strip, about };
+}
+function tick(d, id, on) { const x = d.days.items.find(x => x.id === id); x.done = on; return x; }
+
 /* ---------- langas ---------- */
-let picked = '', editing = false, look = '', stop = '';
+let picked = '', editing = false, look = '', stop = '', chosen = '';
 /* visi žmogaus moduliai jo tvarka; nauji modulis prisideda gale ir yra matomas */
 const mine = d => { const have = ORDER.filter(id => d[id]), saved = (d.layout?.order || []).filter(id => have.includes(id)); return [...saved, ...have.filter(id => !saved.includes(id))]; };
 const shown = d => mine(d).filter(id => !(d.layout?.hidden || []).includes(id));
@@ -175,14 +215,15 @@ const shown = d => mine(d).filter(id => !(d.layout?.hidden || []).includes(id));
 function draw(d, links) {
   const all = mine(d), see = shown(d), hidden = d.layout?.hidden || [], view = Object.fromEntries(all.map(id => [id, READ[id](d[id], d)]));
   if (!see.includes(picked)) picked = see.find(id => view[id].level === 0) || see[0] || '';
+  const views = ['sit', ...(d.mis ? ['mis'] : []), ...(d.days ? ['day'] : [])], wish = look || d.layout?.first, mode = views.includes(wish) ? wish : 'sit';
   const arrow = p => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="${p}"/></svg>`;
   const move = (id, by, off) => `<button class="b i" data-do="homeMove" data-id="${id}" data-by="${by}" data-key="m${by}${id}" aria-label="${esc(S(by < 0 ? 'up' : 'down', { name: name(id) }))}"${off ? ' disabled' : ''}>${arrow(by < 0 ? 'M3 11l6-6 6 6' : 'M3 7l6 6 6-6')}</button>`;
-  const edit = editing ? `<div class="edit"><h3>${esc(S('editTitle'))}</h3><p class="mut">${esc(S('editNote'))}</p>${all.map((id, i) => `<div class="li"><label><input type="checkbox" data-do="homeShow" data-id="${id}" data-key="s${id}"${hidden.includes(id) ? '' : ' checked'}>${esc(name(id))}</label>${move(id, -1, !i)}${move(id, 1, i === all.length - 1)}</div>`).join('')}${d.mis ? `<label class="first">${esc(S('firstQ'))}<select class="f" data-do="homeFirst" data-key="first">${['sit', 'mis'].map(v => `<option value="${v}"${(d.layout?.first || 'sit') === v ? ' selected' : ''}>${esc(S('views.' + v))}</option>`).join('')}</select></label>` : ''}<div><button class="b t" data-do="homeReset" data-key="reset">${esc(S('reset'))}</button></div></div>` : '';
-  const both = !!d.mis, mode = both ? look || d.layout?.first || 'sit' : 'sit', path = mode === 'mis' ? drawPath(d, links, see, view) : null;
+  const edit = editing ? `<div class="edit"><h3>${esc(S('editTitle'))}</h3><p class="mut">${esc(S('editNote'))}</p>${all.map((id, i) => `<div class="li"><label><input type="checkbox" data-do="homeShow" data-id="${id}" data-key="s${id}"${hidden.includes(id) ? '' : ' checked'}>${esc(name(id))}</label>${move(id, -1, !i)}${move(id, 1, i === all.length - 1)}</div>`).join('')}${views.length > 1 ? `<label class="first">${esc(S('firstQ'))}<select class="f" data-do="homeFirst" data-key="first">${views.map(v => `<option value="${v}"${(d.layout?.first || 'sit') === v ? ' selected' : ''}>${esc(S('views.' + v))}</option>`).join('')}</select></label>` : ''}<div><button class="b t" data-do="homeReset" data-key="reset">${esc(S('reset'))}</button></div></div>` : '';
+  const path = mode === 'mis' ? drawPath(d, links, see, view) : mode === 'day' ? drawDay(d, links, see) : null;
   const say = path ? path.say : headline(d, view, hidden);
-  const tabs = both ? `<div class="views" role="group" aria-label="${esc(S('viewsAria'))}">${['sit', 'mis'].map(v => `<button data-do="homeView" data-id="${v}" data-key="v${v}" aria-pressed="${v === mode}">${esc(S('views.' + v))}</button>`).join('')}</div>` : '';
+  const tabs = views.length > 1 ? `<div class="views" role="group" aria-label="${esc(S('viewsAria'))}">${views.map(v => `<button data-do="homeView" data-id="${v}" data-key="v${v}" aria-pressed="${v === mode}">${esc(S('views.' + v))}</button>`).join('')}</div>` : '';
   const things = `<div class="scene"><div class="w">${see.map(id => `<button class="thing${['kom', 'inv'].includes(id) ? ' big' : ''}" data-do="homePick" data-id="${id}" data-key="t${id}" aria-pressed="${id === picked}">${ART[id](d[id], view[id].level)}<span class="tagged l${view[id].level}"><b>${esc(name(id))}</b><span>${esc(view[id].state)}</span></span></button>`).join('')}</div></div>`;
-  const top = `<section class="sit${path ? ' onpath' : ''}"><div class="w"><div class="bar1">${tabs}${all.length > 1 ? `<button class="b" data-do="homeEdit" data-key="edit" aria-expanded="${editing}">${esc(S(editing ? 'done' : 'edit'))}</button>` : ''}</div><div class="say"><h2>${esc(say[0])}</h2>${say[2] ? `<strong>${esc(say[2])}</strong>` : ''}${say[1] ? `<p>${esc(say[1])}</p>` : ''}</div>${edit}</div>${path ? path.scene : things}</section>`;
+  const top = `<section class="sit${{ mis: ' onpath', day: ' onday' }[mode] || ''}"><div class="w"><div class="bar1">${tabs}${all.length > 1 ? `<button class="b" data-do="homeEdit" data-key="edit" aria-expanded="${editing}">${esc(S(editing ? 'done' : 'edit'))}</button>` : ''}</div><div class="say"><h2>${esc(say[0])}</h2>${say[2] ? `<strong>${esc(say[2])}</strong>` : ''}${say[1] ? `<p>${esc(say[1])}</p>` : ''}</div>${edit}</div>${path ? path.scene : things}</section>`;
   if (path) return { top, about: path.about, shown: see };
   const x = view[picked], href = picked === 'mis' && d.mis.id ? 'misijos.html#' + encodeURIComponent(d.mis.id) : links[picked];
   const notes = x ? [x.note, each(picked, d[picked])].filter(Boolean) : [];
@@ -191,9 +232,9 @@ function draw(d, links) {
   return { top, about, shown: see };
 }
 /* ką daro mygtukai; keep grąžina išdėstymą su pakeista dalimi */
-const pick = id => { picked = id; }, toggle = () => { editing = !editing; }, turn = v => { look = v; stop = ''; }, stopAt = id => { stop = id; };
+const pick = id => { picked = id; }, toggle = () => { editing = !editing; }, turn = v => { look = v; stop = ''; }, stopAt = id => { stop = id; }, pickDay = iso => { chosen = iso; };
 const keep = (d, part) => ({ order: mine(d), hidden: d.layout?.hidden || [], first: d.layout?.first || 'sit', ...part });
 function move(d, id, by) { const order = mine(d), i = order.indexOf(id); order.splice(i, 1); order.splice(i + by, 0, id); return keep(d, { order }); }
 const show = (d, id, on) => keep(d, { hidden: [...(d.layout?.hidden || []).filter(x => x !== id), ...(on ? [] : [id])] });
-return { draw, pick, toggle, turn, stopAt, keep, move, show, any: d => ORDER.some(id => d[id]) };
+return { draw, pick, toggle, turn, stopAt, pickDay, tick, keep, move, show, any: d => ORDER.some(id => d[id]) };
 })();
