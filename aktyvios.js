@@ -64,7 +64,7 @@ function draw() {
     <div class="head"><h2>${esc(x.name)}</h2><p class="mut">${esc([x.country, x.place, V('rot', { n: x.no }), x.from && `${x.from} – ${x.to || '…'}`].filter(Boolean).join(' · '))}</p><p>${s('as', { post: post(x.post) })}${x.lead ? `<br>${s('lead', { name: x.lead })}` : ''}</p></div>
     ${x.final ? '' : `<p class="tip" style="margin:0">${s('draft')}</p>`}
     ${base ? `<p class="tip" style="margin:0">${s('noTrip')}</p>` : first(x)}${lacks(x)}${base ? '' : takes(x)}${!base && x.info ? `<section class="box"><h3>${s('info')}</h3><p class="pre">${esc(x.info)}</p></section>` : ''}${base ? '' : route(x)}
-    <p class="row">${!tasks ? '' : `<a class="b go" href="uzduotys.html#${esc(encodeURIComponent(x.id))}">${s('jobs')}</a><a class="b go" href="isvykos.html#${esc(encodeURIComponent(x.id))}">${s('outings')}</a><a class="b go" href="registras.html#${esc(encodeURIComponent(x.id))}">${s('events')}</a>`}${docs ? `<a class="b go" href="dokumentai.html#${esc(encodeURIComponent(x.id))}">${s('docs')}</a>` : ''}</p>`}</main>`;
+    <p class="row">${!tasks ? '' : `<a class="b go" href="uzduotys.html#${esc(encodeURIComponent(x.id))}">${s('jobs')}</a><a class="b go" href="isvykos.html#${esc(encodeURIComponent(x.id))}">${s('outings')}</a><a class="b go" href="registras.html#${esc(encodeURIComponent(x.id))}">${s('events')}</a>`}${window.EMT_CONFIG?.base || !tasks ? '' : `<a class="b go" href="planai.html#${esc(encodeURIComponent(x.id))}">${s('plans')}</a>`}${docs ? `<a class="b go" href="dokumentai.html#${esc(encodeURIComponent(x.id))}">${s('docs')}</a>` : ''}</p>`}</main>`;
   if (focus) document.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 async function pack(box) {

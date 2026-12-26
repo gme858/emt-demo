@@ -94,7 +94,14 @@ window.EMT = (() => {
   const saveLang = async lang => ok(await sb.rpc('save_lang', { p_lang: lang }));
   /* langas perkraunamas, jei jo kalba ne ta (kalba.js) */
   const spoken = a => window.KALBA ? KALBA.take(a, saveLang) : a;
-  const refreshLook = a => { frozenBand(a); const team = a?.teams?.[0]?.id; if (team && window.TEMA) look(team, TEMA.look?.team === team ? TEMA.look.version : null).then(r => TEMA.take(r, team)).catch(e => console.warn(e)); };
+  /* naudojimo skaičiai: kuris modulis atidarytas, vieną kartą per dieną šiame skirtuke; nepavykus tylima */
+  const MODULE = { biudzetas: 'proj', personalas: 'kom', misijos: 'mis', dokumentai: 'mis', isvykos: 'mis', sudarymas: 'mis', vykimas: 'mis', uzduotys: 'mis', registras: 'mis', klinika: 'mis', atranka: 'atr', inventorius: 'inv', bendri: 'bib', mokymai: 'mok' };
+  const useNote = a => {
+    const team = a?.teams?.[0]?.id, module = MODULE[location.pathname.split('/').pop().replace('.html', '')] || null, mark = `lemtis-naudota:${team}:${module || ''}`, day = new Date().toDateString();
+    if (!team || a.must_change || a.need_code || window.EMT_CONFIG.base || sessionStorage.getItem(mark) === day) return;
+    sessionStorage.setItem(mark, day); sb.rpc('use_note', { p_team: team, p_module: module }).then(() => {}, () => {});
+  };
+  const refreshLook = a => { frozenBand(a); useNote(a); const team = a?.teams?.[0]?.id; if (team && window.TEMA) look(team, TEMA.look?.team === team ? TEMA.look.version : null).then(r => TEMA.take(r, team)).catch(e => console.warn(e)); };
   function live() {
     chan = sb.channel('emt').on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, () => { clearTimeout(timer); timer = setTimeout(quiet, 250); })
       .subscribe(s => { if (s === 'SUBSCRIBED') quiet(); });
@@ -232,6 +239,21 @@ window.EMT = (() => {
       mine: saveLang,
       team: async (team, lang) => ok(await sb.rpc('save_team_lang', { p_team: team, p_lang: lang })),
     },
+    /* sistemos lenta, klausimai ir pasiūlymai; team null – platformos administratoriui. null atsakymas – šioje aplinkoje dar neįjungta */
+    lenta: (() => {
+      const maybe = async (fn, args) => { const r = await sb.rpc(fn, args); return r.error?.code === 'PGRST202' ? null : ok(r); }, call = async (fn, args) => ok(await sb.rpc(fn, args));
+      return {
+        board: () => maybe('platform_board'), asks: team => maybe('support_list', { p_team: team }), ideas: team => maybe('idea_list', { p_team: team }), due: () => maybe('support_due'),
+        ask: (team, module, title, text) => call('support_ask', { p_team: team, p_module: module, p_title: title, p_text: text }),
+        reply: (id, platform, text) => call('support_reply', { p_id: id, p_platform: platform, p_text: text }),
+        done: (id, platform, on) => call('support_done', { p_id: id, p_platform: platform, p_done: on }),
+        seen: team => call('support_seen', { p_team: team }),
+        toIdea: (id, title, text) => call('support_to_idea', { p_id: id, p_title: title, p_text: text }),
+        add: (team, module, title, text) => call('idea_add', { p_team: team, p_module: module, p_title: title, p_text: text }),
+        vote: (team, id, on) => call('idea_vote', { p_team: team, p_id: id, p_on: on }),
+        save: (id, ver, title, text, state, open, note) => call('idea_save', { p_id: id, p_ver: ver, p_title: title, p_text: text, p_state: state, p_public: open, p_note: note }),
+      };
+    })(),
     look: {
       load: team => look(team),
       save: async (team, version, p) => ok(await sb.rpc('save_look', { p_team: team, p_version: version, p })),
@@ -314,6 +336,19 @@ window.EMT = (() => {
       form: async (id, seen, p) => ok(await sb.rpc('incident_form', { p_incident: id, p_seen: seen, p })),
       book: async id => ok(await sb.rpc('event_book', { p_id: id })),
       act: async (id, what, note) => ok(await sb.rpc('incident_act', { p_incident: id, p_what: what, p_note: note })),
+    },
+    /* vietų planai: bazės ir klinikos brėžiniai, ženklai */
+    plan: {
+      list: async id => ok(await sb.rpc('plan_list', { p_id: id })),
+      state: async (plan, no = null) => ok(await sb.rpc('plan_state', { p_plan: plan, p_no: no })),
+      add: async (id, kind, p) => ok(await sb.rpc('plan_add', { p_id: id, p_kind: kind, p })),
+      save: async (plan, version, p) => ok(await sb.rpc('plan_save', { p_plan: plan, p_version: version, p })),
+      act: async (plan, version, what) => ok(await sb.rpc('plan_act', { p_plan: plan, p_version: version, p_what: what })),
+      signs: async (plan, version, p) => ok(await sb.rpc('plan_signs', { p_plan: plan, p_version: version, p })),
+      photo: async photo => ok(await sb.rpc('plan_photo', { p_photo: photo })),
+      photoAdd: async (plan, data) => ok(await sb.rpc('plan_photo_add', { p_plan: plan, p_data: data })),
+      photoOff: async photo => ok(await sb.rpc('plan_photo_off', { p_photo: photo })),
+      brief: async id => ok(await sb.rpc('plan_brief', { p_id: id })),
     },
     /* išvykos į užduotis misijos metu */
     outing: {
