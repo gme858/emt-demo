@@ -1,0 +1,14 @@
+/* Mokymai: papildo lemtis.css ir misijos.css */
+.li.go{color:inherit;text-decoration:none}.li.go:hover b{text-decoration:underline}.li .mut{display:block}.li b{overflow-wrap:anywhere}.li .b{min-height:44px;padding:0 14px}.tag.none{background:var(--bg);color:var(--mut)}
+.head{align-items:flex-start}#dform>label:not(.switch){display:block}.b.p.go{color:var(--onBrand)}.row+.li,p+.li{margin-top:12px}.narrow{width:100%;max-width:860px;margin-inline:auto;display:grid;gap:20px}
+.hero{border-left:8px solid var(--green)}.hero.late{border-color:var(--crit)}.hero h2{font-size:28px;line-height:1.2}.hero p{margin:8px 0 0}.hero .b{margin-top:16px;display:inline-flex;align-items:center;text-decoration:none}
+.count .bar i{height:10px}.count .bar{margin-top:10px}.box h4{margin:18px 0 0;font-size:18px}
+.part2{display:grid;gap:12px}.part2 h3{margin:0}.no{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--bg);font-weight:800}.no.ok{background:var(--okP);color:var(--ok)}
+.hole{border:2px dashed var(--edge);border-radius:14px;padding:26px 20px;text-align:center;color:var(--mut)}
+.quiz{display:grid;gap:18px}.quiz fieldset{border:0;margin:0;padding:0;display:grid;gap:4px}.quiz legend{padding:0;margin-bottom:6px;font-weight:700}
+.quiz .pick label{align-items:center}.quiz .bad{border-left:5px solid var(--crit);padding-left:14px}
+.qe{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px;background:var(--card);margin:0}.qe legend{font-weight:800;padding:0 6px;margin-left:-6px}
+.qa{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center}.qa input[type=radio]{width:24px;height:24px;margin:0;accent-color:var(--green)}.qa .f{height:44px}
+.switch{display:flex;gap:14px;align-items:center;min-height:46px;font-weight:600}.switch input{flex:none;width:24px;height:24px;accent-color:var(--green)}.switch .mut{display:block;font-weight:400}
+.adds{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.adds .soon{border-style:dashed;color:var(--mut)}
+@media(max-width:620px){.hero .b,.part2 .b{width:100%;justify-content:center}.li .r{flex-basis:100%}}

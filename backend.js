@@ -235,6 +235,20 @@ window.EMT = (() => {
       task: async (task, version, p) => ok(await sb.rpc('trip_save_task', { p_task: task, p_version: version, p })),
     },
     /* išvykos į užduotis misijos metu */
+    /* mokymai: mine ir mark – paties žmogaus kursai, kita – instruktoriui. Migracijos dar nesant, kursų tiesiog nėra */
+    training: {
+      mine: async () => { const r = await sb.rpc('my_training'); return r.error?.code === 'PGRST202' ? [] : ok(r); },
+      mark: async (part, answers) => ok(await sb.rpc('my_training_mark', { p_part: part, p_answers: answers ?? null })),
+      going: async (part, on) => ok(await sb.rpc('my_training_going', { p_part: part, p_on: on })),
+      file: async part => ok(await sb.rpc('training_file', { p_part: part })),
+      member: async crew => { const r = await sb.rpc('member_training', { p_crew: crew }); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      state: async team => ok(await sb.rpc('training_state', { p_team: team })),
+      save: async (team, id, version, p) => ok(await sb.rpc('training_save', { p_team: team, p_id: id, p_version: version, p })),
+      part: async (course, id, version, p, name, data) => ok(await sb.rpc('training_save_part', { p_course: course, p_id: id, p_version: version, p, p_name: name, p_data: data })),
+      move: async (id, version, to) => ok(await sb.rpc('training_move_part', { p_id: id, p_version: version, p_to: to })),
+      to: async (id, version, state) => ok(await sb.rpc('training_set_state', { p_id: id, p_version: version, p_to: state })),
+      remind: async (id, version) => ok(await sb.rpc('training_remind', { p_id: id, p_version: version })),
+    },
     outing: {
       state: async id => ok(await sb.rpc('outing_state', { p_id: id })),
       brief: async id => ok(await sb.rpc('outing_brief', { p_id: id })),

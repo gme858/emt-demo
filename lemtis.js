@@ -67,7 +67,7 @@ async function drawEnroll() {
 function drawOff() { $('app').innerHTML = `<main class="login"><div><h1 class="s">${t('offTitle')}</h1><p>${t('offText')}</p><button class="b p" data-do="out">${t('signOut')}</button></div></main>`; }
 
 /* ---------- paleidimas ---------- */
-let again = 0, missions = [], trips = [];
+let again = 0, missions = [], trips = [], courses = [];
 async function start() {
   clearTimeout(again);
   try {
@@ -88,7 +88,7 @@ async function start() {
     [notices] = await Promise.all([api.notices(), loadWork()]);
     /* misijos, kuriose žmogus dalyvauja; jei jų sužinoti nepavyksta, pradžios langas vis tiek atsidaro */
     missions = (await api.folders.mine().catch(e => { console.warn(e); return []; })).filter(m => m.member || !APLIKACIJOS(team).some(a => a.id === 'mis'));
-    trips = await api.trip.mine().catch(e => (console.warn(e), []));
+    [trips, courses] = await Promise.all([api.trip, api.training].map(x => x.mine().catch(e => (console.warn(e), []))));
     route();
   } catch (e) {
     console.error(e);
@@ -160,11 +160,12 @@ function paintHome() {
   /* aktyvios kelionės savo lange; dokumentų nuoroda lieka misijoms, kurių ten nebėra */
   const go = trips.map(x => { const g = x.legs.find(y => !y.came_at), n = x.kind === 'pratybos' ? 0 : x.docs.filter(d => d.travel && !['gerai', 'baigiasi'].includes(d.state)).length;
     return [T(!x.legs.length || g && !g.left_at && !g.depart_at ? 'trips.soon' : g && !g.left_at ? 'trips.leave' : 'trips.going', { name: x.name, at: g?.depart_at ? LAIKAS.show(g.depart_at, g.depart_tz) : '' }), n && T('trips.lack', { n })].filter(Boolean).join(', '); });
+  const learn = MOKYMAI(courses, !team.levels.mok);
   const trip = go.length ? `<a class="wait" href="aktyvios"><b>${t('trips.title')}</b><span>${go.map(esc).join('<br>')}</span></a>` : '', papers = missions.filter(m => !trips.some(x => x.id === m.id));
   const own = papers.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${papers.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : '';
   const slid = document.querySelector('.path,.strip')?.scrollLeft;
-  if (scene) shell(T('system'), `${trip}${wait}${scene.about}${mine}${own}${rest.length ? `<h2>${t('sit.others')}</h2>${tiles(rest, true)}` : ''}`, scene.top);
-  else shell(T('system'), `${trip}${wait}${mine}<h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : missions.length ? '' : `<p class="box">${t('noApps')}</p>`}${own}`);
+  if (scene) shell(T('system'), `${trip}${learn}${wait}${scene.about}${mine}${own}${rest.length ? `<h2>${t('sit.others')}</h2>${tiles(rest, true)}` : ''}`, scene.top);
+  else shell(T('system'), `${trip}${learn}${wait}${mine}<h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : missions.length ? '' : `<p class="box">${t('noApps')}</p>`}${own}`);
   /* siaurame ekrane etapų kelias slenkamas: rodomas dabartinis etapas, perpiešus lieka ta pati vieta */
   const path = document.querySelector('.path,.strip'), now = path?.querySelector('.now');
   if (path) path.scrollLeft = slid ?? (now ? now.offsetLeft - path.clientWidth / 2 : 0);

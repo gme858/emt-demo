@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id), api = window.EMT;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), a = (key, v) => t('atr.me.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
-let me = null, F = null, P = null;
+let me = null, courses = [], F = null, P = null;
 
 let toastTimer = 0;
 function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
@@ -19,6 +19,8 @@ async function start() {
     const access = await api.access();
     if (!access || access.must_change || access.need_code) return location.replace('app');
     me = await api.selection.mine(); if (!me) return location.replace('app');
+    /* nepavykus gauti mokymų, puslapis veikia kaip įprasta */
+    courses = await api.training.mine().catch(e => (console.warn(e), []));
     F = null; P = null; draw();
   } catch (e) { failed(e); }
 }
@@ -59,6 +61,7 @@ function draw() {
   $('app').innerHTML = `<header class="top"><h1>${a('title')}</h1><button class="b" data-do="out">${t('signOut')}</button></header><main style="max-width:860px">
     <div class="head"><h2>${a('hello', { name: me.name })}</h2><p class="mut">${a('team', { team: me.team })}</p></div>
     ${member ? `<section class="box can yes"><h3>${a('member')}</h3><p>${a('memberText')}</p></section>` : `<section class="box"><h3>${esc(now.name)}</h3><p>${esc(now.info)}</p></section>
+    ${window.MOKYMAI(courses, true)}
     ${me.talk ? window.POKALBIS.mine(me.talk) : ''}
     <section class="box"><h3>${a('todo')}</h3>${(['draft', 'back'].includes(me.form) ? formRow() : '') + todo.map(row).join('') || `<p class="mut">${a(me.form === 'sent' || me.docs.some(d => d.status === 'sent') ? 'allSent' : 'nothing')}</p>`}</section>
     ${rest.length || ['sent', 'ok'].includes(me.form) ? `<section class="box"><h3>${a('docs')}</h3>${['sent', 'ok'].includes(me.form) ? formRow() : ''}${rest.map(row).join('')}</section>` : ''}
