@@ -42,8 +42,8 @@ begin
     'man', case when c.id is not null then private.home_mine(c) end,
     'layout', (select jsonb_build_object('order', sequence, 'hidden', hidden, 'first', first) from public.home_layouts where team_id = p_team and user_id = auth.uid())));
 end $$;
-drop function public.save_home(text, text[], text[]);
-create function public.save_home(p_team text, p_order text[], p_hidden text[], p_first text default 'sit') returns void language plpgsql security definer set search_path = '' as $$
+-- Ankstesnė trijų dalių save_home paliekama: ja saugo dar neatnaujinti langai
+create function public.save_home(p_team text, p_order text[], p_hidden text[], p_first text) returns void language plpgsql security definer set search_path = '' as $$
 declare known text[] := array['kom', 'inv', 'mis', 'atr', 'proj', 'man'];
 begin
   perform private.need(p_team in (select private.my_teams()), 'denied');
