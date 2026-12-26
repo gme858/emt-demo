@@ -3,7 +3,8 @@
 --
 -- Taisyklės:
 --  * pažymėjimą turi tik nariai (crew); kandidatas nario kortelės neturi, todėl ir pažymėjimo negauna;
---  * mato matantys nario kortelę („kom“ 1 lygis), išduoda ir su paskyra susieja galintys keisti (2), grąžinimo adresą keičia modulio administratorius (3);
+--  * mato matantys nario kortelę („kom“ 1 lygis), išduoda galintys keisti (2), su paskyra susieja ir grąžinimo adresą keičia modulio administratorius (3);
+--    susieta paskyra laikoma to nario ir misijose (private.mission_member), todėl ją keisti gali tik administratorius;
 --  * narys mato tik savo pažymėjimą, tik kol yra komandoje ir tik išduotą;
 --  * numeris nariui suteikiamas vieną kartą; išdavus iš naujo keičiasi tik datos.
 -- Atskiros lentelės, o ne crew stulpeliai: crew stulpelius tikrina bazės serveris (deze.version).
@@ -45,7 +46,7 @@ begin
   l := private.my_level(c.team_id, 'kom');
   perform private.need(l >= 1, 'denied');
   r := private.badge(c);
-  if r is null or l < 2 then return r; end if;
+  if r is null or l < 3 then return r; end if;
   -- Paskyros: susieta su šiuo nariu ir laisvos (be kandidatų, kurių atranka dar vyksta)
   return r || jsonb_build_object('setup_version', (select version from public.badge_setup where team_id = c.team_id), 'account', c.user_id, 'accounts',
     coalesce((select jsonb_agg(jsonb_build_object('id', p.user_id, 'name', private.name_of(p.user_id), 'username', m.username) order by private.name_of(p.user_id))
@@ -86,7 +87,7 @@ create function public.link_crew_account(p_id text, p_from uuid, p_user uuid) re
 declare c public.crew;
 begin
   select * into c from public.crew where id = p_id for update;
-  perform private.need(private.my_level(c.team_id, 'kom') >= 2, 'denied');
+  perform private.need(private.my_level(c.team_id, 'kom') >= 3, 'denied');
   perform private.need(c.user_id is not distinct from p_from, 'conflict');
   if p_user is not distinct from p_from then return; end if;
   perform private.need(p_user is null or exists (select 1 from public.team_people where team_id = c.team_id and user_id = p_user and active), 'bad_request');

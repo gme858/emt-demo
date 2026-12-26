@@ -56,7 +56,7 @@ Laikas: `missions.tz` – misijos vietos laiko juosta (pasirenkama kuriant misij
 
 `personalas.html` (`personalas.js`, `personalas.css`, `personalas.tekstai.js`, modulis `kom`) – narių sąrašas ir nario kortelė `#<narys>`: pareigos, kontaktai, artimieji, dokumentai, pakeitimų žurnalas. Tai vienintelis narių sąrašas: Misijos ima iš jo, savo nekuria. Matantys gauna vardus, pareigas ir dokumentų būseną, kontaktus – tik galintys keisti (`crew_card`). Nuotrauką (`crew_photos`, `crew_photo`, `save_crew_photo`) mato matantys kortelę, keičia galintys keisti; langas ją apkarpo į kvadratą (1000 × 1000 taškų JPG; rodoma apskrita, kaip LEMT gairių komandos pažymėjime) ir pašalina originale buvusius vietos duomenis, saugoma tik dabartinė. Dokumentų kopijos (`crew_files`, funkcijos `crew_file_list`, `crew_file`, `add_crew_file`, `drop_crew_file`): PDF arba nuotrauka iki 5 MB, atidaro galintys keisti, sveikatos dokumentus (`doc_kinds.health`) – tik turintys teisę `svk`; kiekvienas atidarymas įrašomas į `crew_log`. Galinčiam keisti Personalą privalomas kodas iš telefono. Dokumentų taisyklės yra `doc_kinds`: `travel` – be jo vykti negalima, `yearly` – atnaujinamas kasmet, `dated` – būtina galiojimo data, `optional` – gali ir nebūti. Žurnale (`crew_log`, pildo trigeriai) asmens duomenų reikšmių nėra. Pilnos nario anketos ir mokymų dar nėra. Pramanytos kortelės: `demo/korteles.sql`. Bandymai: `supabase/tests/personalas.sql`.
 
-Nario pažymėjimas: `pazymejimas.js` piešia abi puses (SVG, 54 × 85,6 mm) pagal LEMT gaires 6.6, tą patį vaizdą naudoja nario kortelė, spausdinimas ir paties nario langas `mano.html`. Lentelės `badge_setup` (komandos tekstai, logotipas `lib/<logo>-lt.svg` ir `-en.svg`, grąžinimo adresas; be eilutės komanda pažymėjimų neturi) ir `crew_badges` (numeris, datos). Išduoda `issue_badge`, reikia nuotraukos; narys savo pažymėjimą gauna per `my_badge`, kai jo paskyra susieta (`crew.user_id`: tapus nariu per Atranką savaime, kitiems – `link_crew_account`). Kandidatas pažymėjimo negauna.
+Nario pažymėjimas: `pazymejimas.js` piešia abi puses (SVG, 54 × 85,6 mm) pagal LEMT gaires 6.6, tą patį vaizdą naudoja nario kortelė, spausdinimas ir paties nario langas `mano.html`. Lentelės `badge_setup` (komandos tekstai, logotipas `lib/<logo>-lt.svg` ir `-en.svg`, grąžinimo adresas; be eilutės komanda pažymėjimų neturi) ir `crew_badges` (numeris, datos). Išduoda `issue_badge`, reikia nuotraukos; narys savo pažymėjimą gauna per `my_badge`, kai jo paskyra susieta (`crew.user_id`: tapus nariu per Atranką savaime, kitiems – `link_crew_account`, tik modulio administratorius, nes susieta paskyra laikoma nario ir misijose). Kandidatas pažymėjimo negauna.
 
 ### Atranka
 
@@ -89,6 +89,33 @@ Misijos dalis `sudarymas.html#<misija>/<rotacija>`: kas vyksta, kokiomis pareigo
 - Pranešimas parinktiems yra parodomasis: niekas neišsiunčiama, veikia tik DEMO aplinkoje.
 
 Bandymai: `supabase/tests/sudarymas.sql`.
+
+### Vykimas ir atvykimas
+
+Misijos dalis `vykimas.html#<misija>/<rotacija>/<skirtukas>[/<narys>]`. Lentelės `trip_*`, funkcijos `trip_state`, `trip_save_leg`, `trip_mark_leg`, `trip_save_info`, `trip_save_bag`, `trip_pack`, `trip_add`, `trip_save_item`, `trip_save_task`.
+
+- Kelionė skaidoma atkarpomis (žmonės, krovinys arba kartu), laikas saugomas su išvykimo ir atvykimo vietos juosta. Vėlavimas skaičiuojamas lange.
+- Vykstantieji imami iš komandos sudarymo. Nario misijos profilyje yra krepšiai su svoriu, ką turi pasiimti ir dokumentų būklė iš Personalo. Kopijos čia nelaikomos.
+- Vardus, krepšius ir atsakingus mato tik galintys keisti misiją, kiti mato skaičius.
+- Krovinio svoris imamas iš Inventoriaus siuntų, priskirtų misijai (`private.box_weight`), prie jo pridedami narių krepšiai.
+- Siūlomi sąrašai („Ką pasiimti“, dokumentai, atvykimo darbai) yra tekstuose `vykimas.tekstai.js` ir į bazę patenka tik žmogui pažymėjus.
+- Bazės serveryje („LEMTis dėžėje“) šios dalies dar nėra.
+
+Bandymai: `supabase/tests/vykimas.sql`.
+
+### Misijos dokumentai
+
+Misijos dalis `dokumentai.html#<misija>[/<aplankas>]`, be misijos rodomas žmogui prieinamų misijų sąrašas. Lentelės `folder_templates` (komandos aplankų struktūra), `mission_folders`, `folder_rights`, `mission_docs`, `mission_doc_files`, `folder_log`, funkcijos `folder_*` ir `doc_*`.
+
+- Sukūrus misiją arba pratybas, aplankai atsiranda patys pagal komandos struktūrą. Kuriantysis mato visą struktūrą, gali atsisakyti aplankų, pridėti savų ir nustatyti teises (`create_mission_folders`), taip pat įsiminti tai kitoms misijoms. Kiekvienas turi pastovų raktą (`key`): pagal jį sistema žino, kur dėti dokumentą, net jei aplankas pervadintas.
+- Lygiai: nemato, mato, papildo (taiso ir trina tik savo), taiso visus, trina visus. Aplankas turi teisę visiems misijos nariams ir atskiras teises žmonėms; poaplankis be savo nustatymo naudoja aukštesnio.
+- Misijos narys yra patvirtinęs dalyvavimą arba esantis pateiktoje sudėtyje. Jam nereikia Misijų modulio teisės. Vien matantys misiją aplankų nemato, galintys ją keisti tvarko viską.
+- Sistemos padedami dokumentai (`private.folder_auto`): pasirašyta komandos sudėtis, narių pasų ir vairuotojo pažymėjimų kopijos iš Personalo. Naujo modulio dokumentai pridedami čia. Sveikatos dokumentų aplankuose nėra.
+- Narių dokumentų aplankai yra griežti (`strict`): numatytai prieinami tik galintiems keisti misiją, failams atidaryti būtinas kodas iš telefono.
+- Failai iki 5 MB, tipas tikrinamas pagal turinį. Nauja versija senosios neištrina, ištrintą dokumentą gali grąžinti galintys keisti misiją.
+- Pacientų duomenų į aplankus nekelti.
+
+Bandymai: `supabase/tests/aplankai.sql`.
 
 ### Inventorius
 

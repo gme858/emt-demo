@@ -220,6 +220,7 @@ async function change(run) { try { await run(); toast(T('saved')); } catch (e) {
 
 function logText({ action, detail: d }) {
   if (d.team) return T('mis.teamLogs.' + d.team.what, { ...d.team, doc: d.team.doc || T('empty') });
+  if (d.trip) return T('mis.tripLogs.' + d.trip.what, d.trip);
   if (action === 'callout') return T('mis.logs.callout', { what: ways(d.channels), n: d.people });
   if (action === 'rotation') return T('mis.logs.' + (d.new ? 'rotationNew' : 'rotation'), { n: d.no, from: d.from || '…', to: d.to || '…' });
   return T('mis.logs.' + action, { from: stageName(d.from), to: stageName(d.to), what: action === 'edited' ? Object.keys(d).map(k => {
@@ -233,7 +234,7 @@ function logText({ action, detail: d }) {
 
 /* ---------- dialogai ---------- */
 const dlg = $('dlg');
-dlg.addEventListener('close', () => { dlg.innerHTML = ''; });
+dlg.addEventListener('close', () => { dlg.innerHTML = ''; dlg.classList.remove('wide'); });
 /* go grąžina klaidos tekstą, true (langas lieka) arba nieko (langas užsidaro) */
 function form(title, body, button, go) {
   dlg.innerHTML = `<div class="in"><h2>${esc(title)}</h2><form id="dform" novalidate style="display:grid;gap:14px">${body}<p class="err" id="derr" role="alert" hidden></p><div class="ft"><button type="button" class="b" data-do="close">${t('cancel')}</button><button class="b p" id="dsend">${esc(button)}</button></div></form></div>`;
@@ -247,24 +248,53 @@ function form(title, body, button, go) {
   };
 }
 const today = () => local(Date.now()).slice(0, 10), local = v => v ? L.toField(v, L.HOME) : '';
-function editMission(x) {
+/* naujos misijos aplankai: visa struktūra su varnelėmis ir teisėmis; nepažymėti lieka tik komandos struktūroje */
+const levelPick = (value, top) => `<select class="f" data-do="flevel" aria-label="${m('folders.level')}">${[...(top ? [] : [['', T('mis.folders.like')]]), ...T('mis.folders.levels').map((x, i) => [i, x])].map(([v, x]) => `<option value="${v}"${String(v) === String(value ?? '') ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+const folderRow = (f, depth) => `<li${f.k ? ` data-k="${esc(f.k)}" data-n="${esc(f.n)}"` : ''}><div class="fr"><label class="tick"><input type="checkbox" data-do="fold"${f.off ? '' : ' checked'}>${f.n ? `<span>${esc(f.n)}</span>` : `<input class="f" data-new maxlength="120" autocomplete="off" aria-label="${m('folders.name')}" placeholder="${m('folders.name')}">`}</label>${levelPick(f.b ?? (depth === 1 ? 2 : null), depth === 1)}${depth < 4 ? `<button type="button" class="b" data-do="subfold" aria-label="${m('folders.addIn', { name: f.n || '' })}">+</button>` : '<span></span>'}</div><ul>${(f.s || []).map(x => folderRow(x, depth + 1)).join('')}</ul></li>`;
+const depthOf = li => { let n = 0; for (let e = li; e; e = e.parentElement.closest('#ftree li')) n++; return n; };
+function readFolders(ul) {
+  return [...ul.children].map(li => {
+    const row = li.firstElementChild, name = row.querySelector('[data-new]'), level = row.querySelector('select').value, off = !row.querySelector('[type=checkbox]').checked;
+    return { k: li.dataset.k, n: name ? name.value.trim() : li.dataset.n, b: level === '' ? null : +level, off: off || undefined, s: readFolders(li.lastElementChild) };
+  }).filter(f => f.n || !f.off);
+}
+/* aplankas be aukštesniojo neegzistuoja, todėl varnelės derinamos į abi puses */
+function tickFolder(box) {
+  const li = box.closest('li'); for (const b of li.querySelectorAll('[data-do=fold]')) b.checked = box.checked;
+  if (box.checked) for (let e = li.parentElement.closest('#ftree li'); e; e = e.parentElement.closest('#ftree li')) e.querySelector('[data-do=fold]').checked = true;
+  countFolders();
+}
+function countFolders() { $('fcount').textContent = T('mis.folders.count', { n: $('ftree').querySelectorAll('[data-do=fold]:checked').length }); }
+function addFolder(b) {
+  const li = b.closest('#ftree li'), ul = li ? li.lastElementChild : $('ftree'); ul.insertAdjacentHTML('beforeend', folderRow({}, li ? depthOf(li) + 1 : 1));
+  const box = ul.lastElementChild.querySelector('[data-do=fold]'); tickFolder(box); ul.lastElementChild.querySelector('[data-new]').focus();
+}
+function step(n) { $('step1').hidden = n === 2; $('step2').hidden = n === 1; $('dsend').textContent = T(n === 1 ? 'mis.folders.next' : 'create'); $('dsend').disabled = false; $('derr').hidden = true; dlg.classList.toggle('wide', n === 2); dlg.scrollTop = 0; if (n === 2) countFolders(); }
+
+function editMission(x, tree) {
   const asked = x ? local(poll.requested) : '', was = poll?.time;
   const f = (name, label, type, more = '') => `<label>${esc(label)}<input class="f" name="${name}" type="${type}" ${more} value="${esc(x ? x[name] : name === 'notified_on' ? today() : '')}"></label>`;
-  form(x ? T('edit') : T('mis.create'), `${x ? '' : `<fieldset class="pick"><legend>${m('kind')} <span class="mut">${m('kindNote')}</span></legend>${Object.entries(T('mis.kinds')).map(([k, name], i) => `<label><input type="radio" name="kind" value="${k}" ${i ? '' : 'checked'}>${esc(name)}</label>`).join('')}</fieldset>`}
+  form(x ? T('edit') : T('mis.create'), `<div id="step1" class="step">${x ? '' : `<fieldset class="pick"><legend>${m('kind')} <span class="mut">${m('kindNote')}</span></legend>${Object.entries(T('mis.kinds')).map(([k, name], i) => `<label><input type="radio" name="kind" value="${k}" ${i ? '' : 'checked'}>${esc(name)}</label>`).join('')}</fieldset>`}
     ${f('name', T('mis.name'), 'text', 'maxlength="120" autocomplete="off"')}${f('country', T('mis.country'), 'text', 'maxlength="100" autocomplete="off"')}${f('place', T('mis.place'), 'text', 'maxlength="200" autocomplete="off"')}
     <label>${m('tz')}<select class="f" name="tz">${zoneOptions(poll && x ? poll.time.tz : '')}</select><span class="mut" id="tznote"></span></label>${f('notified_on', T('mis.notified'), 'date')}
     <label>${m('requested')}<input class="f" name="requested" type="datetime-local" value="${esc(asked)}"><span class="mut">${m('requestedNote')}</span></label>
-    <label>${m('situation')}<textarea class="f" name="situation" maxlength="4000" rows="4">${esc(x?.situation)}</textarea></label>`, x ? T('save') : T('create'), async data => {
+    <label>${m('situation')}<textarea class="f" name="situation" maxlength="4000" rows="4">${esc(x?.situation)}</textarea></label></div>
+    ${tree ? `<div id="step2" class="step" hidden><div><h3>${m('folders.title')}</h3><p class="mut">${m('folders.note')}</p></div><div class="row"><b class="grow" id="fcount"></b><button type="button" class="b" data-do="addfold">${m('folders.add')}</button><button type="button" class="b" data-do="step1">${m('folders.back')}</button></div>
+      <ul id="ftree">${tree.map(f => folderRow(f, 1)).join('')}</ul><p class="tip" style="margin:0">${m('folders.levelNote')}</p><label class="tick"><input type="checkbox" name="remember"><span>${m('folders.remember')}<span class="mut">${m('folders.rememberNote')}</span></span></label></div>` : ''}`, x ? T('save') : T(tree ? 'mis.folders.next' : 'create'), async data => {
     const v = Object.fromEntries(data);
     if (!v.name.trim() || !v.country.trim() || !v.notified_on) return T('errors.bad_mission');
     if (!v.tz) return T('errors.bad_zone');
+    if (tree && $('step2').hidden) { step(2); return true; }
+    const folders = tree && readFolders($('ftree')); if (folders && [...$('ftree').querySelectorAll('[data-new]')].some(e => !e.value.trim() && e.parentElement.firstElementChild.checked)) return T('mis.folders.needName');
     const ask = id => v.requested === asked ? null : api.missions.request(id, v.requested ? L.fromField(v.requested, L.HOME) : null);
     if (x) { await api.missions.edit(x.id, x.version, v); await api.missions.time(x.id, was, v.tz, was.clocks); await ask(x.id); }
-    else { const id = await api.missions.create(team.id, v); await ask(id); history.pushState(null, '', '#' + id); scrollTo(0, 0); }
+    else { const id = tree ? await api.missions.createWith(team.id, v, folders, !!v.remember) : await api.missions.create(team.id, v); await ask(id); history.pushState(null, '', '#' + id); scrollTo(0, 0); }
     toast(T('saved')); await load();
   });
   linkZone(x);
 }
+/* jei struktūros gauti nepavyksta, misiją vis tiek galima sukurti, aplankus tada sukuria duomenų bazė */
+async function newMission() { const tree = await api.folders.template(team.id).catch(e => { console.warn(e); return null; }); editMission(null, tree); }
 /* pirmiausia pasirenkamas etapas, tada perklausiama */
 function changeStage(x) {
   const now = at(x);
@@ -280,7 +310,7 @@ function changeStage(x) {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), create: () => editMission(), edit: () => { if (logOf === open1().id) editMission(open1()); }, stage: () => changeStage(open1()),
+  start, out: () => api.signOut(), close: () => dlg.close(), create: newMission, addfold: addFolder, subfold: addFolder, step1: () => step(1), edit: () => { if (logOf === open1().id) editMission(open1()); }, stage: () => changeStage(open1()),
   comp: () => { const x = open1(); editComp(T('mis.comp.title'), poll.comp, poll.roles, poll.groups, (from, to) => api.missions.comp(x.id, from, to)); },
   teamComp: () => editComp(T('mis.comp.team'), ready.comp, ready.roles.map(r => r.id), readyGroups(), (from, to) => api.missions.teamComp(team.id, from, to)),
   extra: () => { $('cextra').insertAdjacentHTML('beforeend', extraRow()); $('cextra').lastElementChild.querySelector('input').focus(); $('dform').oninput(); },
@@ -292,6 +322,7 @@ addEventListener('click', e => { const b = e.target.closest('button[data-do]'), 
 addEventListener('change', e => {
   const x = e.target, d = x.dataset;
   if (d.do === 'answer') { const id = open1().id; change(() => api.ready.answer(id, +d.no, d.id, x.value)); }
+  if (d.do === 'fold') tickFolder(x);
   if (d.do === 'tick') change(() => api.ready.stock(team.id, { ...stockOf(d.id), ok: x.checked }));
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });

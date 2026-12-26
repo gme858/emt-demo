@@ -160,9 +160,11 @@ select bandymas.lygu(public.crew_badge(bandymas.g('n')) ->> 'code', bandymas.g('
 select bandymas.draudziama($$select public.save_badge_contact('lt-emt', 1, 'x')$$, 'denied', 'grazinimo adresa keicia tik administratorius');
 select bandymas.lygu(public.my_badge(true), null, 'nesusietas zmogus pazymejimo neturi');
 reset role;
-select bandymas.zmogus('b.narys'), bandymas.zmogus('b.kandidatas');
+select bandymas.zmogus('b.narys'), bandymas.zmogus('b.kandidatas'), bandymas.zmogus('b.padmin', '{"kom":3}');
 insert into public.candidates (team_id, name, role, stage, user_id) values ('lt-emt', 'Kandidatas', 'logistas', 'x', bandymas.id('b.kandidatas'));
 select bandymas.kaip('b.kom');
+select bandymas.draudziama($$select public.link_crew_account(bandymas.g('n'), null, bandymas.id('b.narys'))$$, 'denied', 'keiciantis Personala paskyros nesusieja');
+select bandymas.kaip('b.padmin');
 select bandymas.lygu((select string_agg(a ->> 'username', ',') from jsonb_array_elements(public.crew_badge(bandymas.g('n')) -> 'accounts') a where a ->> 'username' in ('b.narys', 'b.kandidatas')), 'b.narys', 'kandidato paskyros sarase nera');
 select bandymas.draudziama($$select public.link_crew_account(bandymas.g('n'), null, bandymas.id('b.kandidatas'))$$, 'account_taken', 'kandidato susieti negalima');
 select bandymas.draudziama($$select public.link_crew_account(bandymas.g('n'), null, bandymas.id('b.kitas'))$$, 'bad_request', 'kitos komandos paskyros susieti negalima');
