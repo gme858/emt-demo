@@ -6,6 +6,7 @@
 main>.rots .rot.alarm{background:var(--critF);color:#fff}
 .me{border-left:8px solid var(--ok)}.me.a1{border-color:var(--now)}.me.a2,.me.a3,.me.a4,.me.a5{border-color:var(--crit)}.me .big::first-letter{text-transform:uppercase}.me .big{display:block;font-size:30px;line-height:1.15;margin:6px 0}
 .go2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:16px}.go2 .b{min-height:64px;font-size:19px;font-weight:800}.go2 .b.wide{grid-column:1/-1;min-height:84px;font-size:23px}
+.go2.pair{grid-template-columns:1fr 1fr;margin-top:12px}.go2.pair .b{padding:6px 10px;line-height:1.2}
 .day{margin:18px 0 0;font-size:18px}.day::first-letter{text-transform:uppercase}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;align-items:start}
 .pre{white-space:pre-wrap;overflow-wrap:anywhere}.li .grow .mut{display:block}.li .grow{overflow-wrap:anywhere}.go{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
