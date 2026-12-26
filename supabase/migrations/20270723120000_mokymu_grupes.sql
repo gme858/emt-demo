@@ -1,5 +1,5 @@
 -- Mokymų grupės: iš kandidatų renkama viena įvadinių mokymų (vėliau ir pratybų) grupė. Tas pats įrašas rodomas Atrankoje ir Mokymuose.
--- Paleidžiama vieną kartą po 20270721000000_misijos_uzduotys.sql.
+-- Paleidžiama vieną kartą po 20270723000000_registro_formos.sql.
 --
 -- Taisyklės:
 --  * kurių etapų kandidatai renkami į grupes, nustato komanda (selection_setup: stages[].group);

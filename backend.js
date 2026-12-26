@@ -286,6 +286,17 @@ window.EMT = (() => {
       add: async (id, list) => ok(await sb.rpc('job_add', { p_id: id, p_list: list })),
       mark: async (job, day, state, note) => ok(await sb.rpc('job_mark', { p_job: job, p_day: day, p_state: state, p_note: note })),
     },
+    /* misijos įvykių registras ir incidentai */
+    event: {
+      state: async (id, day, find) => ok(await sb.rpc('event_state', { p_id: id, p_day: day, p_find: find })),
+      brief: async id => ok(await sb.rpc('event_brief', { p_id: id })),
+      old: async id => ok(await sb.rpc('event_old', { p_event: id })),
+      save: async (id, event, version, p) => ok(await sb.rpc('event_save', { p_id: id, p_event: event, p_version: version, p })),
+      incident: async (id, p) => ok(await sb.rpc('incident_add', { p_id: id, p })),
+      form: async (id, seen, p) => ok(await sb.rpc('incident_form', { p_incident: id, p_seen: seen, p })),
+      book: async id => ok(await sb.rpc('event_book', { p_id: id })),
+      act: async (id, what, note) => ok(await sb.rpc('incident_act', { p_incident: id, p_what: what, p_note: note })),
+    },
     /* išvykos į užduotis misijos metu */
     outing: {
       state: async id => ok(await sb.rpc('outing_state', { p_id: id })),

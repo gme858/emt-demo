@@ -1,0 +1,17 @@
+/* Įvykių registras: papildo lemtis.css, misijos.css ir isvykos.css */
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px;margin-top:12px}.quick .b{min-height:56px}
+.nav h3{margin:0}.nav h3::first-letter{text-transform:uppercase}.nav .f{width:auto}.sq{min-width:48px;font-size:22px}#search{margin:14px 0;flex-wrap:nowrap}#search .f{min-width:0}
+.reg li{grid-template-columns:120px minmax(0,1fr)}.reg li>div{display:grid;gap:4px;overflow-wrap:anywhere}.reg b{font-size:18px}.reg .acts{gap:4px 18px}.reg p{margin:0}.reg details summary{margin:0}
+.tag.kind{background:var(--bg);color:var(--ink)}.reg a.back{margin:0;justify-self:start}.o p>b{font-size:inherit}
+.chk{display:flex;gap:12px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;flex:none}
+@media(max-width:620px){.quick{grid-template-columns:1fr 1fr}.reg li{grid-template-columns:minmax(0,1fr)}}
+
+/* spausdinamos formos */
+#sheet{display:none}
+@media print{
+  body{background:#fff;font-size:10pt}body>*{display:none!important}#sheet{display:block!important;color:#000;padding:0 1px}
+  #sheet h1{font-size:16pt;margin:0 0 6pt}#sheet h2{font-size:11.5pt;margin:10pt 0 3pt;break-after:avoid}#sheet table{width:100%;border-collapse:collapse;margin:4pt 0}#sheet th,#sheet td{border:1px solid #444;padding:3pt 5pt;text-align:left;vertical-align:top;overflow-wrap:anywhere}#sheet .kv th{width:30%}#sheet tr{break-inside:avoid}#sheet .pre{white-space:pre-wrap}
+  #sheet .book th:nth-child(1){width:15%}#sheet .book th:nth-child(2),#sheet .book th:nth-child(3),#sheet .book th:nth-child(4){width:7%}#sheet .book th:nth-child(5){width:17%}#sheet .book th:nth-child(6){width:12%}
+  #sheet .sign{display:grid;grid-template-columns:2fr 1.4fr 1fr;gap:14pt;margin-top:26pt;break-inside:avoid}#sheet .sign p{border-top:1px solid #444;padding-top:2pt;margin:0}
+  @page{size:A4;margin:14mm}
+}
