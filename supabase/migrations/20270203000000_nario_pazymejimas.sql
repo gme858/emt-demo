@@ -13,13 +13,13 @@ create table public.badge_setup (
   team_id text primary key references public.teams(id),
   version integer not null default 1,
   prefix text not null check (prefix <> ''),
-  -- logotipo failai lib/<logo>-lt.svg ir lib/<logo>-en.svg
+  -- logotipo failas lib/<logo>-en.svg; visi pažymėjimo užrašai angliški
   logo text not null check (logo ~ '^[a-z0-9-]+$'),
-  text_lt text not null, text_en text not null,
+  text text not null,
   contact text not null default '' check (length(contact) <= 160)
 );
-insert into public.badge_setup (team_id, prefix, logo, text_lt, text_en)
-  select id, 'LEMT', 'lemt', 'Šis pažymėjimas patvirtina narystę Lietuvos mobiliosios skubiosios medicinos pagalbos komandoje.', 'The holder of this card is a member of the Lithuanian Emergency Medical Team.' from public.teams where id = 'lt-emt';
+insert into public.badge_setup (team_id, prefix, logo, text)
+  select id, 'LEMT', 'lemt', 'The holder of this card is a member of the Lithuanian Emergency Medical Team.' from public.teams where id = 'lt-emt';
 
 create table public.crew_badges (
   crew_id text primary key references public.crew(id) on delete cascade,
@@ -33,7 +33,7 @@ create table public.crew_badges (
 
 -- Pažymėjimo turinys be nuotraukos; teisių netikrina
 create function private.badge(c public.crew) returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('name', c.name, 'role', c.role, 'logo', s.logo, 'text_lt', s.text_lt, 'text_en', s.text_en, 'contact', s.contact,
+  select jsonb_build_object('name', c.name, 'role', c.role, 'logo', s.logo, 'text', s.text, 'contact', s.contact,
     'version', coalesce(b.version, 0), 'code', case when b.no is not null then s.prefix || '-' || lpad(b.no::text, greatest(3, length(b.no::text)), '0') end,
     'issued', b.issued, 'until', b.valid_until, 'valid', c.active and coalesce(b.valid_until >= private.today(), false))
   from public.badge_setup s left join public.crew_badges b on b.crew_id = c.id where s.team_id = c.team_id
