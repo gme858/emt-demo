@@ -185,6 +185,9 @@ Kandidato (`kandidatas.html`) ir nario (`mano.html`) langai skirti žmonėms, ku
 `mano.html` (`mano.js`, `mano.tekstai.js`) – paties nario langas: ar gali vykti, dokumentai, kontaktai, artimieji, mokymai, pažymėjimas. Atsidaro iš pradžios lango ir vardo meniu, kai paskyra susieta su nario kortele (`crew.user_id`). Migracija `20270815000000_mano_profilis.sql`.
 
 - Kontaktus ir artimuosius narys keičia pats (`save_my_card`), vardą, pareigas ir licencijos numerį – tik Personalas. Išsaugojus artimuosius, įrašoma, kad jie šiandien patvirtinti.
+- Pradžioje – nuotrauka, vardas ir baigti mokymai (`my_results`), po jais svarbiausias darbas, užduotys pagal terminą, artimiausi įvykiai ir neprivalomi siūlymai (`offers`): kvietimai, į kuriuos neatsakyta, ir laisvai pasirenkami kursai. Migracija `20270819000000_nario_langas.sql`.
+- „Facebook“, „LinkedIn“ ir „Instagram“ saugomi prie kitų kontaktų ir matomi tiems patiems. `private.social` priima nuorodą arba vardą, o saugo tik to tinklo `https` adresą.
+- Nuotrauką (`nuotrauka.js`, `save_my_photo`) narys keičia pats, kol neišduotas pažymėjimas; vėliau – tik Personalas.
 - Pateiktas dokumentas (`send_my_crew_doc`) laukia lentelėje `crew_doc_sends`, iki patikros galioja ankstesnis. Narys jo atidaryti nebegali, bet gali pakeisti arba atsiimti (`take_back_doc`).
 - Tikrina galintis atidaryti kopiją (`private.can_open_file`; sveikatos dokumentus – su teise `svk`): `crew_sends`, `crew_sent_file`, `check_crew_send`. Priėmus dokumentas pereina į `crew_docs` ir `crew_files`, grąžinus failas ištrinamas ir lieka tik priežastis. Laukiantys rodomi Personalo apžvalgoje, nario kortelėje ir „Mano darbuose“ (`my_work`, dalis `kom`).
 - Pateikus iš naujo pasikeičia pateikimo numeris, todėl tikrinantis negali priimti failo, kurio nematė.

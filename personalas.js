@@ -254,11 +254,13 @@ function drawCard(c) {
     ${badgeBox(c, edit)}
     ${trainBox()}
     ${sheet && (sheet.answers || (sheet.health && sheet.see_health)) ? `<section class="box"><h3>${t('ank.title')}</h3><div class="row"><p class="grow mut">${t('ank.checked', { date: sheet.checked })}</p><button class="b" data-do="sheet" data-key="sheet">${t('ank.open')}</button></div></section>` : ''}
-    ${!edit ? `<p class="tip">${k('hidden')}</p>` : !v ? `<p class="mut">${t('loading')}</p>` : `<section class="box"><h3>${k('contacts')}</h3><dl>${['phone', 'email', 'workplace', 'position', 'langs', 'licence_no'].map(row).join('')}</dl></section>
+    ${!edit ? `<p class="tip">${k('hidden')}</p>` : !v ? `<p class="mut">${t('loading')}</p>` : `<section class="box"><h3>${k('contacts')}</h3><dl>${['phone', 'email', 'workplace', 'position', 'langs', 'licence_no', ...SOCIAL.filter(x => v[x])].map(row).join('')}</dl></section>
     <section class="box"><h3>${k('kin')}</h3><p class="mut" style="margin:-6px 0 12px">${k('kinNote')}</p><div class="kins">${[1, 2].map(n => v[`kin${n}_name`] || v[`kin${n}_phone`] || n === 1 ? `<dl>${['name', 'rel', 'phone'].map(f => row(`kin${n}_${f}`)).join('')}</dl>` : '').join('')}</div></section>
     <section class="box"><h3>${k('log')}</h3><p class="mut" style="margin:-6px 0 10px">${k('logNote')}</p>${card.log.map(r => `<div class="li"><span class="mut when">${esc(L.show(r.at, L.HOME))}</span><span class="grow"><b>${esc(r.by || T('kom.system'))}</b> ${esc(logText(r))}</span></div>`).join('')}</section>`}`);
 }
-const link = (f, v) => f === 'email' ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : f.endsWith('phone') ? `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>` : esc(v);
+/* socialinių tinklų nuorodas sutvarko duomenų bazė (private.social) */
+const SOCIAL = ['facebook', 'linkedin', 'instagram'];
+const link = (f, v) => SOCIAL.includes(f) ? `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(v.replace(/^https:\/\/www\.\w+\.com\/(in\/)?/, ''))}</a>` : f === 'email' ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : f.endsWith('phone') ? `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>` : esc(v);
 function logText({ action, detail: d }) {
   if (action === 'doc') return T('kom.logs.' + (d.until ? 'docUntil' : 'doc'), { kind: kindName(d), date: d.until });
   if (action === 'form_open') return T('kom.logs.form_open');
@@ -291,7 +293,7 @@ function editMember(c, was) {
   form(c ? T('edit') : T('kom.add'), `<p class="mut">${k('demo')}</p><label>${t('fullName')}<input class="f" name="name" maxlength="100" autocomplete="off" value="${esc(was?.name)}"></label>
     <label>${k('role')}<select class="f" name="role">${state.roles.map(r => `<option value="${r}"${r === was?.role ? ' selected' : ''}>${esc(roleName(r))}</option>`).join('')}</select></label>
     <details class="doc"${was?.also.length ? ' open' : ''}><summary>${k('also')}</summary>${state.roles.map(r => `<label class="tick"><input type="checkbox" name="also" value="${r}" ${was?.also.includes(r) ? 'checked' : ''}><span>${esc(roleName(r))}</span></label>`).join('')}</details>
-    <fieldset class="doc"><legend>${k('contacts')}</legend>${f('phone', 'tel')}${f('email', 'email')}${f('workplace')}${f('position')}${f('langs')}${f('licence_no')}</fieldset>
+    <fieldset class="doc"><legend>${k('contacts')}</legend>${f('phone', 'tel')}${f('email', 'email')}${f('workplace')}${f('position')}${f('langs')}${f('licence_no')}${SOCIAL.map(x => f(x)).join('')}</fieldset>
     ${[1, 2].map(n => `<fieldset class="doc"><legend>${k('kinN', { n })}</legend>${f(`kin${n}_name`)}${f(`kin${n}_rel`)}${f(`kin${n}_phone`, 'tel')}</fieldset>`).join('')}
     ${c ? `<label class="tick"><input type="checkbox" name="off" ${was.active ? '' : 'checked'}><span>${k('off')}</span></label>` : ''}`, T('save'), async data => {
     if (!data.get('name').trim()) return T('errors.bad_name');
@@ -349,37 +351,9 @@ function editDoc(c, d) {
   });
 }
 
-/* Nuotrauka apkarpoma čia, į duomenų bazę siunčiamas tik rezultatas: 1000 × 1000 taškų JPG, be originale buvusių vietos ir telefono duomenų */
-const PW = 1000, PH = 1000, MIN = 450; /* 450 taškų – apie 38 mm spausdinant 300 taškų colyje */
 function editPhoto() {
-  const c = open1(), { version, data } = photo; let img = null, x = 0, y = 0, turn = 0;
-  form(T('kom.photo.title'), `<p class="mut">${k('photo.demo')}</p><p>${k('photo.tips')}</p><label>${k('photo.file')}<input class="f" style="padding-top:10px" type="file" id="pfile" accept="image/jpeg,image/png,image/webp"></label>
-    <div class="crop" id="crop" hidden><p class="mut" id="cropNote">${k('photo.move')}</p><div><canvas id="cut" width="${PW}" height="${PH}" tabindex="0" role="img" aria-label="${k('photo.area')}" aria-describedby="cropNote"></canvas><i></i></div>
-      <label>${k('photo.zoom')}<input type="range" id="zoom" min="1" max="4" step="0.02" value="1"></label><p class="tip warn" style="margin:0" id="small" role="status" hidden>${k('photo.small')}</p></div>
-    ${data ? `<button type="button" class="b t bad" style="justify-self:start" data-do="photoOff">${k('photo.remove')}</button>` : ''}`, T('save'), async () => {
-    if (!img) return T('errors.need_photo');
-    const url = $('cut').toDataURL('image/jpeg', .9);
-    await api.crew.savePhoto(c.id, version, url.slice(url.indexOf(',') + 1)); toast(T('saved')); await load();
-  });
-  const cut = $('cut'), g = cut.getContext('2d'), scale = () => Math.max(PW / img.width, PH / img.height) * $('zoom').value;
-  const paint = () => {
-    const s = scale(), keep = (v, half, all) => Math.min(Math.max(v, half), all - half);
-    x = keep(x, PW / 2 / s, img.width); y = keep(y, PH / 2 / s, img.height);
-    g.imageSmoothingQuality = 'high'; g.drawImage(img, PW / 2 - x * s, PH / 2 - y * s, img.width * s, img.height * s); $('small').hidden = PW / s >= MIN;
-  };
-  const move = (dx, dy) => { const s = scale(); x -= dx / s; y -= dy / s; paint(); };
-  $('pfile').onchange = async e => {
-    const file = e.target.files[0], my = ++turn, err = $('derr'); if (!file) return; err.hidden = true;
-    let next; try { next = await IKELIMAS.picture(file); } catch (w) { console.warn(w); }
-    if (my !== turn || !cut.isConnected) return;
-    img = next || null; $('crop').hidden = !img;
-    if (!img) { err.textContent = T('errors.bad_photo'); err.hidden = false; return; }
-    $('zoom').value = 1; x = img.width / 2; y = img.height / 2; paint();
-  };
-  $('zoom').oninput = paint;
-  cut.onpointerdown = e => cut.setPointerCapture(e.pointerId);
-  cut.onpointermove = e => { if (cut.hasPointerCapture(e.pointerId) && e.isPrimary) { const r = PW / cut.clientWidth; move(e.movementX * r, e.movementY * r); } };
-  cut.onkeydown = e => { const d = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key]; if (d) { e.preventDefault(); move(...d); } };
+  const c = open1(), { version, data } = photo;
+  window.NUOTRAUKA({ form, has: !!data, save: async x => { await api.crew.savePhoto(c.id, version, x); toast(T('saved')); await load(); } });
 }
 function removePhoto() {
   const c = open1(), { version } = photo;

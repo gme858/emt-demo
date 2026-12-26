@@ -135,4 +135,44 @@ update public.team_modules_off set off = false where team_id = 'lt-emt';
 update public.crew set active = false where id = 'n1';
 select bandymas.kaip('b.narys', false);
 select bandymas.lygu(public.my_profile(), null::jsonb, 'nebe komandoje – profilio nera');
+
+-- 6. Socialiniai tinklai, nuotrauka ir baigti mokymai
+reset role;
+update public.crew set active = true where id = 'n1';
+select bandymas.kaip('b.narys', false);
+create function bandymas.tinklas(tinklas text, v text) returns text language plpgsql as $$
+begin
+  perform public.save_my_card(public.my_profile() -> 'card', 'contacts', jsonb_build_object(tinklas, v)); return public.my_profile() -> 'card' ->> tinklas;
+end $$;
+select bandymas.lygu(bandymas.tinklas('facebook', 'https://m.facebook.com/jonas.p/?ref=x#a'), 'https://www.facebook.com/jonas.p', 'facebook nuoroda sutvarkoma');
+select bandymas.lygu(bandymas.tinklas('facebook', 'https://www.facebook.com/profile.php?id=100&x=1'), 'https://www.facebook.com/profile.php?id=100', 'facebook numeris lieka');
+select bandymas.lygu(bandymas.tinklas('facebook', 'https://www.facebook.com/profile.php?id=100'), 'https://www.facebook.com/profile.php?id=100', 'sutvarkyta nuoroda nesikeicia');
+select bandymas.lygu(bandymas.tinklas('linkedin', 'lt.linkedin.com/in/jonas-pramanytė-1/'), 'https://www.linkedin.com/in/jonas-pramanytė-1', 'linkedin nuoroda');
+select bandymas.lygu(bandymas.tinklas('linkedin', 'jonas'), 'https://www.linkedin.com/in/jonas', 'linkedin vardas');
+select bandymas.lygu(bandymas.tinklas('instagram', '@jonas_p'), 'https://www.instagram.com/jonas_p', 'instagram vardas');
+select bandymas.lygu(bandymas.tinklas('instagram', ' '), null, 'tuscia pasalina');
+select bandymas.draudziama(format('select bandymas.tinklas(%L, %L)', t, v), 'bad_social', 'netinka: ' || v) from (values ('facebook', 'https://blogis.lt/jonas'), ('facebook', 'javascript:alert(1)'), ('facebook', 'Jonas Pramanytas'), ('instagram', 'https://www.facebook.com/jonas'), ('instagram', '"><b>'), ('linkedin', 'https://www.linkedin.com/company/x'), ('linkedin', 'https://www.linkedin.com/'), ('facebook', 'https://facebook.com.blogis.lt/x')) q(t, v);
+select bandymas.lygu(public.my_photo(0), '{"version": 0, "has": false, "mine": true, "data": null}'::jsonb, 'nuotraukos dar nera');
+select bandymas.draudziama($$select public.save_my_photo(0, encode('ne nuotrauka', 'base64'))$$, 'bad_photo', 'ne nuotrauka');
+select public.save_my_photo(0, encode(decode('ffd8ff', 'hex') || convert_to(repeat('x', 200), 'UTF8'), 'base64'));
+select bandymas.lygu(public.my_photo(0) ->> 'has', 'true', 'narys isikele nuotrauka');
+select bandymas.lygu(public.my_photo(1) ->> 'data', null, 'ta pati nuotrauka nesiunciama');
+select bandymas.draudziama($$select public.save_my_photo(0, null)$$, 'conflict', 'pasenes langas neperraso');
+select bandymas.lygu(public.my_results() -> 'list', '[]'::jsonb, 'baigtu mokymu dar nera');
+reset role;
+insert into public.crew_badges (crew_id, team_id, no, issued, valid_until) values ('n1', 'lt-emt', 900, current_date, current_date + 100);
+insert into public.trainings (id, team_id, title, who, state, hours, by_name) values ('b.k1', 'lt-emt', 'B kursas', 'all', 'open', 4, 'B'), ('b.k2', 'lt-emt', 'B senas', 'all', 'closed', 2, 'B');
+insert into public.training_passes (team_id, training_id, user_id, crew_id, round, at, hours) select 'lt-emt', k, bandymas.id('b.narys'), 'n1', r, now() - make_interval(days => 10 * r), h from (values ('b.k1', 1, 4), ('b.k1', 2, 4), ('b.k2', 1, 2)) q(k, r, h);
+select bandymas.kaip('b.narys', false);
+select bandymas.draudziama($$select public.save_my_photo(1, null)$$, 'photo_locked', 'isdavus pazymejima nuotrauka keicia Personalas');
+select bandymas.lygu((public.my_results() ->> 'hours')::numeric, 10::numeric, 'visu mokymu valandos');
+select bandymas.lygu(jsonb_array_length(public.my_results() -> 'list'), 2, 'kartotas kursas vieną kartą, uždarytas lieka');
+select bandymas.kaip('b.antras', false);
+select bandymas.lygu(public.my_results() -> 'list', '[]'::jsonb, 'svetimu mokymu nemato');
+select bandymas.lygu(public.my_photo(0) ->> 'has', 'false', 'svetimos nuotraukos nemato');
+select bandymas.kaip('b.kom');
+select public.save_crew_photo('n1', 1, null);
+select bandymas.kaip('b.kitas');
+select bandymas.lygu(public.my_photo(0), null::jsonb, 'ne narys nuotraukos neturi');
+select bandymas.draudziama($$select public.save_crew_photo('n1', 2, null)$$, 'denied', 'kita komanda nuotraukos nekeicia');
 rollback;

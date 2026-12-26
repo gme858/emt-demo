@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id), api = window.EMT, L = window.LAIKAS
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), p = (key, v) => t('prof.' + key, v), m = (key, v) => t('mine.' + key, v), z = (key, v) => t('zm.' + key, v), Z = window.ZMOGUS, errT = e => T('errors.' + e?.code) || T('errors.other');
 const kindName = d => d.name || T('kom.kinds')[d.kind] || d.kind, roleName = r => T('mis.roles')[r] || r, day = at => L.show(at, L.HOME).slice(0, 10);
-let me = null, team = null, badge = null, courses = [], calls = [], trips = [], missions = [], work = null;
+let me = null, team = null, badge = null, courses = [], calls = [], trips = [], missions = [], work = null, photo = null, results = null;
 
 let toastTimer = 0;
 function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
@@ -22,9 +22,9 @@ async function start() {
 async function fetchAll() {
   /* viskas, išskyrus profilį, – priedas: jo negavus langas veikia */
   const soft = (x, none = []) => x.catch(e => (console.warn(e), none));
-  const [a, ...rest] = await Promise.all([api.profile.mine(), soft(api.crew.myBadge(true), null), soft(api.training.mine()), soft(api.calls.mine()), soft(api.trip.mine()), soft(api.folders.mine()), soft(api.work(team.id), null), PAZYMEJIMAS.ready()]);
+  const [a, ...rest] = await Promise.all([api.profile.mine(), soft(api.crew.myBadge(false), null), soft(api.training.mine()), soft(api.calls.mine()), soft(api.trip.mine()), soft(api.folders.mine()), soft(api.work(team.id), null), soft(api.profile.photo(photo?.version ?? null), photo), soft(api.profile.results(), results), PAZYMEJIMAS.ready()]);
   if (!a) { location.replace('app'); return false; }
-  me = a; [badge, courses, calls, trips, missions, work] = rest; missions = missions.filter(x => x.member); return true;
+  me = a; const was = photo; [badge, courses, calls, trips, missions, work, photo, results] = rest; if (photo?.has && !photo.data) photo.data = was?.data; missions = missions.filter(x => x.member); return true;
 }
 const load = async () => { if (await fetchAll()) draw(); };
 /* pradėtas dokumento pateikimas neliečiamas: failo pasirinkimas irgi grąžina į langą */
@@ -58,22 +58,61 @@ function nowCard(x) {
   const back = x.s?.status === 'back', kin = x.d?.kind === 'kontaktai', stops = !me.ok && x.r <= 1;
   return Z.now({ bad: stops, kick: stops ? p('noGo') : z('now'), title: back ? z('fixIt', { name: x.name }) : p(x.d.checked ? 'renewIt' : 'lackIt', { name: x.name }), text: back ? esc(x.s.comment) : esc(stateText(x.d)), href: '#' + esc(x.href), button: back ? z('fixGo') : p(kin ? 'kinConfirm' : x.d.checked ? 'renew' : 'send') });
 }
+const dateOf = at => at && (at.length > 10 ? day(at) : at);
 function tripRow(x) {
   const g = x.legs.find(y => !y.came_at), n = x.kind === 'pratybos' ? 0 : x.docs.filter(d => d.travel && !['gerai', 'baigiasi'].includes(d.state)).length;
   const at = !x.legs.length || g && !g.left_at && !g.depart_at ? p('leaveNo') : g && !g.left_at ? p('leaveAt', { at: L.show(g.depart_at, g.depart_tz) }) : p('going');
-  return Z.row({ url: 'aktyvios#' + enc(`${x.id}/${x.no}`), name: esc(x.name), text: at + (n ? ', ' + p('lackDocs', { n }) : ''), kind: 'trip', sign: Z.icon('trips', 20) });
+  return Z.row({ url: 'aktyvios#' + enc(`${x.id}/${x.no}`), name: esc(x.name), text: at + (n ? ', ' + p('lackDocs', { n }) : ''), lead: Z.tile(g && !g.left_at && g.depart_at ? L.show(g.depart_at, g.depart_tz).slice(0, 10) : '', false, 'trips') });
 }
-const jobAt = x => L.show(x.due, x.tz || L.HOME), late = x => x.late ? `<b class="crit">${t('taskLate', { date: x.at ?? jobAt(x) })}</b>` : x.due ? t('taskDue', { date: x.at ?? jobAt(x) }) : '';
+const jobAt = x => L.show(x.due, x.tz || L.HOME), by = (late, date) => !date ? '' : late ? `<b class="crit">${p('wasDate', { date })}</b>` : p('byDate', { date });
+/* viskas, ką žmogui paskyrė kiti, viename sąraše pagal terminą; be termino – gale */
 function tasks() {
-  const ticks = (work?.tasks || []).map(x => `<label class="tick ztask"><input type="checkbox" data-task="${esc(x.id)}"${x.done ? ' checked' : ''}><span><b>${esc(x.name)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}<span class="mut">${[late({ ...x, at: x.due }), esc(x.mission)].filter(Boolean).join(', ')}</span></span></label>`);
-  const jobs = (work?.jobs || []).map(x => Z.row({ url: 'uzduotys.html#' + enc(x.ref), name: esc(x.name), text: [late(x), esc(x.mission)].filter(Boolean).join(', '), kind: 'need' }));
-  const reads = (work?.reads || []).map(x => Z.row({ url: 'bendri.html#' + enc(x.id), name: `${t('readOpen')}: ${esc(x.title)}`, text: x.late ? `<b class="crit">${t('readWas', { date: x.due })}</b>` : t('readBy', { date: x.due }), kind: 'need' }));
-  const all = [...ticks, ...jobs, ...reads]; return all.length ? box(p('myTasks'), all.join('')) : '';
+  const rows = [
+    ...(work?.tasks || []).map(x => ({ at: x.due, html: `<label class="tick ztask">${Z.tile(x.due, x.late)}<span class="grow"><b>${esc(x.name)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}<span class="mut">${Z.days([by(x.late, x.due), esc(x.mission)].filter(Boolean).join(', '))}</span></span><input type="checkbox" data-task="${esc(x.id)}" data-key="t${esc(x.id)}"${x.done ? ' checked' : ''}></label>` })),
+    ...(work?.jobs || []).map(x => ({ at: dateOf(x.due), html: Z.row({ url: 'uzduotys.html#' + enc(x.ref), name: esc(x.name), text: [by(x.late, x.due && jobAt(x)), esc(x.mission)].filter(Boolean).join(', '), lead: Z.tile(x.due && jobAt(x), x.late) }) })),
+    ...(work?.reads || []).map(x => ({ at: x.due, html: Z.row({ url: 'bendri.html#' + enc(x.id), name: `${t('readOpen')}: ${esc(x.title)}`, text: x.late ? `<b class="crit">${t('readWas', { date: x.due })}</b>` : t('readBy', { date: x.due }), lead: Z.tile(x.due, x.late, 'docs') }) })),
+    ...MOKYMAI.todo(courses).map(c => {
+      const back = c.cert?.status === 'back', date = MOKYMAI.due(c), late = !back && !!date && MOKYMAI.late(c);
+      return { at: date, html: Z.row({ url: 'mokymai#k/' + enc(c.id), name: p(back ? 'courseBack' : 'courseDo', { name: c.title }), text: back || !date ? '' : late ? `<b class="crit">${p(c.pass ? 'courseOver' : 'courseWas', { date })}</b>` : p('courseBy', { date }), lead: Z.tile(back ? '' : date, late, 'book') }) };
+    }),
+  ];
+  return rows.length ? box(p('myTasks'), rows.sort((a, b) => (a.at || '9').localeCompare(b.at || '9')).map(x => x.html).join('')) : '';
+}
+/* kas laukia pagal datą: misijos, pratybos ir mokymai, į kuriuos žmogus atrinktas */
+const coming = () => [...trips.map(tripRow), ...calls.filter(KVIETIMAS.go).sort((a, b) => a.from.localeCompare(b.from)).map(c => Z.row({ url: 'mokymai#i/' + enc(c.id), name: esc(c.title), text: `${p('callGo')}. ${p('callFrom', { date: c.from })}`, lead: Z.tile(c.from) }))].join('');
+/* neprivalomi dalykai: kvietimai, į kuriuos neatsakyta, ir dar nebaigti laisvai pasirenkami kursai */
+function offers() {
+  const card = (href, name, title, text, act) => `<a class="zcard" href="${href}"><span class="zct"><span class="ztile" aria-hidden="true">${Z.icon(name, 26)}</span><b>${title}</b></span><span class="mut">${Z.days(text.filter(Boolean).join(' · '))}</span><span class="act">${act}${Z.icon('go', 18)}</span></a>`;
+  const short = s => esc(s?.length > 90 ? s.slice(0, 88).trimEnd() + '…' : s);
+  const all = [...calls.filter(KVIETIMAS.ask).map(c => card('mokymai#i/' + enc(c.id), 'people', esc(c.title), [p('callFrom', { date: c.from }), esc(c.place), p(c.stale ? 'callMoved' : 'callAsk', { date: c.by })], p('reply'))),
+    ...courses.filter(c => c.open && !c.must && !c.pass && !c.cert).map(c => card('mokymai#k/' + enc(c.id), 'book', esc(c.title), [c.hours && p('hours', { n: KALBA.num(c.hours) }), short(c.about)], p('begin')))];
+  return all.length ? `<section class="zoffer"><div><h3>${p('offer')}</h3><p class="mut">${p('offerNote')}</p></div><div class="zcards">${all.slice(0, 3).join('')}</div>${all.length > 3 ? `<a class="zmore" href="mokymai">${p('allCourses')}</a>` : ''}</section>` : '';
+}
+/* ---------- kas žmogus yra ir ką pasiekė ---------- */
+const initials = () => me.name.split(/\s+/).map(x => x[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+/* kol pažymėjimo nėra, nuotrauką įkelia pats narys, todėl ji kartu ir mygtukas */
+function face() {
+  const pic = photo?.has ? `<img src="data:image/jpeg;base64,${photo.data}" alt="${t('kom.photo.alt', { name: me.name })}">` : `<span aria-hidden="true">${esc(initials())}</span>`;
+  return photo?.mine ? `<button class="zface" data-do="photo" data-key="photo" aria-label="${p(photo.has ? 'photoChange' : 'photoAdd')}">${pic}<i>${Z.icon('photo', 20)}</i></button>` : `<div class="zface">${pic}</div>`;
+}
+const stats = () => [[results.list.length, 'stCourses'], [KALBA.num(results.hours), 'stHours'], [results.programs.filter(g => g.n >= g.all).length, 'stProgs']].map(([x, key]) => `<span><b>${x}</b>${p(key)}</span>`).join('');
+const who = () => esc([[roleName(me.role), ...me.also.map(roleName)].join(', '), me.team].join(' · '));
+const hero = (title, more = '') => `<section class="zhero">${face()}<div class="grow"><h2 tabindex="-1" id="ftop">${title}</h2><p class="mut">${who()}</p></div>${more}</section>`;
+function resultRow(x) {
+  const over = x.until && x.until < results.today, lead = `<span class="ztile medal${over ? ' over' : ''}" aria-hidden="true">${Z.icon('medal', 28)}</span>`;
+  const text = [p('doneAt', { date: x.at }), x.hours && p('hours', { n: KALBA.num(x.hours) }), x.until && (over ? `<b class="crit">${p('over', { date: x.until })}</b>` : p('doneUntil', { date: x.until }))].filter(Boolean).join(', ');
+  /* uždaryto kurso atidaryti nebėra kur */
+  return x.open ? Z.row({ url: 'mokymai#k/' + enc(x.id), name: esc(x.title), text, lead }) : `<div class="zrow">${lead}<span class="grow"><b>${esc(x.title)}</b><span class="s">${Z.days(text)}</span></span></div>`;
+}
+function drawResults() {
+  shell(titled(p('results'), `<p class="mut">${p('resultsNote')}</p>`) + `<div class="zhero"><div class="zstats">${stats()}</div></div>
+    ${results.programs.length ? box(p('progs'), results.programs.map(g => `<div class="zprog"><b>${esc(g.title)}</b><p class="mut">${p('progN', { n: g.n, all: g.all })}</p><progress max="${g.all}" value="${Math.min(g.n, g.all)}" aria-label="${esc(g.title)}"></progress></div>`).join('')) : ''}
+    ${box(p('done'), results.list.map(resultRow).join('') || `<p class="mut">${p('noResults')}</p>`)}<a class="zmore" href="mokymai">${p('allCourses')}</a>`, { title: T('prof.results'), back: '', one: true });
 }
 function drawHome() {
-  const list = items(), todo = list.filter(x => x.r < 3), waits = list.filter(x => x.r === 4), study = window.KVIETIMAS(calls) + window.MOKYMAI(courses, false);
-  shell(titled(p('hello', { name: me.name })) + `<div class="zcols"><div class="zcol">${nowCard(todo[0])}${todo.length > 1 ? box(p('then'), todo.slice(1).map(itemRow).join('')) : ''}${tasks()}</div>
-    <div class="zcol">${study}${box(p('coming'), trips.map(tripRow).join('') || `<p class="mut">${p('nothing')}</p>`)}${waits.length ? box(p('waiting'), waits.map(itemRow).join('')) : ''}</div></div>`, { here: '' });
+  const list = items(), todo = list.filter(x => x.r < 3), waits = list.filter(x => x.r === 4), won = results?.list.length;
+  shell(hero(p('hello', { name: me.name }), won ? `<a class="zstats" href="#pasiekimai">${stats()}</a>` : '') + `<div class="zcols"><div class="zcol">${nowCard(todo[0])}${todo.length > 1 ? box(p('then'), todo.slice(1).map(itemRow).join('')) : ''}${tasks()}</div>
+    <div class="zcol">${box(p('coming'), coming() || `<p class="mut">${p('nothing')}</p>`)}${waits.length ? box(p('waiting'), waits.map(itemRow).join('')) : ''}${results ? box(p('results'), won ? results.list.slice(0, 3).map(resultRow).join('') + `<a class="zmore" href="#pasiekimai">${p('allResults')}</a>` : `<p class="mut">${p('noResults')}</p>`) : ''}</div></div>${offers()}`, { here: '' });
 }
 function drawDocs() {
   shell(titled(p('docs'), `<p class="mut">${p('docsHint')}</p>`) + `<section class="box">${items().map(itemRow).join('')}</section>
@@ -85,17 +124,20 @@ function drawTrips() {
     + (papers.length ? box(p('tripDocs'), papers.map(x => Z.row({ url: 'dokumentai.html#' + enc(x.id), name: esc(x.name), text: esc([T('mis.kinds')[x.kind], x.country].filter(Boolean).join(', ')), kind: 'trip', sign: Z.icon('docs', 20) })).join('')) : '')
     + (study ? `<h3 class="zsub">${p('train')}</h3>${study}` : ''), { here: 'misijos', one: true });
 }
+/* nuorodas sutvarko duomenų bazė (private.social): tik to tinklo https adresas */
+const SOCIAL = ['facebook', 'linkedin', 'instagram'];
 function drawMe() {
   const v = me.card, medic = me.docs.some(d => d.kind === 'licencija') || v.licence_no, kinDue = me.docs.some(d => d.kind === 'kontaktai' && due(d));
-  const field = f => `<dt>${esc(T('kom.fields')[f])}</dt><dd${v[f] ? '' : ' class="mut"'}>${v[f] ? esc(v[f]) : p('empty')}</dd>`;
-  shell(`<div class="row head">${badge?.photo ? `<div class="pic"><img src="data:image/jpeg;base64,${badge.photo}" alt="${t('kom.photo.alt', { name: me.name })}"></div>` : ''}<div class="grow"><h2 tabindex="-1" id="ftop">${esc(me.name)}</h2><p class="mut">${esc([[roleName(me.role), ...me.also.map(roleName)].join(', '), me.team].join(' · '))}</p></div></div>
+  const shown = f => SOCIAL.includes(f) ? `<a href="${esc(v[f])}" target="_blank" rel="noopener noreferrer">${esc(v[f].replace(/^https:\/\/www\.\w+\.com\/(in\/)?/, ''))}</a>` : esc(v[f]);
+  const field = f => `<dt>${esc(T('kom.fields')[f])}</dt><dd${v[f] ? '' : ' class="mut"'}>${v[f] ? shown(f) : p('empty')}</dd>`;
+  shell(`${hero(esc(me.name))}${photo?.has && !photo.mine ? `<p class="mut">${p('photoLock')}</p>` : ''}
     <div class="zcols"><div class="zcol">
-    <section class="box"><h3>${p('contacts')}</h3><dl>${['phone', 'email', 'workplace', 'position', 'langs', ...medic ? ['licence_no'] : []].map(field).join('')}</dl><p class="mut" style="margin:12px 0">${p('contactsNote')}</p><button class="b" data-do="editContacts" data-key="contacts" aria-label="${t('edit')}: ${p('contacts')}">${t('edit')}</button></section>
+    <section class="box"><h3>${p('contacts')}</h3><dl>${['phone', 'email', 'workplace', 'position', 'langs', ...medic ? ['licence_no'] : [], ...SOCIAL].map(field).join('')}</dl><p class="mut" style="margin:12px 0">${p('contactsNote')}</p><button class="b" data-do="editContacts" data-key="contacts" aria-label="${t('edit')}: ${p('contacts')}">${t('edit')}</button></section>
     <section class="box"><h3>${p('kin')}</h3><p class="mut">${p('kinNote')}</p><div class="kins">${[1, 2].map(n => n === 1 || v.kin2_name || v.kin2_phone ? `<dl>${['name', 'rel', 'phone'].map(f => field(`kin${n}_${f}`)).join('')}</dl>` : '').join('')}</div><button class="b${kinDue ? ' p' : ''}" style="margin-top:12px" data-do="editKin" data-key="kin">${kinDue ? p('kinConfirm') : `${t('edit')}<span class="hid">: ${p('kin')}</span>`}</button></section></div>
     <div class="zcol">${badge ? box(p('badge'), `<p>${!badge.code ? m('noneText') : m(badge.valid ? 'valid' : 'over', { date: badge.until })}</p>${badge.code ? `<p class="mut" style="margin:6px 0 12px">${p('badgeNote')}</p><a class="b p go" href="#pazymejimas">${p('badgeShow')}</a>` : ''}`) : ''}
     <section class="box">${Z.row({ url: 'app#nustatymai', name: p('set'), text: p('setText'), kind: 'trip', sign: Z.icon('set', 20) })}</section></div></div>`, { here: 'duomenys' });
 }
-const drawBadge = () => shell(titled(p('badge'), `<p class="mut">${m(badge.valid ? 'valid' : 'over', { date: badge.until })}</p>`) + `<div class="badges"><figure>${PAZYMEJIMAS.front(badge)}<figcaption>${m('front')}</figcaption></figure><figure>${PAZYMEJIMAS.back(badge)}<figcaption>${m('back')}</figcaption></figure></div>`, { back: 'duomenys', one: true });
+const drawBadge = () => shell(titled(p('badge'), `<p class="mut">${m(badge.valid ? 'valid' : 'over', { date: badge.until })}</p>`) + `<div class="badges"><figure>${PAZYMEJIMAS.front({ ...badge, photo: photo?.data })}<figcaption>${m('front')}</figcaption></figure><figure>${PAZYMEJIMAS.back(badge)}<figcaption>${m('back')}</figcaption></figure></div>`, { back: 'duomenys', one: true });
 
 /* ---------- vienas dokumentas: d – rūšis iš sąrašo, s – jau pateiktas, nė vieno – naujas kitas dokumentas ---------- */
 let pick = null, change = false, shown = null, doneName = '';
@@ -133,7 +175,7 @@ function draw() {
   if (move) { pick = null; change = false; }
   const d = what === 'd' && me.docs.find(x => x.kind === id && x.kind !== 'kontaktai'), s = what === 's' && me.sends.find(x => x.id === id && !x.kind);
   if (d) drawDoc(d, sendOf(d.kind)); else if (s) drawDoc(null, s); else if (what === 'naujas') drawDoc();
-  else if (what === 'pateikta' && doneName) drawDone(); else if (what === 'pazymejimas' && badge?.code) drawBadge();
+  else if (what === 'pateikta' && doneName) drawDone(); else if (what === 'pasiekimai' && results) drawResults(); else if (what === 'pazymejimas' && badge?.code) drawBadge();
   else (({ dokumentai: drawDocs, misijos: drawTrips, duomenys: drawMe })[what] || drawHome)();
   if (move) { scrollTo(0, 0); $('ftop')?.focus({ preventScroll: true }); } else if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 }
@@ -144,7 +186,7 @@ dlg.addEventListener('close', () => { dlg.innerHTML = ''; });
 /* go grąžina klaidos tekstą arba nieko (langas užsidaro) */
 function form(title, body, button, go) {
   dlg.innerHTML = `<div class="in"><h2>${esc(title)}</h2><form id="dform" novalidate style="display:grid;gap:14px">${body}<p class="err" id="derr" role="alert" hidden></p><div class="ft"><button type="button" class="b" data-do="close">${t('cancel')}</button><button class="b p" id="dsend">${esc(button)}</button></div></form></div>`;
-  dlg.showModal(); dlg.scrollTop = 0; $('dform').querySelector('input,button')?.focus();
+  if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; $('dform').querySelector('input,button')?.focus();
   $('dform').onsubmit = async e => {
     e.preventDefault(); const b = $('dsend'), err = $('derr'); b.disabled = true; err.hidden = true;
     let r; try { r = await go(new FormData(e.target)); } catch (x) { console.warn(x); r = errT(x); if (x.code === 'conflict') { dlg.close(); toast(r); return quiet(); } }
@@ -160,10 +202,18 @@ function saveCard(part) {
   const from = me.card;
   return async data => { await api.profile.save(from, part, Object.fromEntries([...data].map(([k, x]) => [k, x.trim()]))); toast(T('saved')); await load(); };
 }
-const editContacts = () => form(T('prof.contacts'), `<p class="mut">${p('demo')}</p>${input('phone', 'tel')}${input('email', 'email')}${input('workplace')}${input('position')}${input('langs')}`, T('save'), saveCard('contacts'));
+const editContacts = () => form(T('prof.contacts'), `<p class="mut">${p('demo')}</p>${input('phone', 'tel')}${input('email', 'email')}${input('workplace')}${input('position')}${input('langs')}<fieldset class="doc"><legend>${p('social')}</legend><p class="mut">${p('socialHint')}</p>${SOCIAL.map(f => input(f)).join('')}</fieldset>`, T('save'), saveCard('contacts'));
 const editKin = () => form(T('prof.kin'), `<p class="mut">${p('demo')} ${p('kinMust')}</p>${[1, 2].map(n => `<fieldset class="doc"><legend>${t('kom.kinN', { n })}</legend>${input(`kin${n}_name`)}${input(`kin${n}_rel`)}${input(`kin${n}_phone`, 'tel')}</fieldset>`).join('')}`, T('prof.kinSave'), saveCard('kin'));
 
-const DO = { start, out: () => api.signOut(), close: () => dlg.close(), takeBack, editContacts, editKin, again: () => { change = true; draw(); }, unpick: () => { pick = null; draw(); } };
+function editPhoto() {
+  const { version, has } = photo; window.NUOTRAUKA({ form, has, save: async x => { await api.profile.savePhoto(version, x); toast(T('saved')); await load(); } });
+}
+function photoOff() {
+  const { version } = photo;
+  form(T('kom.photo.sure'), `<p>${p('photoSure')}</p>`, T('kom.photo.remove'), async () => { await api.profile.savePhoto(version, null); toast(T('saved')); await load(); });
+}
+
+const DO = { start, photo: editPhoto, photoOff, out: () => api.signOut(), close: () => dlg.close(), takeBack, editContacts, editKin, again: () => { change = true; draw(); }, unpick: () => { pick = null; draw(); } };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'); if (b) DO[b.dataset.do](b); });
 /* varnelė rodoma iškart, po to sąrašas paimamas iš bazės */
 addEventListener('change', async e => {

@@ -488,6 +488,10 @@ window.EMT = (() => {
     },
     /* paties nario profilis; null – paskyra nesusieta su nario kortele arba šioje aplinkoje dar neįjungta */
     profile: {
+      /* known – kurią nuotraukos versiją langas jau turi: ta pati iš naujo nesiunčiama */
+      photo: async known => ok(await sb.rpc('my_photo', { p_known: known })),
+      savePhoto: async (version, data) => ok(await sb.rpc('save_my_photo', { p_version: version, p_data: data })),
+      results: async () => ok(await sb.rpc('my_results')),
       mine: async () => { const r = await sb.rpc('my_profile'); return r.error?.code === 'PGRST202' ? null : ok(r); },
       save: async (from, part, p) => ok(await sb.rpc('save_my_card', { p_from: from, p_part: part, p })),
       send: f => safe('send_my_crew_doc', { p_from: f.from || null, p_kind: f.kind || null, p_title: f.title || '', p_until: f.until || null, p_name: f.name, p_data: f.data }),
