@@ -39,7 +39,7 @@ const nice = day => L.day(new Date(day + 'T12:00Z'), 'UTC'), short = x => dayOf(
 const holds = (j, day) => j.from_day <= day && (!j.to_day || day <= j.to_day);
 /* vienas darbas viena diena: vienkartinė turi vieną žymėjimą, kasdienė – po vieną kiekvienai dienai */
 const once = (j, day) => { const d = j.daily ? day : j.from_day, mark = j.marks[d]; return { j, day: d, mark: mark?.state === 'open' ? null : mark, due: j.daily ? L.fromField(`${d}T${j.at_time.slice(0, 5)}`, tz()) : j.due_at }; };
-const role = x => T('mis.roles')[x] || x, whom = j => j.who || (j.role ? role(j.role) : V('all')), lateNow = x => !x.mark && x.due && new Date(x.due) < now(), may = j => D.me.edit || j.mine;
+const role = x => T('mis.roles')[x] || x, names = j => j.who, whom = j => [...Object.keys(T('mis.roles')).filter(x => j.roles.includes(x)).map(role), ...[...names(j)].sort((a, b) => a.localeCompare(b, 'lt'))].join(', ') || V('all'), lateNow = x => !x.mark && x.due && new Date(x.due) < now(), may = j => D.me.edit || j.mine;
 const byDue = (a, b) => (a.due ? +new Date(a.due) : Infinity) - (b.due ? +new Date(b.due) : Infinity) || a.j.name.localeCompare(b.j.name, 'lt');
 
 /* ---------- langas ---------- */
@@ -115,16 +115,20 @@ const area = (name, label, value = '', max = 500, note = '') => `<label>${esc(la
 const opts = (name, all, value) => `<div class="opts">${all.map(([v, x]) => `<label><input type="radio" name="${name}" value="${esc(v)}"${String(v) === String(value) ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>`;
 const saved = async () => { await load(); toast(T('saved')); }, find = id => D.jobs.find(j => j.id === id), roles = () => Object.entries(T('mis.roles'));
 function edit(id) {
-  const j = id && find(id), daily = !!j?.daily, to = j?.crew_id ? 'c:' + j.crew_id : j?.role ? 'r:' + j.role : '', people = [...D.people]; if (j?.crew_id && !people.some(p => p.id === j.crew_id)) people.push({ id: j.crew_id, name: j.who });
-  const group = (name, list) => `<optgroup label="${esc(name)}">${list.map(([v, x]) => `<option value="${esc(v)}"${v === to ? ' selected' : ''}>${esc(x)}</option>`).join('')}</optgroup>`;
-  form(V(j ? 'edit' : 'add'), `${field('name', V('f.name'), j?.name, 'maxlength="200"')}<label>${s('f.who')}<select class="f" name="to"><option value="">${s('all')}</option>${group(V('f.roles'), roles().map(([k, x]) => ['r:' + k, x]))}${group(V('f.people'), people.map(p => ['c:' + p.id, p.name]))}</select><span class="mut">${s('f.whoNote')}</span></label>
+  const j = id && find(id), daily = !!j?.daily, to = { roles: j?.roles || [], crew_ids: j?.crew_ids || [] }, people = [...D.people]; j?.crew_ids.forEach((x, i) => { if (!people.some(p => p.id === x)) people.push({ id: x, name: names(j)[i] }); });
+  const chips = (name, title, list) => `<details class="to"${name === 'roles' || to[name].length ? ' open' : ''}><summary>${esc(title)}<span class="mut" data-n="${name}"></span></summary><div class="opts">${list.map(([v, x]) => `<label><input type="checkbox" name="${name}" value="${esc(v)}"${to[name].includes(v) ? ' checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div></details>`;
+  form(V(j ? 'edit' : 'add'), `${field('name', V('f.name'), j?.name, 'maxlength="200"')}<fieldset class="set"><legend><b>${s('f.who')}</b></legend><p id="to" aria-live="polite"></p><p class="mut">${s('f.whoNote')}</p>${chips('roles', V('f.roles'), roles())}${chips('crew_ids', V('f.people'), people.map(p => [p.id, p.name]))}</fieldset>
     ${j ? '' : `<fieldset class="set"><legend><b>${s('f.how')}</b></legend>${opts('daily', [['', V('f.once')], ['1', V('f.daily')]], '')}</fieldset>`}
     <div data-if="once"${daily ? ' hidden' : ''}>${field('due', V('f.due'), j?.due_at ? L.toField(j.due_at, tz()) : '', 'type="datetime-local"', V('f.dueNote'))}</div>
     <div class="two" data-if="daily"${daily ? '' : ' hidden'}>${field('at_time', V('f.time'), j?.at_time?.slice(0, 5) || '08:00', 'type="time"')}${field('to_day', V('f.to'), j?.to_day, 'type="date"', V('f.toNote'))}</div>${area('note', V('f.note'), j?.note, 1000)}`, T('save'), async d => {
-    const every = j ? daily : !!d.get('daily'), v = d.get('to'); if (!d.get('name').trim()) return T('errors.job_name'); if (every && !d.get('at_time')) return T('errors.job_time');
-    await api.job.save(route().id, j?.id || null, j?.version ?? null, { name: d.get('name'), note: d.get('note'), daily: every, role: v.startsWith('r:') ? v.slice(2) : '', crew: v.startsWith('c:') ? v.slice(2) : '', ...(every ? { at_time: d.get('at_time'), to_day: d.get('to_day') } : { due_at: d.get('due') ? L.fromField(d.get('due'), tz()) : '' }) }); await saved();
+    const every = j ? daily : !!d.get('daily'); if (!d.get('name').trim()) return T('errors.job_name'); if (every && !d.get('at_time')) return T('errors.job_time');
+    await api.job.save(route().id, j?.id || null, j?.version ?? null, { name: d.get('name'), note: d.get('note'), daily: every, roles: d.getAll('roles'), crew_ids: d.getAll('crew_ids'), ...(every ? { at_time: d.get('at_time'), to_day: d.get('to_day') } : { due_at: d.get('due') ? L.fromField(d.get('due'), tz()) : '' }) }); await saved();
   }, 'p', j ? `<button type="button" class="b bad" data-do="remove" data-id="${esc(j.id)}">${s('remove')}</button>` : '');
-  $('dform').addEventListener('change', e => { if (e.target.name === 'daily') for (const x of $('dform').querySelectorAll('[data-if]')) x.hidden = (x.dataset.if === 'daily') !== !!e.target.value; });
+  const f = $('dform'), show = () => {
+    const on = [...f.querySelectorAll('.to :checked')]; $('to').innerHTML = `${s('f.now')}: <b>${esc(on.map(x => x.nextElementSibling.textContent).join(', ') || V('all'))}</b>`;
+    for (const x of f.querySelectorAll('[data-n]')) { const n = on.filter(y => y.name === x.dataset.n).length; x.textContent = n ? ` (${n})` : ''; }
+  };
+  show(); f.addEventListener('change', e => { show(); if (e.target.name === 'daily') for (const x of $('dform').querySelectorAll('[data-if]')) x.hidden = (x.dataset.if === 'daily') !== !!e.target.value; });
 }
 /* pavyzdžiai: pridedami tik pažymėti, vėliau kiekvieną galima keisti */
 function pack() {
@@ -142,7 +146,7 @@ async function lists() {
     <details id="look"><summary>${s('lists.look')}</summary><ol></ol></details>${field('list', V('lists.name'), '', 'maxlength="80"', V('lists.nameNote'))}`, V('lists.go'), async d => {
     if (!d.get('list').trim()) return T('errors.job_list'); await api.job.list(route().id, d.get('list'), of(d.get('k')).steps); await saved();
   });
-  const f = $('dform'), show = () => { const x = of(f.elements.k.value); f.elements.list.value = x.name; f.querySelector('ol').innerHTML = x.steps.map(j => `<li>${esc(j.name)} <span class="mut">${esc(j.role ? role(j.role) : V('all'))}</span></li>`).join(''); };
+  const f = $('dform'), show = () => { const x = of(f.elements.k.value); f.elements.list.value = x.name; f.querySelector('ol').innerHTML = x.steps.map(j => `<li>${esc(j.name)} <span class="mut">${esc((j.roles || [j.role]).filter(Boolean).map(role).join(', ') || V('all'))}</span></li>`).join(''); };
   f.addEventListener('change', e => { if (e.target.name === 'k') show(); }); show();
 }
 const mark = async (key, state, note = '') => { const [id, day] = key.split('|'); await api.job.mark(id, day, state, note); await saved(); };

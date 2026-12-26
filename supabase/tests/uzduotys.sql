@@ -134,7 +134,26 @@ select bandymas.draudziama($$select public.job_list_off(bandymas.g('m'), 'Statym
 reset role; select bandymas.lygu((select count(*)::int from public.mission_jobs), bandymas.g('visu')::int + 4, 'niekas neištrinta');
 select bandymas.lygu(has_function_privilege('anon', 'public.job_list(text,text,jsonb)', 'execute') or has_function_privilege('anon', 'public.job_list_off(text,text)', 'execute'), false, 'neprisijungęs sąrašų nekviečia');
 
-insert into public.team_modules_off (team_id, module) values ('lt-emt', 'mis');
+-- Kelioms rolėms ir keliems žmonėms
+select bandymas.kaip('b.keicia');
+select bandymas.nauja('Skambutis', jsonb_build_object('roles', '["vadovas","gydytojas","gydytojas"]'::jsonb, 'crew_ids', jsonb_build_array(bandymas.g('log'))));
+select bandymas.nauja('Dviem rolėms', '{"roles":["saugumas","logistas"]}');
+select bandymas.lygu((select (x ->> 'roles') || (x ->> 'who') from jsonb_array_elements(bandymas.st() -> 'jobs') x where x ->> 'name' = 'Skambutis'), '["gydytojas", "vadovas"]["Logistas"]', 'pasirinktos kelios rolės ir žmogus');
+select bandymas.draudziama($$select bandymas.nauja('x', '{"roles":["vadovas","nera"]}')$$, 'bad_request', 'nežinomos rolės tarp kelių nepriima');
+select bandymas.draudziama($$select bandymas.nauja('x', '{"roles":"vadovas"}')$$, 'bad_request', 'rolės turi būti sąrašas');
+select bandymas.draudziama($$select bandymas.nauja('x', jsonb_build_object('crew_ids', jsonb_build_array(bandymas.g('log'), bandymas.g('sal'))))$$, 'not_going', 'nevykstančio žmogaus tarp kelių nepriima');
+select bandymas.kaip('b.gyd'); select bandymas.lygu(bandymas.turi('Skambutis') and not bandymas.turi('Dviem rolėms'), true, 'narys mato pagal vieną iš rolių');
+select bandymas.lygu(exists (select 1 from jsonb_array_elements(public.my_work('lt-emt') -> 'jobs') x where x ->> 'name' = 'Skambutis'), true, 'ji yra ir Mano darbuose');
+select bandymas.draudziama('select bandymas.zym(''Dviem rolėms'', ''done'')', 'denied', 'ne savo rolių užduoties nepažymi');
+select bandymas.kaip('b.log'); select bandymas.lygu(bandymas.turi('Skambutis') and bandymas.turi('Dviem rolėms'), true, 'žmogus mato ir vardu, ir pagal rolę'); select bandymas.zym('Skambutis', 'done');
+select bandymas.kaip('b.gyd'); select bandymas.lygu(exists (select 1 from jsonb_array_elements(public.my_work('lt-emt') -> 'jobs') x where x ->> 'name' = 'Skambutis'), false, 'vienam pažymėjus kitiems nebelaukia');
+reset role; insert into public.mission_jobs (mission_id, name, daily, role, from_day, made_name) values (bandymas.g('m'), 'Sena', false, 'gydytojas', current_date, 'b'); select bandymas.irasyti('Sena');
+select bandymas.kaip('b.gyd'); select bandymas.lygu(bandymas.turi('Sena'), true, 'anksčiau vienai rolei skirta užduotis lieka');
+select bandymas.kaip('b.keicia'); select public.job_save(bandymas.g('m'), bandymas.g('Sena'), 1, '{"name":"Sena","roles":["logistas"]}');
+select bandymas.kaip('b.gyd'); select bandymas.lygu(bandymas.turi('Sena'), false, 'pakeitus senosios rolės nebelieka');
+select bandymas.kaip('b.keicia'); select public.job_save(bandymas.g('m'), bandymas.g('Sena'), 2, '{"active":false}');
+
+reset role; insert into public.team_modules_off (team_id, module) values ('lt-emt', 'mis');
 select bandymas.kaip('b.gyd'); select bandymas.draudziama('select bandymas.st()', 'module_off', 'išjungus Misijas užduočių nėra'); select bandymas.lygu(public.my_work('lt-emt') -> 'jobs', null::jsonb, 'ir Mano darbuose');
 reset role; update public.team_modules_off set off = false;
 insert into public.mission_closings (mission_id, closed_at, ended_on, by_name) values (bandymas.g('m'), now(), current_date, 'b');
