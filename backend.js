@@ -323,6 +323,19 @@ window.EMT = (() => {
       pick: async (id, crew, on) => ok(await sb.rpc('training_call_pick', { p_id: id, p_crew: crew, p_on: on })),
       tell: async (id, version) => ok(await sb.rpc('training_call_tell', { p_id: id, p_version: version })),
       done: async (id, version, who, hours) => ok(await sb.rpc('training_call_done', { p_id: id, p_version: version, p_who: who, p_hours: hours })),
+      back: async (id, version, note) => ok(await sb.rpc('training_call_back', { p_id: id, p_version: version, p_note: note })),
+      share: async (id, version, on) => ok(await sb.rpc('training_call_share', { p_id: id, p_version: version, p_on: on })),
+      guests: async team => { const r = await sb.rpc('training_guests_state', { p_team: team }); return r.error?.code === 'PGRST202' ? [] : ok(r); },
+      guestSave: async (team, id, version, p) => ok(await sb.rpc('training_guest_save', { p_team: team, p_id: id, p_version: version, p })),
+      guestInvite: async id => ok(await sb.rpc('training_guest_invite', { p_id: id })),
+      guestActive: async (id, version, on) => ok(await sb.rpc('training_guest_active', { p_id: id, p_version: version, p_on: on })),
+    },
+    /* svečias (lektorius, kita organizacija): komandos duomenų nepasiekia, tik savo siūlomus mokymus */
+    guest: {
+      mine: async () => { const r = await sb.rpc('my_guest'); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      save: async (id, version, p, name, data) => ok(await sb.rpc('guest_call_save', { p_id: id, p_version: version, p, p_name: name, p_data: data })),
+      to: async (id, version, state) => ok(await sb.rpc('guest_call_to', { p_id: id, p_version: version, p_to: state })),
+      file: async id => ok(await sb.rpc('guest_call_file', { p_id: id })),
     },
     /* mokymų grupės iš kandidatų: mato Atranka ir Mokymai. Migracijos dar nesant, grąžinama null */
     group: {
