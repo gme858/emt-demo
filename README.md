@@ -300,7 +300,7 @@ Langas `mokymai.html`: nario kursai, kas ką baigė ir kursų kūrimas. Lentelė
 - `training_passes` yra **vienintelis įrašas**, kad žmogus baigė mokymus. Jis siejamas su paskyra, nariu arba kandidatu, todėl paskyros nereikia, o kandidatui tapus nariu įrašai pereina į nario kortelę (`member_training`, `member_programs`).
 - Kita dalis (pavyzdžiui, mokymų grupė) įrašą kuria per `private.training_give(..., p_ref)` ir atšaukia per `private.training_untake`. Su tuo pačiu `p_ref` antras įrašas nesukuriamas.
 
-**Baigimo pažymėjimai** (migracija `20270811000000_kursu_pazymejimai.sql`, lentelė `training_proofs`):
+**Baigimo pažymėjimai** (migracija `20270812000000_kursu_pazymejimai.sql`, lentelė `training_proofs`):
 
 - Kursui, kuriam reikia pažymėjimo (`trainings.proof`, naujam kursui kitoje svetainėje siūloma iš karto), žmogus prisega PDF ar nuotrauką (`my_proof_send`). Kursas baigtas tik instruktoriui jį patvirtinus (`training_proof_check`), baigimo data – nurodyta pažymėjime. Grąžinant būtina priežastis.
 - Prie kito baigto kurso pažymėjimą prisegti galima, bet nebūtina. Instruktorius gali prisegti ir už žmogų (`training_proof_add`).
@@ -398,6 +398,16 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Spausdinama: incidento ataskaita (ANNEX7), susitikimo protokolas (ANNEX55), visos misijos žurnalas (ANNEX53, `event_book`, tik matantiems visą registrą; incidentų jame nėra). Formų antraštės angliškos, turinys toks, koks įrašytas.
 - Eismo įvykiui papildomai pildoma ir spausdinama ANNEX40 forma: `mission_incidents.crash`, laukus tikrina `private.crash_data`. Vairuotojo pažymėjimo numeris nesaugomas, jis įrašomas ranka popieriuje.
 - Bandymai: `supabase/tests/registras.sql`.
+
+#### Pacientų skundai ir blaivumo patikra
+
+Tas pats langas, adresai `registras.html#<misija>/skundai` ir `registras.html#<misija>/blaivumas`. Taisyklės aprašytos migracijos `20270811000000_skundai_ir_blaivumas.sql` pradžioje.
+
+- `mission_complaints` (ANNEX17 ir 18): pats skundas nekeičiamas, naujausias tyrimas laikomas `study`, visi variantai ir pastabos – `mission_complaint_notes` (nekeičiami). Tiria ir viską mato vadovas, pavaduotojas ir medicinos vadovas (`private.complaint_who`), užpildęs narys – savo skundą be tyrimo.
+- `sobriety_checks` (ANNEX69): kiek žmonių vietoje ir kiek patikrinta. Kiekvienam pažeidimui `sober_add` sukuria incidentą (`kind = 'other'`), ryšys – `sobriety_breaches`. Įvykių registre eilutė be vardų atsiranda per `private.event_auto`. Tikslus rezultatas nesaugomas.
+- Klaidinga patikra pažymima `sober_void`, neištrinama.
+- Į misijos serverį šios keturios lentelės dar nekeliauja, todėl jame langai paslėpti (`EMT_CONFIG.base`).
+- Bandymai: `supabase/tests/skundai.sql`.
 
 ### Vietų planai: operacijų bazė ir klinika
 
