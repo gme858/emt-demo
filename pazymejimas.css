@@ -4,10 +4,14 @@
 .badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),300px));gap:20px;justify-content:center;margin:14px 0}
 .badges figure{margin:0;display:grid;gap:8px}.badges figcaption{text-align:center;color:var(--mut)}
 .badge{display:block;width:100%;aspect-ratio:54/85.6;border-radius:5.5%/3.5%;box-shadow:0 0 0 1px var(--line),0 6px 22px rgba(20,33,28,.14)}
+.badge.wide{aspect-ratio:85.6/54;border-radius:3.5%/5.5%}
+.ways{display:grid;grid-template-columns:2fr 3fr;gap:16px;align-items:start}.ways label{display:block;cursor:pointer}.ways input{width:20px;height:20px;margin:0 8px 0 0;vertical-align:-4px;accent-color:var(--green)}.ways .badge{margin-top:10px}
+label.li.pick{display:flex;gap:16px;margin:0;padding:12px 0;cursor:pointer}label.li.pick+label.li.pick{border-top:1px solid var(--line)}.li.pick input{width:24px;height:24px;margin:0;accent-color:var(--green)}
 #print{display:none}
 @page kortele{size:54mm 85.6mm;margin:0}
+@page gulscia{size:85.6mm 54mm;margin:0}
 @media print{
   .printing>:not(#print){display:none!important}.printing{background:none}
-  .printing #print{display:block}#print .badge{page:kortele;width:54mm;height:85.6mm;border-radius:0;box-shadow:none;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}#print .badge:last-child{break-after:auto}
+  .printing #print{display:block}#print .badge{page:kortele;width:54mm;height:85.6mm;border-radius:0;box-shadow:none;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}#print .badge.wide{page:gulscia;width:85.6mm;height:54mm}#print .badge:last-child{break-after:auto}
 }
 .badges.many{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}.badges.many figure{align-content:start}.badges .b{min-height:44px;justify-self:center}
