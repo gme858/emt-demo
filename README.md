@@ -86,6 +86,16 @@ Bandymai: `supabase/tests/isvaizda.sql`.
 
 Bandymai: `supabase/tests/zurnalas.sql`.
 
+### Mokymų grupės
+
+Kandidatai, kurie kartu eina į įvadinius mokymus (vėliau ir į pratybas). Vienas įrašas (`train_groups`, `train_group_people`) rodomas Atrankoje ir Mokymuose, adresai abiejuose `#grupes` ir `#g/<grupė>`, langą piešia bendras `grupes.js`. Migracija `20270723120000_mokymu_grupes.sql`.
+
+- Kurių etapų kandidatai renkami į grupes, pažymima Atrankos nustatymuose (`selection_setup`, `stages[].group`).
+- Sudaro ir rezultatus žymi turintys teisę „Atranka“ arba „Mokymai“ (2), į kitą etapą perkelia tik vedantys atranką.
+- Kandidatas vienu metu gali būti vienoje nebaigtoje grupėje. Savo puslapyje mato laiką, vietą ir savo rezultatą, bet ne kitus dalyvius ir ne pastabas.
+
+Bandymai: `supabase/tests/grupes.sql`.
+
 ### Modulių jungikliai
 
 „Administravimas“ → „Moduliai“ (`app#moduliai`, tik sistemos administratoriui): modulį arba misijos dalį (Klinika, Vykimas ir atvykimas, Misijos dokumentai) galima išjungti visai komandai. Migracija `20270712000000_moduliu_jungikliai.sql`, lentelės `module_switches` (kas jungiama ir nuo ko priklauso) ir `team_modules_off`, funkcijos `module_state`, `set_module`.
@@ -352,6 +362,8 @@ Bandymai: `supabase/tests/klinika.sql`.
 - `mission_incidents` ir `mission_incident_notes`: pirmas pranešimas nekeičiamas, tik papildomas. Visus incidentus mato misijos vadovas, pavaduotojas ir saugumo karininkas (jiems rodoma ir „Mano darbuose“), pranešęs narys – savo. Kol vadovas nepaskirtas, juos mato modulio administratorius. Uždarant misiją matomas tik neužbaigtų skaičius.
 - `report = true` įrašai rodomi skyriuje „Dienos ataskaitai“, kol kas tik kopijavimui.
 - Žinučių sistema nesiunčia. Į misijos serverį registras dar nekeliauja (`EMT_CONFIG.base`).
+- Pagal SOP formas (migracija `20270723000000_registro_formos.sql`): laiškai numeruojami atskirai gauti ir išsiųsti (išimto numeris neatiduodamas), susitikimas turi vietą, trukmę, vedusį žmogų ir kito laiką. Incidento sužeistieji, žala ir liudytojai pildomi vėliau per `incident_form`, kiekvienas pakeitimas lieka eigoje (`what = 'form'`).
+- Spausdinama: incidento ataskaita (ANNEX7), susitikimo protokolas (ANNEX55), visos misijos žurnalas (ANNEX53, `event_book`, tik matantiems visą registrą; incidentų jame nėra). Formų antraštės angliškos, turinys toks, koks įrašytas.
 - Bandymai: `supabase/tests/registras.sql`.
 
 ## Misijos serveris (bazėje be interneto)

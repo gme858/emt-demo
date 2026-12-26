@@ -1,5 +1,5 @@
 -- Mokymai, 2 dalis: programos, tęstiniai ir praktiniai mokymai, išoriniai kursai, instruktoriaus įrašas „baigė“.
--- Paleidžiama vieną kartą po 20270722000000_ivykiu_registras.sql. Mokymų grupių (20270722000000_mokymu_grupes.sql) nereikia, bet su jomis veikia.
+-- Paleidžiama vieną kartą po 20270723120000_mokymu_grupes.sql.
 --
 -- Taisyklės:
 --  * training_passes yra vienintelis įrašas, kad žmogus baigė mokymus; jį rodo nario kortelė. Kandidatui tapus nariu įrašai lieka jam.

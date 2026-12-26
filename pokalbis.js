@@ -14,12 +14,13 @@ const facts = x => `<dl><dt>${p('when')}</dt><dd><b>${esc(when(x))}</b></dd><dt>
 
 /* failas asmeniniam kalendoriui; vėlesnė versija tą patį įrašą pakeičia */
 function ics(x, title) {
+  const file = x.file || 'pokalbis';
   const at = d => new Date(d).toISOString().replace(/[-:]|\.\d+/g, ''), text = s => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
   /* ilgesnė nei 75 baitų eilutė perkeliama */
   const fold = s => { const out = []; let line = '', n = 0; for (const c of s) { const b = new TextEncoder().encode(c).length; if (n + b > 73) { out.push(line); line = ' '; n = 1; } line += c; n += b; } return [...out, line].join('\r\n'); };
-  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LEMTis//Pokalbis//LT', 'BEGIN:VEVENT', `UID:pokalbis-${x.uid}@lemtis`, `SEQUENCE:${x.version || 0}`, `DTSTAMP:${at(Date.now())}`, `DTSTART:${at(x.at)}`, `DTEND:${at(+new Date(x.at) + x.minutes * 6e4)}`, `SUMMARY:${text(title)}`, ...x.place ? [`LOCATION:${text(x.place)}`] : [], 'END:VEVENT', 'END:VCALENDAR'];
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LEMTis//Pokalbis//LT', 'BEGIN:VEVENT', `UID:${file}-${x.uid}@lemtis`, `SEQUENCE:${x.version || 0}`, `DTSTAMP:${at(Date.now())}`, `DTSTART:${at(x.at)}`, `DTEND:${at(+new Date(x.at) + x.minutes * 6e4)}`, `SUMMARY:${text(title)}`, ...x.place ? [`LOCATION:${text(x.place)}`] : [], 'END:VEVENT', 'END:VCALENDAR'];
   const url = URL.createObjectURL(new Blob([body.map(fold).join('\r\n') + '\r\n'], { type: 'text/calendar' })), a = document.createElement('a');
-  a.href = url; a.download = 'pokalbis.ics'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  a.href = url; a.download = file + '.ics'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 /* ---------- Atrankos lange ---------- */
