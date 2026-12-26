@@ -65,6 +65,15 @@ Laikas: `missions.tz` – misijos vietos laiko juosta (pasirenkama kuriant misij
 - Kopija (PDF, JPG, PNG iki 5 MB) laikoma `candidate_docs.file` ir po patikros pašalinama, nebent komanda įjungė „Palikti priimtų dokumentų kopijas“. Kiekvienas atidarymas įrašomas į `candidate_log`.
 - Iš paskutinio etapo `make_member` sukuria narį Personale: perkelia kontaktus ir priimtus dokumentus, paskyra lieka ta pati (`crew.user_id`).
 
+#### Pilna nario anketa
+
+Kandidatas ją pildo savo puslapyje dalimis nuo komandos pasirinkto etapo; vedantis atranką priima arba grąžina. Lentelė `member_forms`, funkcijos `my_form`, `save_my_form`, `candidate_form`, `check_form`, `crew_form`, `form_health`.
+
+- Dalys ir klausimai yra komandos nustatymas (`selection_setup`: `form`, `form_stage`), kode jų nėra. Klausimas su `map` tapus nariu įrašomas į nario kortelę.
+- Sveikatos dalys (`health`) saugomos atskirame stulpelyje. Jas mato tik turintys teisę „Narių sveikata“ (modulis `svk`, lygiai tik nemato ir mato), kurią duoda tik sistemos administratorius ir kuriai būtinas kodas iš telefono. Vedantis atranką mato tik tai, kad jos užpildytos. Kiekvienas atidarymas įrašomas į `candidate_log`.
+- Nutraukus atranką atsakymai ištrinami. Tapus nariu anketa lieka prie nario (`member_forms.crew_id`).
+- Rodymas bendras: `anketa.js`, tekstai `anketa.tekstai.js`.
+
 Pasikeitus `supabase/functions/team`, funkciją reikia įdiegti iš naujo. Bandymai: `supabase/tests/atranka.sql`.
 
 ### Klinika

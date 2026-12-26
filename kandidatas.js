@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id), api = window.EMT;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), a = (key, v) => t('atr.me.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
-let me = null;
+let me = null, F = null;
 
 let toastTimer = 0;
 function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
@@ -19,7 +19,7 @@ async function start() {
     const access = await api.access();
     if (!access || access.must_change || access.need_code) return location.replace('app');
     me = await api.selection.mine(); if (!me) return location.replace('app');
-    draw();
+    F = null; draw();
   } catch (e) { failed(e); }
 }
 
@@ -57,10 +57,81 @@ function draw() {
   $('app').innerHTML = `<header class="top"><h1>${a('title')}</h1><button class="b" data-do="out">${t('signOut')}</button></header><main style="max-width:860px">
     <div class="head"><h2>${a('hello', { name: me.name })}</h2><p class="mut">${a('team', { team: me.team })}</p></div>
     ${member ? `<section class="box can yes"><h3>${a('member')}</h3><p>${a('memberText')}</p></section>` : `<section class="box"><h3>${esc(now.name)}</h3><p>${esc(now.info)}</p></section>
-    <section class="box"><h3>${a('todo')}</h3>${todo.map(row).join('') || `<p class="mut">${a(me.docs.some(d => d.status === 'sent') ? 'allSent' : 'nothing')}</p>`}</section>
-    ${rest.length ? `<section class="box"><h3>${a('docs')}</h3>${rest.map(row).join('')}</section>` : ''}
+    <section class="box"><h3>${a('todo')}</h3>${(['draft', 'back'].includes(me.form) ? formRow() : '') + todo.map(row).join('') || `<p class="mut">${a(me.form === 'sent' || me.docs.some(d => d.status === 'sent') ? 'allSent' : 'nothing')}</p>`}</section>
+    ${rest.length || ['sent', 'ok'].includes(me.form) ? `<section class="box"><h3>${a('docs')}</h3>${['sent', 'ok'].includes(me.form) ? formRow() : ''}${rest.map(row).join('')}</section>` : ''}
     <section class="box"><h3>${a('path')}</h3><ol class="steps">${me.stages.map((s, i) => `<li class="${i < no ? 'was' : i === no ? 'now' : ''}"${i === no ? ' aria-current="step"' : ''}><span>${i + 1}</span><div class="grow"><b>${esc(s.name)}</b>${i < no ? a('done') : i === no ? a('nowTag') : ''}</div></li>`).join('')}</ol></section>`}</main>`;
 }
+
+/* ---------- nario anketa: po vieną dalį; juodraštis išsaugomas pereinant toliau ---------- */
+const m = (key, v) => t('ank.me.' + key, v);
+function formRow() {
+  const go = me.form !== 'ok', first = go && me.form !== 'sent';
+  return `<div class="li"><span class="grow"><b>${t('ank.title')}</b>${first ? `<span class="mut sub">${m('about', { n: me.form_parts })}</span>` : ''}</span><span class="tag ${{ ok: 'good', sent: 'soon', back: '', draft: 'none' }[me.form]}">${m('states.' + me.form)}</span>${go ? `<button class="b${first ? ' p' : ''}" data-do="form">${m(first ? 'fill' : 'change')}</button>` : ''}${first && me.form_comment ? `<span class="cm">${a('fix', { text: me.form_comment })}</span>` : ''}</div>`;
+}
+async function openForm() {
+  try {
+    const f = await api.form.mine(), v = { ...f.answers };
+    /* pirmą kartą pasiūloma tai, ką komanda jau žino: telefonas ir el. paštas */
+    if (!f.version) for (const q of f.form.sections.flatMap(s => s.fields)) if (q.map && f.start[q.map]) v[q.id] = f.start[q.map];
+    F = { ...f, v, no: 0, dirty: false }; drawForm();
+  } catch (e) { console.warn(e); toast(errT(e)); start(); }
+}
+const PHONE = /^\+?[0-9][0-9 ()-]{4,24}$/, MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/, has = q => F.v[q.id]?.length > 0;
+const lackList = () => F.form.sections.flatMap((s, i) => s.fields.filter(q => q.must && !has(q)).map(q => ({ i, q })));
+/* tikrinama tik tai, kas įrašyta; būtini klausimai primenami prieš pateikiant */
+const wrong = q => { const x = F.v[q.id]; return !has(q) ? '' : q.type === 'number' && !/^\d{1,6}([.,]\d{1,2})?$/.test(x) ? 'bad_number' : /phone$/.test(q.map) && !PHONE.test(x) ? 'bad_phone' : q.map === 'email' && !MAIL.test(x) ? 'bad_email' : ''; };
+function drawForm(focus) {
+  const all = F.form.sections, s = all[F.no], last = !s, sent = F.status === 'sent', lack = last ? lackList() : [];
+  const field = q => {
+    const v = F.v[q.id] ?? '', at = `id="q_${esc(q.id)}" data-q="${esc(q.id)}"${q.note ? ` aria-describedby="n_${esc(q.id)}"` : ''}`, name = `${esc(q.label)}${q.must ? '' : ` <span class="mut">${m('optional')}</span>`}`, note = q.note ? `<span class="mut sub" id="n_${esc(q.id)}">${esc(q.note)}</span>` : '', err = `<span class="err" id="e_${esc(q.id)}" role="alert" hidden></span>`;
+    if (q.type === 'multi') return `<fieldset class="many"><legend>${name}</legend>${note}<div>${q.options.map(o => `<label class="tick"><input type="checkbox" data-q="${esc(q.id)}" value="${esc(o)}"${v.includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>${err}</fieldset>`;
+    const box = q.type === 'long' ? `<textarea class="f" ${at} maxlength="4000">${esc(v)}</textarea>`
+      : q.type === 'select' ? `<select class="f" ${at}><option value="">${m('choose')}</option>${q.options.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : `<input class="f" ${at} type="${q.type === 'date' ? 'date' : /phone$/.test(q.map) ? 'tel' : q.map === 'email' ? 'email' : 'text'}"${q.type === 'number' ? ' inputmode="decimal"' : ''} maxlength="300" autocomplete="off" value="${esc(v)}">`;
+    return `<div><label for="q_${esc(q.id)}">${name}</label>${note}${box}${err}</div>`;
+  };
+  $('app').innerHTML = `<header class="top"><h1>${t('ank.title')}</h1><button class="b" data-do="leave">${m(sent ? 'leave' : 'later')}</button></header><main class="ask">
+    <div class="head"><p class="mut">${last ? esc(me.name) : m('step', { n: F.no + 1, all: all.length })}</p><h2 tabindex="-1" id="ftop">${last ? m('last') : esc(s.name)}</h2><span class="bar" aria-hidden="true">${all.map((_, i) => `<i class="${i < F.no ? 'was' : i === F.no ? 'now' : ''}"></i>`).join('')}</span></div>
+    ${!F.no && F.comment ? `<p class="tip warn" style="margin:0">${a('fix', { text: F.comment })}</p>` : ''}${!F.no && sent ? `<p class="tip" style="margin:0;background:#fff">${m('sentNote')}</p>` : ''}
+    <form id="aform" class="box" novalidate>${last ? `${lack.length ? `<p class="err">${m('lack')}</p>${lack.map(x => `<div class="li"><span class="grow"><b>${esc(x.q.label)}</b><span class="mut sub">${esc(all[x.i].name)}</span></span><button type="button" class="b" data-do="goto" data-i="${x.i}" data-id="${esc(x.q.id)}" aria-label="${m('fill')}: ${esc(x.q.label)}">${t('edit')}</button></div>`).join('')}` : `<p><b>${m('ready')}</b></p>`}
+      <label class="tick"><input type="checkbox" id="agree"><span>${esc(F.form.consent || T('ank.me.agree'))}</span></label>` : `${s.health ? `<p class="tip" style="margin:0">${m('healthNote')}</p>` : ''}<p class="mut">${t('atr.demo')}</p>${s.fields.map(field).join('')}`}
+      <p class="err" id="ferr" role="alert" hidden></p><div class="row">${F.no ? `<button type="button" class="b" data-do="prev">${m('back')}</button>` : ''}<button class="b p" id="fgo"${lack.length ? ' disabled' : ''}>${m(last ? 'send' : sent ? 'nextSent' : 'next')}</button></div></form></main>`;
+  $('aform').onsubmit = e => { e.preventDefault(); if (last) sendForm(); else step(F.no + 1); };
+  scrollTo(0, 0); (focus && document.querySelector(`[data-q="${CSS.escape(focus)}"]`) || $('ftop')).focus();
+}
+/* klaidingas atsakymas parodomas prie paties klausimo */
+function checkPart() {
+  let first = null;
+  for (const q of F.form.sections[F.no]?.fields || []) { const e = $('e_' + q.id), code = wrong(q) || ($('q_' + q.id)?.validity.badInput ? 'bad_date' : ''); e.hidden = !code; e.textContent = code && T('errors.' + code); if (code) first ||= $('q_' + q.id); }
+  first?.focus(); return !first;
+}
+async function store(send) {
+  F.version = await api.form.save(F.version, F.v, send); F.dirty = false; if (!send) F.status = 'draft';
+}
+function formError(e) {
+  console.warn(e);
+  if (['conflict', 'denied'].includes(e.code)) { toast(errT(e)); return start(); }
+  for (const b of $('aform').querySelectorAll('button')) b.disabled = false; $('ferr').textContent = errT(e); $('ferr').hidden = false;
+}
+async function step(no, focus) {
+  if (!checkPart()) return;
+  try { if (F.dirty && F.status !== 'sent') { $('fgo').disabled = true; await store(false); } F.no = no; drawForm(focus); } catch (e) { formError(e); }
+}
+async function sendForm() {
+  if (!$('agree').checked) { $('ferr').textContent = T('ank.me.needAgree'); $('ferr').hidden = false; return $('agree').focus(); }
+  $('fgo').disabled = true;
+  try { await store(true); toast(T('ank.me.sent')); await start(); scrollTo(0, 0); } catch (e) { formError(e); }
+}
+async function leave() {
+  if (F.status !== 'sent' && F.dirty) { if (!checkPart()) return; try { await store(false); toast(T('ank.me.saved')); } catch (e) { return formError(e); } }
+  await start(); scrollTo(0, 0);
+}
+addEventListener('input', e => {
+  const id = e.target.dataset?.q; if (!id || !F) return; F.dirty = true; $('e_' + id).hidden = true;
+  F.v[id] = e.target.type === 'checkbox' ? [...document.querySelectorAll(`[data-q="${CSS.escape(id)}"]:checked`)].map(x => x.value) : e.target.value.trim();
+});
+addEventListener('beforeunload', e => { if (F?.dirty) e.preventDefault(); });
+
 const dlg = $('dlg');
 dlg.addEventListener('close', () => { dlg.innerHTML = ''; });
 const read = file => new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = no; r.readAsDataURL(file); });
@@ -82,9 +153,9 @@ function send(id) {
     dlg.close(); toast(T('atr.me.sent')); await start();
   };
 }
-const DO = { start, out: () => api.signOut(), close: () => dlg.close(), send: b => send(b.dataset.id) };
+const DO = { form: openForm, leave, prev: () => step(F.no - 1), goto: b => step(+b.dataset.i, b.dataset.id), start, out: () => api.signOut(), close: () => dlg.close(), send: b => send(b.dataset.id) };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'); if (b) DO[b.dataset.do](b); });
-addEventListener('focus', () => { if (me && !dlg.open) start(); });
+addEventListener('focus', () => { if (me && !dlg.open && !F) start(); });
 addEventListener('hashchange', () => { if (location.hash.startsWith('#k=')) start(); });
 start();
 })();

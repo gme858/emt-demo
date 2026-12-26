@@ -190,6 +190,15 @@ window.EMT = (() => {
       mine: async () => ok(await sb.rpc('my_selection')),
       send: async (doc, version, v) => ok(await sb.rpc('send_my_doc', { p_doc: doc, p_version: version, p_answer: v.answer || '', p_until: v.until || null, p_name: v.name || '', p_data: v.data || '' })),
     },
+    /* pilna nario anketa: pildo kandidatas, tikrina vedantis atranką; sveikatos dalis atiduodama atskirai */
+    form: {
+      mine: async () => ok(await sb.rpc('my_form')),
+      save: async (version, answers, send) => ok(await sb.rpc('save_my_form', { p_version: version, p_answers: answers, p_send: send })),
+      candidate: async id => ok(await sb.rpc('candidate_form', { p_id: id })),
+      check: async (id, version, good, comment) => ok(await sb.rpc('check_form', { p_id: id, p_version: version, p_ok: good, p_comment: comment })),
+      crew: async id => ok(await sb.rpc('crew_form', { p_crew: id })),
+      health: async id => ok(await sb.rpc('form_health', { p_form: id })),
+    },
     /* klinika: lentelės tiesiogiai neskaitomos, duomenų bazė atiduoda tik tai, ką žmogui leidžia jo pareigos klinikoje */
     clinic: {
       state: async id => ok(await sb.rpc('clinic_state', { p_id: id })),

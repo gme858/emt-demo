@@ -8,6 +8,8 @@ const t = (key, v = {}) => esc(T(key, v));
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 const when = x => new Date(x).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' });
 const modName = id => T('modules')[id]?.[0] || id, LEVELS = T('levels');
+/* teisė, kuri turi tik du lygius: nemato ir mato */
+const levelsOf = m => m === 'svk' ? LEVELS.slice(0, 2) : LEVELS;
 
 let access = null, team = null, notices = [], people = [], items = [], picked = '', logRows = [], logMore = false;
 
@@ -157,7 +159,7 @@ function person(p) {
     <label class="tip"><input type="checkbox" data-do="sys" data-key="sys" ${p.sys ? 'checked' : ''} ${self || (!p.active && !p.sys) ? 'disabled' : ''}><span><b>${t('sys')}</b><span>${t(self ? 'sysSelf' : 'sysNote')}</span></span></label>` : `<p class="tip">${t('moduleOnly')}</p>`}
     ${Object.keys(T('modules')).filter(canAdmin).map(m => {
       const level = p.levels[m] || 0, mine = items.filter(i => i.module === m);
-      return `<div class="mod"><div class="row"><h3>${esc(modName(m))}</h3><div class="lv" role="group" aria-label="${esc(modName(m))}">${LEVELS.map((name, l) => `<button data-do="level" data-m="${m}" data-l="${l}" data-key="l${m}${l}" aria-pressed="${l === level}" ${!team.sys && (l === 3 || level === 3) ? 'disabled' : ''}>${esc(name)}</button>`).join('')}</div></div>
+      return `<div class="mod"><div class="row"><h3>${esc(modName(m))}</h3><div class="lv" role="group" aria-label="${esc(modName(m))}">${levelsOf(m).map((name, l) => `<button data-do="level" data-m="${m}" data-l="${l}" data-key="l${m}${l}" aria-pressed="${l === level}" ${!team.sys && (l === 3 || level === 3) ? 'disabled' : ''}>${esc(name)}</button>`).join('')}</div></div>
         ${mine.length && level < 3 ? `<div class="ex">${mine.map(i => { const v = p.exceptions[i.id]; return `<label>${esc(i.name)}<select class="f ${v === undefined ? '' : 'on'}" data-do="item" data-id="${esc(i.id)}" data-key="i${esc(i.id)}"><option value="">${t('asModule')}</option>${LEVELS.slice(0, 3).map((n, l) => `<option value="${l}" ${l === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}</div>`;
     }).join('')}
     <p class="mut" style="margin-top:14px">${t('instantly')}</p>`;
