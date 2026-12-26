@@ -235,6 +235,13 @@ window.EMT = (() => {
       task: async (task, version, p) => ok(await sb.rpc('trip_save_task', { p_task: task, p_version: version, p })),
     },
     /* išvykos į užduotis misijos metu */
+    job: {
+      state: async id => ok(await sb.rpc('job_state', { p_id: id })),
+      brief: async id => ok(await sb.rpc('job_brief', { p_id: id })),
+      save: async (id, job, version, p) => ok(await sb.rpc('job_save', { p_id: id, p_job: job, p_version: version, p })),
+      add: async (id, list) => ok(await sb.rpc('job_add', { p_id: id, p_list: list })),
+      mark: async (job, day, state, note) => ok(await sb.rpc('job_mark', { p_job: job, p_day: day, p_state: state, p_note: note })),
+    },
     outing: {
       state: async id => ok(await sb.rpc('outing_state', { p_id: id })),
       brief: async id => ok(await sb.rpc('outing_brief', { p_id: id })),
