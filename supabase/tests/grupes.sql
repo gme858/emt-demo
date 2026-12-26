@@ -143,6 +143,37 @@ insert into bandymas.k select 'i', public.group_save('lt-emt', null, null, bandy
 select bandymas.lygu(bandymas.gr(bandymas.g('i')) ->> 'state', 'open', 'atšaukus galima įtraukti į kitą grupę');
 select bandymas.lygu((select count(*)::int from jsonb_array_elements(public.home_state('lt-emt') #> '{days,items}') x where x ->> 'k' = 'group' and x ->> 'ref' = bandymas.g('i')), 3, 'pradžios lange matosi visos dienos');
 
+-- Rezultatas įrašomas į mokymus
+reset role;
+insert into public.trainings (id, team_id, title, who, state, months, by_name) values ('t3', 'lt-emt', 'Įvadiniai', 'cand', 'open', 12, 'B');
+insert into public.training_parts (id, team_id, training_id, sort, kind, title) values ('d1', 'lt-emt', 't3', 1, 'text', 'Skaityti'), ('d2', 'lt-emt', 't3', 2, 'meet', 'Praktika');
+insert into public.candidates (id, team_id, name, role, stage) values ('k5', 'lt-emt', 'B Penktas', 'gydytojas', 'm'), ('k6', 'lt-emt', 'B Šeštas', 'gydytojas', 'm');
+create function bandymas.irasai(k text) returns integer language sql security definer as $$ select count(*)::int from public.training_passes where training_id = 't3' and (candidate_id = k or crew_id = k) $$;
+select bandymas.kaip('b.atr');
+insert into bandymas.k select 'j', public.group_save('lt-emt', null, null, bandymas.f('{"name": "Su praktika", "people": ["k5", "k6"], "course": "t3"}'));
+select bandymas.lygu(bandymas.kas(bandymas.g('j'), 'k5') -> 'studied', 'false'::jsonb, 'pasiruošimas neatliktas');
+select bandymas.praejo(bandymas.g('j'));
+select public.group_mark(bandymas.g('j'), 1, '[{"id": "k5", "result": "passed"}, {"id": "k6", "result": "absent"}]', false);
+select bandymas.lygu(bandymas.irasai('k5'), 0, 'nebaigus mokymų įrašo nėra');
+select public.group_mark(bandymas.g('j'), 2, '[]', true);
+select bandymas.lygu(bandymas.irasai('k5'), 1, 'baigusiam be paskyros įrašas sukurtas');
+select bandymas.lygu(bandymas.irasai('k6'), 0, 'neatvykusiam įrašo nėra');
+select public.group_mark(bandymas.g('j'), 3, '[{"id": "k5", "result": "passed", "note": "x"}]', true);
+select bandymas.lygu(bandymas.irasai('k5'), 1, 'pakartojus antro įrašo nėra');
+select public.group_mark(bandymas.g('j'), 4, '[{"id": "k5", "result": "failed"}]', true);
+select bandymas.lygu(bandymas.irasai('k5'), 0, 'pataisius įrašas atšauktas');
+select public.group_mark(bandymas.g('j'), 5, '[{"id": "k5", "result": "passed"}]', true);
+reset role;
+insert into public.crew (id, team_id, name, role) values ('n5', 'lt-emt', 'B Penktas', 'gydytojas');
+update public.candidates set crew_id = 'n5', status = 'member' where id = 'k5';
+select bandymas.lygu(bandymas.irasai('n5'), 1, 'tapus nariu įrašas nario kortelėje');
+select bandymas.kaip('b.mok');
+select public.group_mark(bandymas.g('j'), 6, '[{"id": "k5", "result": "absent"}]', true);
+select bandymas.lygu(bandymas.irasai('n5'), 0, 'pataisius ir nario įrašas atšauktas');
+select public.group_mark(bandymas.g('j'), 7, '[{"id": "k5", "result": "passed"}]', true);
+select bandymas.lygu(bandymas.irasai('n5'), 1, 'pažymėjus jau nariui įrašas jo kortelėje');
+select bandymas.lygu(bandymas.irasai('k1'), 0, 'kursas be praktinės dalies neužskaitomas');
+
 -- Nustatymai
 select bandymas.kaip('b.adm');
 select public.save_selection('lt-emt', public.selection_list('lt-emt') -> 'setup', jsonb_set(public.selection_list('lt-emt') -> 'setup', '{stages,2,group}', 'true'));
