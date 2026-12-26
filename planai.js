@@ -5,8 +5,9 @@ const $ = id => document.getElementById(id), api = window.EMT, L = window.LAIKAS
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), V = (key, v) => T('plan.' + key, v), s = (key, v) => esc(V(key, v));
 const errT = e => T('errors.' + e?.code) || T('errors.other');
-const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; }, dec = (n, d = 1) => String(Math.round(n * 10 ** d) / 10 ** d).replace('.', ','), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), half = v => Math.round(v * 2) / 2;
-const plural = (n, key) => V(key)[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 === 0 || n % 100 > 10 && n % 100 < 20 ? 2 : 1];
+const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; }, dec = (n, d = 1) => KALBA.dec(Math.round(n * 10 ** d) / 10 ** d), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), half = v => Math.round(v * 2) / 2;
+/* kitose kalbose dvi formos: 1 ir daugiau */
+const plural = (n, key) => V(key).length < 3 ? V(key)[n === 1 ? 0 : 1] : V(key)[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 === 0 || n % 100 > 10 && n % 100 < 20 ? 2 : 1];
 let access = null, team = null, hasMis = false;
 let M = null;          // plan_list: misija, teisės, planai
 let R = null, p = null; // atidaryto plano įrašas ir jo brėžinys
@@ -287,9 +288,9 @@ const SIDE = {
   },
   sign: () => {
     const all = signList(), may = R.sign && R.active && ui.no == null, cur = all.find(a => a.id === ui.sign) || all[0], lang = signLang(), n = z => all.filter(a => !z || a.size === z).reduce((x, a) => x + a.now, 0), S = k => V('sign.' + k); if (!cur) return ''; const [loc, en] = signText(cur);
-    const row = a => `<div class="srow${a === cur ? ' on' : ''}"><button type="button" data-do="signSee" data-id="${esc(a.id)}" data-key="signSee${esc(a.id)}"><b>${esc(a.lt)}</b><br><span class="mut">${esc([a.why, a.size].filter(Boolean).join(', '))}</span></button><div class="q">${may ? btn('signQ', '−', 'sq2', '-' + a.id, ` aria-label="${s('sign.less', { name: a.lt })}"${a.now ? '' : ' disabled'}`) : ''}<b>${a.now}</b>${may ? btn('signQ', '+', 'sq2', '+' + a.id, ` aria-label="${s('sign.more', { name: a.lt })}"`) : ''}</div>${may && a.q !== a.now ? btn('signBack', V('sign.back', { n: a.q }), 't', a.id) : ''}</div>`;
+    const row = a => `<div class="srow${a === cur ? ' on' : ''}"><button type="button" data-do="signSee" data-id="${esc(a.id)}" data-key="signSee${esc(a.id)}"><b>${esc(signName(a))}</b><br><span class="mut">${esc([a.why, a.size].filter(Boolean).join(', '))}</span></button><div class="q">${may ? btn('signQ', '−', 'sq2', '-' + a.id, ` aria-label="${s('sign.less', { name: signName(a) })}"${a.now ? '' : ' disabled'}`) : ''}<b>${a.now}</b>${may ? btn('signQ', '+', 'sq2', '+' + a.id, ` aria-label="${s('sign.more', { name: signName(a) })}"`) : ''}</div>${may && a.q !== a.now ? btn('signBack', V('sign.back', { n: a.q }), 't', a.id) : ''}</div>`;
     return boxed(S('need'), `<label>${s('sign.lang')}<select class="f" data-in="lang" data-key="lang"${may ? '' : ' disabled'}>${Object.entries(V('sign.langs')).map(([k, x]) => `<option value="${k}"${k === lang ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label><p><b>${s('sign.total', { n: n(), a3: n('A3'), a4: n('A4') })}</b></p>${may ? '' : `<p class="mut">${s('sign.only')}</p>`}<label class="chk row"><input type="checkbox" data-in="a4" data-key="a4" style="width:22px;height:22px"${ui.a4 ? ' checked' : ''}>${s('sign.a4')}</label>${btn('signPrint', V('sign.allGo', { n: n() }), 'g', 'all', n() ? '' : ' disabled')}<p class="mut">${s('sign.arrows')}</p>${may && all.some(a => a.q !== a.now) ? btn('signReset', S('reset'), 't') : ''}`)
-      + boxed(cur.lt, `<div class="signp" id="signp">${signSvg(cur, ui.dir)}</div>${cur.pic === 'arrow' ? `<label>${s('sign.dir')}<select class="f" data-in="dir" data-key="dir">${Object.entries(V('sign.dirs')).map(([k, x]) => `<option value="${k}"${k === ui.dir ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` : ''}
+      + boxed(signName(cur), `<div class="signp" id="signp">${signSvg(cur, ui.dir)}</div>${cur.pic === 'arrow' ? `<label>${s('sign.dir')}<select class="f" data-in="dir" data-key="dir">${Object.entries(V('sign.dirs')).map(([k, x]) => `<option value="${k}"${k === ui.dir ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` : ''}
         ${may ? `<label>${s('sign.local')}<input class="f" data-in="txLoc" data-id="${esc(cur.id)}" data-key="txLoc" maxlength="120" value="${esc(loc)}"></label><label>${s('sign.en')}<input class="f" data-in="txEn" data-id="${esc(cur.id)}" data-key="txEn" maxlength="120" value="${esc(en)}"></label>` : ''}${!loc || !en ? `<p class="err">${s('sign.noTr')}</p>` : ''}<p class="mut">${s('sign.check')}</p>${btn('signPrint', S('one'), '', cur.id)}${may && cur.g === 'own' ? btn('signDrop', S('remove'), 't bad', cur.id) : ''}`)
       + [...new Set(all.map(a => a.g))].map(g => boxed(V('sign.groups')[g], `<div>${all.filter(a => a.g === g).map(row).join('')}</div>`)).join('') + (may ? boxed('', btn('signOwn', S('addOwn'), 'g')) : '');
   },
@@ -308,6 +309,8 @@ function signText(a) {
   const mine = R.signs.tx?.[a.id] || {}, lang = signLang(), tr = a.name ? V('sign.names')[a.name.toLowerCase()] : V('sign.tx')[a.id]?.slice(1), ready = l => l === 'lt' ? a.lt : l === 'oth' ? '' : tr?.[LI[l] - 1] || '';
   return [mine[lang] ?? ready(lang), mine.en ?? ready('en')];
 }
+/* kaip ženklas vadinamas sąraše: kitomis kalbomis – angliškai */
+const signName = a => KALBA.now === 'lt' ? a.lt : signText(a)[1] || a.lt;
 const wrapText = (x, m) => x.split(/\s+/).filter(Boolean).reduce((o, w) => { const l = o[o.length - 1]; if (l && (l + ' ' + w).length <= m) o[o.length - 1] = l + ' ' + w; else o.push(w); return o; }, []);
 function signSvg(a, dir = 'r', cls = '') {
   const [loc, en] = signText(a), same = loc.trim().toLowerCase() === en.trim().toLowerCase(), l1 = wrapText(loc || en || a.lt, 17), l2 = loc && !same ? wrapText(en, 28) : [], fit = (l, max, m, w) => Math.min(max, 186 / (Math.max(...l.map(x => x.length), m) * w)), f1 = Math.min(fit(l1, 32, 1, .56), 88 / Math.max(1, l1.length) / 1.12), f2 = l2.length ? Math.min(fit(l2, 17, 1, .52), 38 / l2.length / 1.15) : 0;
