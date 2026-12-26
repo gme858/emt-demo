@@ -7,7 +7,7 @@ const t = (key, v = {}) => esc(T(key, v)), k = (key, v) => t('kom.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, roleName = r => T('mis.roles')[r] || r, kindName = d => T('kom.kinds')[d.kind] || d.kind;
 
-let access = null, team = null, state = null, card = null, sheet = null, photo = null, cardOf = '', find = '', role = '';
+let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, cardOf = '', find = '', role = '';
 const open1 = () => state?.crew.find(c => c.id === location.hash.slice(1)), canEdit = () => state.level >= 2;
 
 let toastTimer = 0;
@@ -29,9 +29,9 @@ async function start() {
 async function load() {
   const next = await api.crew.list(team.id), id = location.hash.slice(1), c = next.level >= 2 && next.crew.some(c => c.id === id) ? await api.crew.card(id) : null;
   const has = next.crew.some(c => c.id === id), old = photo?.id === id ? photo : null;
-  const [f, ph] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0)]) : [null, null];
+  const [f, ph, fs] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id)]) : [null, null, null];
   state = next; if (location.hash.slice(1) !== id) return;
-  sheet = f; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
+  sheet = f; files = fs; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
 const quiet = () => { if (team && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
@@ -77,13 +77,25 @@ function picture(c, edit) {
   const p = photo?.id === c.id ? photo : null; if (!p || (!p.data && !edit)) return '';
   return `<div class="pic">${p.data ? `<img src="data:image/jpeg;base64,${p.data}" alt="${k('photo.alt', { name: c.name })}">` : `<span>${k('photo.none')}</span>`}${edit ? `<button class="b" data-do="photo" data-key="photo">${k(p.data ? 'photo.change' : 'photo.add')}</button>` : ''}</div>`;
 }
+/* kopijos prie dokumento eilutės: mygtukas atidaro, sveikatos dokumentų be teisės atidaryti negalima */
+const filesOf = kind => files?.files.filter(f => f.kind === kind) || [];
+function fileRow(list, label) {
+  const open = list.filter(f => f.open);
+  return !list.length ? '' : `<span class="files">${open.map(f => `<button class="b" data-do="openFile" data-id="${esc(f.id)}" data-key="f${esc(f.id)}" aria-label="${k('files.open')}: ${esc(label)}, ${esc(f.name)}">${k('files.open')}: ${esc(f.name || label)}</button>`).join('')}${open.length < list.length ? `<span class="mut">${k('files.closed')}</span>` : ''}</span>`;
+}
+function otherFiles(edit) {
+  const list = filesOf(null); if (!files || (!edit && !list.length)) return '';
+  return `<section class="box"><div class="row" style="margin-bottom:12px"><div class="grow"><h3>${k('files.other')}</h3><p class="mut">${k('files.otherNote')}</p></div>${edit ? `<button class="b" data-do="addFile" data-key="addFile">${k('files.add')}</button>` : ''}</div>
+    ${list.map(f => `<div class="li"><span class="grow"><b>${esc(f.title)}</b><span class="mut sub">${k('files.info', { date: L.show(f.at, L.HOME), by: f.by })}</span></span>${edit ? `<button class="b" data-do="dropFile" data-id="${esc(f.id)}" data-key="x${esc(f.id)}" aria-label="${k('files.remove')}: ${esc(f.title)}">${k('files.remove')}</button>` : ''}${fileRow([f], f.title)}</div>`).join('') || `<p class="mut">${k('files.none')}</p>`}</section>`;
+}
 function drawCard(c) {
   const edit = canEdit(), bad = blocks(c), soon = todo(c).filter(d => !bad.includes(d) && d.state === 'baigiasi'), v = cardOf === c.id ? card.data.card : null;
   const list = a => a.map(d => kindName(d).toLowerCase()).join(', '), row = f => `<dt>${esc(T('kom.fields')[f])}</dt><dd${v[f] ? '' : ' class="mut"'}>${v[f] ? link(f, v[f]) : k('empty')}</dd>`;
   shell(`<a class="back" href="#">← ${k('all')}</a>
     <div class="row head">${picture(c, edit)}<div class="grow"><h2>${esc(c.name)}</h2><p class="mut">${roles(c)}</p></div>${edit && v ? `<button class="b" data-do="edit">${t('edit')}</button>` : ''}</div>
     <section class="box can${!c.active ? '' : c.ok ? ' yes' : ' no'}"><h3>${!c.active ? k('off') : c.ok ? k('can') : k('cannot')}</h3>${c.active && bad.length ? `<p>${k('why', { list: list(bad) })}</p>` : ''}${c.active && soon.length ? `<p>${k('soon', { list: list(soon) })}</p>` : ''}</section>
-    <section class="box"><h3>${k('docs')}</h3><p class="mut" style="margin:-6px 0 8px">${k('docsNote')}</p>${c.docs.map(d => `<div class="li"><span class="grow"><b>${esc(kindName(d))}</b>${d.travel ? ` <span class="mut">${k('must')}</span>` : ''}<span class="mut sub">${d.checked ? k('checked', { date: d.checked, by: d.by }) : ''}</span></span><span class="tag ${{ good: 'good', soon: 'soon', bad: '', none: 'none' }[tone(d)]}">${esc(stateText(d))}</span>${edit ? `<button class="b" data-do="doc" data-kind="${d.kind}" data-key="d${d.kind}" aria-label="${k('mark')}: ${esc(kindName(d))}">${k('mark')}</button>` : ''}</div>`).join('')}</section>
+    <section class="box"><h3>${k('docs')}</h3><p class="mut" style="margin:-6px 0 8px">${k('docsNote')}</p>${c.docs.map(d => `<div class="li"><span class="grow"><b>${esc(kindName(d))}</b>${d.travel ? ` <span class="mut">${k('must')}</span>` : ''}<span class="mut sub">${d.checked ? k('checked', { date: d.checked, by: d.by }) : ''}</span></span><span class="tag ${{ good: 'good', soon: 'soon', bad: '', none: 'none' }[tone(d)]}">${esc(stateText(d))}</span>${edit ? `<button class="b" data-do="doc" data-kind="${d.kind}" data-key="d${d.kind}" aria-label="${k('mark')}: ${esc(kindName(d))}">${k('mark')}</button>` : ''}${fileRow(filesOf(d.kind), kindName(d))}</div>`).join('')}</section>
+    ${otherFiles(edit)}
     ${sheet && (sheet.parts || sheet.see_health) ? `<section class="box"><h3>${t('ank.title')}</h3><div class="row"><p class="grow mut">${t('ank.checked', { date: sheet.checked })}</p><button class="b" data-do="sheet" data-key="sheet">${t('ank.open')}</button></div></section>` : ''}
     ${!edit ? `<p class="tip">${k('hidden')}</p>` : !v ? `<p class="mut">${t('loading')}</p>` : `<section class="box"><h3>${k('contacts')}</h3><dl>${['phone', 'email', 'workplace', 'position', 'langs', 'licence_no'].map(row).join('')}</dl></section>
     <section class="box"><h3>${k('kin')}</h3><p class="mut" style="margin:-6px 0 12px">${k('kinNote')}</p><div class="kins">${[1, 2].map(n => v[`kin${n}_name`] || v[`kin${n}_phone`] || n === 1 ? `<dl>${['name', 'rel', 'phone'].map(f => row(`kin${n}_${f}`)).join('')}</dl>` : '').join('')}</div></section>
@@ -92,6 +104,7 @@ function drawCard(c) {
 const link = (f, v) => f === 'email' ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : f.endsWith('phone') ? `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>` : esc(v);
 function logText({ action, detail: d }) {
   if (action === 'doc') return T('kom.logs.' + (d.until ? 'docUntil' : 'doc'), { kind: kindName(d), date: d.until });
+  if (action.startsWith('file')) return T('kom.logs.' + action, { kind: d.kind ? kindName(d) : d.title });
   const w = key => T('kom.logWhat.' + key, key === 'role' ? { from: roleName(d.role.from), to: roleName(d.role.to) } : {});
   if (action === 'edited' && Object.keys(d).length === 1 && 'active' in d) return w(d.active ? 'on' : 'off');
   if ('photo' in d) return w(d.photo ? 'photo' : 'photoOff');
@@ -127,17 +140,58 @@ function editMember(c, was) {
     toast(T('saved')); await load();
   });
 }
+const fileField = more => `<label>${k(more ? 'files.fileMore' : 'files.file')}<input class="f" style="padding-top:10px" type="file" name="file" accept="application/pdf,image/jpeg,image/png"></label>`;
+const base64 = file => new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = no; r.readAsDataURL(file); });
+/* nuotrauka sumažinama iki skaitomo dydžio ir netenka vietos duomenų, PDF siunčiamas toks, koks yra; grąžina klaidos tekstą arba nieko */
+async function upload(id, file, f) {
+  let data, name = file.name;
+  if (file.type.startsWith('image/')) {
+    try { data = (await openPicture(file, 2200)).toDataURL('image/jpeg', .85); } catch (e) { console.warn(e); return T('errors.bad_photo'); }
+    data = data.slice(data.indexOf(',') + 1); name = name.replace(/\.\w+$/, '') + '.jpg';
+  } else { if (file.size > 5242880) return T('errors.big_file'); data = await base64(file); }
+  await api.crew.addFile(id, { ...f, name, data });
+}
+function addFile() {
+  const c = open1();
+  form(T('kom.files.add'), `<p class="mut">${k('demo')}</p><label>${k('files.title')}<input class="f" name="title" maxlength="120" autocomplete="off"></label>${fileField()}`, T('save'), async data => {
+    const title = data.get('title').trim(), file = data.get('file'); if (!title) return T('errors.need_title'); if (!file?.size) return T('errors.need_file');
+    const bad = await upload(c.id, file, { title }); if (bad) return bad; toast(T('saved')); await load();
+  });
+}
+function dropFile(b) {
+  const f = files.files.find(x => x.id === b.dataset.id);
+  form(T('kom.files.sure'), `<p>${k('files.sureText', { name: f.title || f.name || kindName(f) })}</p>`, T('kom.files.remove'), async () => { await api.crew.dropFile(f.id); toast(T('saved')); await load(); });
+}
+/* nuotrauka parodoma lange, PDF atidaromas naujame skirtuke; į kompiuterį niekas neišsaugoma */
+async function openFile(b) {
+  const f = files.files.find(x => x.id === b.dataset.id), tab = f.type === 'application/pdf' ? window.open('', '_blank') : null; b.disabled = true;
+  try {
+    const r = await api.crew.file(f.id);
+    if (r.type.startsWith('image/')) {
+      dlg.className = 'wide'; dlg.innerHTML = `<div class="in"><h2>${esc(f.title || kindName(f))}</h2><p class="mut">${k('files.opens')}</p><img class="scan" alt="${esc(f.name)}" src="data:${esc(r.type)};base64,${esc(r.data)}"><div class="ft"><button class="b p" data-do="close">${t('done')}</button></div></div>`;
+      dlg.showModal(); dlg.scrollTop = 0;
+    } else {
+      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.data), x => x.charCodeAt(0))], { type: 'application/pdf' }));
+      if (tab) tab.location = url; else location.assign(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  } catch (e) { tab?.close(); console.warn(e); toast(errT(e)); }
+  b.disabled = false;
+}
 function editDoc(c, d) {
-  form(kindName(d), `${d.yearly ? `<p>${k('yearly')}</p>` : `<label>${k(d.dated ? 'until' : 'untilOpt')}<input class="f" type="date" name="until" value="${esc(d.until)}"></label>`}`, T('kom.docSave'), async data => {
+  const had = filesOf(d.kind);
+  form(kindName(d), `${d.yearly ? `<p>${k('yearly')}</p>` : `<label>${k(d.dated ? 'until' : 'untilOpt')}<input class="f" type="date" name="until" value="${esc(d.until)}"></label>`}${had.length ? `<div><b>${k('files.have')}</b>${had.map(f => `<div class="li"><span class="grow">${esc(f.name || kindName(d))}<span class="mut sub">${k('files.info', { date: L.show(f.at, L.HOME), by: f.by })}</span></span><button type="button" class="b" data-do="dropFile" data-id="${esc(f.id)}" aria-label="${k('files.remove')}: ${esc(f.name)}">${k('files.remove')}</button></div>`).join('')}</div>` : ''}${!files || files.unfiled.includes(d.kind) ? '' : fileField(had.length)}`, T('kom.docSave'), async data => {
     const until = data.get('until') || ''; if ($('dform').elements.until?.validity.badInput || (d.dated && !until)) return T('kom.needDate');
+    const file = data.get('file');
+    if (file?.size) { const bad = await upload(c.id, file, { kind: d.kind }); if (bad) return bad; $('dform').elements.file.value = ''; }
     await api.ready.doc(c.id, d.kind, until); toast(T('saved')); await load();
   });
 }
 
 /* Nuotrauka apkarpoma čia, į duomenų bazę siunčiamas tik rezultatas: 1000 × 1000 taškų JPG, be originale buvusių vietos ir telefono duomenų */
 const PW = 1000, PH = 1000, MIN = 450; /* 450 taškų – apie 38 mm spausdinant 300 taškų colyje */
-async function openPicture(file) {
-  const b = await createImageBitmap(file), s = Math.min(1, 3000 / Math.max(b.width, b.height)), e = document.createElement('canvas');
+async function openPicture(file, max = 3000) {
+  const b = await createImageBitmap(file), s = Math.min(1, max / Math.max(b.width, b.height)), e = document.createElement('canvas');
   e.width = Math.max(1, Math.round(b.width * s)); e.height = Math.max(1, Math.round(b.height * s));
   const g = e.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, e.width, e.height); g.drawImage(b, 0, 0, e.width, e.height); b.close();
   return e;
@@ -186,13 +240,13 @@ function showSheet() {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), photo: editPhoto, photoOff: removePhoto, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
+  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });
 addEventListener('input', e => { if (e.target.id === 'find') find = e.target.value; else if (e.target.id === 'role') role = e.target.value; else return; $('rows').innerHTML = rows(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; photo = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
+addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; photo = null; files = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
 addEventListener('focus', () => { if (document.activeElement?.id !== 'find') quiet(); }); addEventListener('online', quiet);
 start();
 })();
