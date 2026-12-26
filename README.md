@@ -99,6 +99,20 @@ Bandymai: `supabase/tests/zurnalas.sql`.
 
 Bandymai: `supabase/tests/moduliai.sql`.
 
+### Aplinkos
+
+Kiekviena komanda dirba savo aplinkoje (`teams`). „Administravimas“ → „Aplinkos“ (`aplinkos.js`, `aplinkos.tekstai.js`, migracija `20270716000000_aplinkos.sql`) mato tik **platformos administratorius** (`platform_admins`). Juo tampama tik SQL komanda: `insert into public.platform_admins (user_id) select user_id from public.members where username = '<vardas>';`
+
+- **Nauja aplinka** (`env_create`) gauna pradinius nustatymus (atrankos etapai, misijos aplankai, komandos sudėtis, pažymėjimas, inventorius) ir iškart atidaroma 24 val. pagalba, kad kūrėjas pakviestų pirmąjį administratorių.
+- **Pagalba** (`help_start`, `team_help`): 24 val. leidžia tvarkyti kitos komandos paskyras ir teises bei matyti jos žurnalą. `private.is_sys` ir `private.my_teams` padedančiajam atsako „ne“, todėl nauja funkcija jam uždaryta savaime; atveria tik `private.runs`. Veiksmai žurnale pažymimi `help`, apie juos pranešama komandos administratoriams. **Žinoma riba:** kas tvarko paskyras, gali sukurti paskyrą su teisėmis arba pakeisti slaptažodį ir taip pamatyti turinį. Uždrausti to negalima, todėl tai visada matoma.
+- **Užšaldyta** ir **archyvuota** aplinka tik skaitoma. Tai saugo trigeris `frozen_lock`, kurį `private.lock_teams()` uždeda kiekvienai lentelei su nuoroda į komandą. Naujos lentelės migracijos pabaigoje kviesti `select private.lock_teams();`. Žurnalai pildomi toliau.
+- **Išjungti vartotojus** (`bulk_off`, `bulk_undo`): platformos administratoriai praleidžiami, o atšaukus įjungiami tik to veiksmo išjungti žmonės.
+- **Organizacijos kortelė** yra `team_envs.org`; laukas pridedamas `aplinkos.js` sąraše `FIELDS` ir `aplinkos.tekstai.js`.
+- Suėjus duomenų saugojimo terminui sistema tik primena, pati nieko netrina.
+- Kitai komandai dar netinka: tik lietuviški tekstai, Lietuvos laikas, pažymėjimo spalvos, o biudžeto langas veikia tik `lt-nor` projektui.
+
+Bandymai: `supabase/tests/aplinkos.sql`.
+
 ### Teisių bandymai
 
 Teises tikrina duomenų bazė, ne tik puslapis. Taisyklių bandymai: `supabase/tests/teises.sql`. Keitus taisykles, juos būtina paleisti bandomojoje duomenų bazėje.
@@ -176,6 +190,19 @@ Išvykusios rotacijos užraktas (migracija `20270701000000_rotaciju_uzraktas.sql
 - Pasirašytas nuorašas ir kopija nekeičiami, pakeitimai saugomi atskirai ir spausdinami po sudėtimi.
 
 Bandymai: `supabase/tests/rotacijos.sql`.
+
+### Bendri dokumentai
+
+`bendri.html[#<dokumentas>]` (`bendri.js`, `bendri.css`, `bendri.tekstai.js`, modulis `bib`) – SOP, tvarkos, formos visai komandai ir prašymas su jais susipažinti iki termino. Migracija `20270717000000_bendri_dokumentai.sql` (pradžioje surašytos taisyklės), lentelės `lib_docs`, `lib_files`, `lib_reads`, funkcijos `lib_*`. Kiti dokumentai yra kitur: misijos aplankai – `dokumentai.html`, narių asmeniniai – Personale.
+
+- Skaito visa komanda be jokios teisės (`private.lib_people`, lange `team.lib`), kandidatai – ne. Teisė `bib`: „Keičia“ kelia dokumentus ir mato skaičius, „Administruoja“ dar mato vardus, primena ir atsisiunčia ataskaitą. Lygio „Mato“ nėra.
+- Susipažįstama su konkrečia versija. Įkeliant naują pasirenkama, ar prašyti visų iš naujo (`lib_docs.must_no`). „Susipažinau“ priimama tik atidarius naujausią versiją.
+- Vėliau už prašymą atsiradęs žmogus turi bent 14 dienų.
+- Laiškų ir SMS sistema nesiunčia: primenama pradžios lange ir „Mano darbuose“ (`private.work_reads`), o „Priminti“ paruošia laišką administratoriaus pašto programai.
+- Failai šifruojami kaip kiti, todėl pakeitus sąrašą `DO` funkciją `saugykla` reikia įdiegti iš naujo. Kodo iš telefono skaitantiems nereikia, todėl asmens ir pacientų duomenų čia nekelti.
+- Į misijos serverį nekeliauja.
+
+Bandymai: `supabase/tests/bendri.sql`.
 
 ### Komandos sudarymas
 
@@ -281,6 +308,18 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Trumpi išėjimai („Išeinu trumpam“) ir darbas klinikoje – `away`, vietos ir laikai `away_rules` (migracija `20270715000000_trumpi_isejimai.sql`): be leidimo ir be grįžimo patvirtinimo, vienu metu žmogus yra vienoje vietoje, o išvykus į užduotį trumpas išėjimas užbaigiamas trigeriu. Įrašai netrinami, bet budintis mato tik pastarosios paros, narys – tik savo. Dalių tvarką kiekvienas keičia sau (`localStorage`).
 - Į misijos serverį išvykos dar nekeliauja, todėl jame šis langas ir nuorodos į jį nerodomi (`EMT_CONFIG.base`).
 - Bandymai: `supabase/tests/isvykos.sql`.
+
+### Misijos užduotys
+
+`uzduotys.html#<misija>` – vienkartiniai ir kasdien pasikartojantys darbai vietoje. Vykimo ir atvykimo darbai (`trip_tasks`) yra atskirai. Taisyklės aprašytos migracijos `20270721000000_misijos_uzduotys.sql` pradžioje.
+
+- `mission_jobs` – užduotis, `mission_job_marks` – jos žymėjimas konkrečią dieną. Diena skaičiuojama misijos vietos laiku (`private.job_day`).
+- Skiria galintis keisti misiją, jos vadovas ir budintis. Pažymi tas, kam skirta, arba galintis skirti. Kiti nariai svetimų užduočių nemato, stebėtojai mato, bet nežymi.
+- Kasdienė užduotis, kurios šiandienos laikas jau praėjęs, prasideda rytoj. Atgal galima pažymėti tik vakarykštę.
+- Niekas netrinama: išimta užduotis lieka su `active = false`. Kasdienių „atlikta“ į misijos žurnalą nerašoma.
+- Pavyzdžiai lange („Pridėti iš pavyzdžių“) yra tik pasiūlymas, tai ne SOP sąrašas.
+- Į misijos serverį užduotys dar nekeliauja, todėl jame šis langas nerodomas (`EMT_CONFIG.base`).
+- Bandymai: `supabase/tests/uzduotys.sql`.
 
 ## Misijos serveris (bazėje be interneto)
 

@@ -1,5 +1,5 @@
 -- Misijos užduotys: vienkartiniai ir kasdien pasikartojantys darbai vietoje. Vykimo ir atvykimo darbai (trip_tasks) yra atskirai.
--- Paleidžiama vieną kartą po 20270715000000_trumpi_isejimai.sql.
+-- Paleidžiama vieną kartą po 20270717000000_bendri_dokumentai.sql.
 --
 -- Taisyklės:
 --  * užduotis skiriama rolei (tada pasikeitus pamainai ji nepasimeta), konkrečiam žmogui arba visai komandai;
@@ -173,3 +173,6 @@ end $do$;
 
 revoke execute on function private.job_day(text), private.job_mine(public.mission_jobs, text), private.jobs_open(text), private.work_jobs(text), public.job_state(text), public.job_brief(text), public.job_save(text, text, integer, jsonb), public.job_add(text, jsonb), public.job_mark(text, date, text, text) from public, anon, authenticated;
 grant execute on function public.job_state(text), public.job_brief(text), public.job_save(text, text, integer, jsonb), public.job_add(text, jsonb), public.job_mark(text, date, text, text) to authenticated;
+
+-- Užšaldytoje aplinkoje šios lentelės taip pat nesikeičia
+select private.lock_teams();

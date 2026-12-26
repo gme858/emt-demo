@@ -73,6 +73,8 @@ select public.login_failed('mano-slaptazodis-ne-tame-lauke') from generate_serie
 select bandymas.kaip('z.adminas');
 select bandymas.lygu((select count(*)::int from jsonb_array_elements(bandymas.sar('login', 'z.misijos')) x where x ->> 'action' = 'login_failed'), 20, 'vienam zmogui irasoma iki 20 bandymu per valanda');
 select bandymas.lygu(bandymas.sar('login', 'z.misijos') -> 0 -> 'detail', '{"ip": "198.51.100.9", "limit": true, "device": "Kita naršyklė"}'::jsonb, 'paskutinis pazymimas, adreso suklastoti antraste negalima');
+-- Tokie bandymai komandos neturi, todėl, kai komandų kelios, juos mato tik platformos administratorius
+reset role; insert into public.platform_admins (user_id) select user_id from public.members where username = 'z.adminas'; select bandymas.kaip('z.adminas');
 select bandymas.lygu((select count(*)::int from jsonb_array_elements(bandymas.sar('login')) x where x ->> 'action' = 'login_failed' and x ->> 'by' = ''), 60, 'nezinomu vardu bandymai ribojami');
 select bandymas.lygu(bandymas.sar()::text like '%mano-slaptazodis%', false, 'neteisingai ivestas vardas neirasomas');
 

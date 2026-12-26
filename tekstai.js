@@ -5,7 +5,7 @@ window.TEKSTAI = {
     modules: {
       proj: ['Projektai', 'Biudžetas, pirkimai, vykdymas'], inv: ['Inventorius', 'Prekės, dėžės, galiojimas, siuntos'], kvs: ['Kontroliuojami vaistai', 'Jų pavadinimai, kiekiai ir vietos inventoriuje'],
       kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], atr: ['Atranka', 'Kandidatai, jų dokumentai, kelias iki nario'],
-      svk: ['Narių sveikata', 'Kraujo grupė, skiepai, vaistai, alergijos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
+      svk: ['Narių sveikata', 'Kraujo grupė, skiepai, vaistai, alergijos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'], bib: ['Bendri dokumentai', 'SOP, tvarkos, formos visai komandai'],
     },
     levels: ['Nemato', 'Mato', 'Keičia', 'Administruoja'],
 
@@ -36,6 +36,7 @@ window.TEKSTAI = {
     waiting: 'Laukia Jūsų', waitingCount: 'Pranešimų: {n}', waitingChecks: 'Reikia patikrinti: {n}',
     workTitle: 'Kas laukia Jūsų', workText: 'Čia susirenka patvirtinimai, užduotys ir pranešimai iš visų aplikacijų.',
     approvals: 'Laukia mano sprendimo', approvalsNone: 'Šiuo metu niekas nelaukia.', workCheck: 'Patikrinkite: {list}', workForm: 'pilna nario anketa', workSince: 'laukia nuo {date}', workOpen: 'Tikrinti', workOpenOf: 'Tikrinti: {name}', workFailed: 'Nepavyko sužinoti, kas laukia. Atnaujinkite puslapį.', talks: 'Pokalbiai su kandidatais', talkPlan: 'Nuspręskite, ar pokalbis bus, ir suplanuokite jo laiką.', talkMissed: 'Pokalbis neįvyko. Suplanuokite kitą laiką.', talkDue: 'Įrašykite pokalbio rezultatą.', talkAt: 'Pokalbis {at}', talkRemote: 'nuotoliu', talkOpen: 'Atidaryti', waitingTalks: 'Pokalbių: {n}', tasks: 'Mano užduotys', tasksNone: 'Jums paskirtų misijos darbų nėra.', taskDue: 'Atlikti iki {date}', taskLate: 'Vėluoja, iki {date}', taskOpen: 'Misija', taskOpenOf: 'Atidaryti misiją: {name}', waitingTasks: 'Užduočių: {n}',
+    reads: 'Susipažinkite su dokumentais', readDue: '{name}, iki {date}', readLate: '{name}, terminas buvo {date}', readBy: 'Susipažinti iki {date}', readWas: 'Terminas buvo {date}', readMore: 'ir dar {n}', readOpen: 'Skaityti',
     notices: 'Pranešimai', noticesNone: 'Naujų pranešimų nėra.', ownChange: '{who} pakeitė savo paties teises', viewLimit: 'Neįprastai daug atidarytų dokumentų: {who}', ok: 'Susipažinau',
 
     /* modulių jungikliai; parts – misijos dalys, kurias galima išjungti atskirai */
@@ -45,7 +46,7 @@ window.TEKSTAI = {
       off: 'Išjungtas', partOff: 'Išjungta', offBy: 'Išjungė {by}, {at}.', turnOff: 'Išjungti', turnOn: 'Įjungti', turnOffOf: 'Išjungti: {name}', turnOnOf: 'Įjungti: {name}',
       stopOff: 'Pirmiausia išjunkite: {list}. Be šio modulio jie neveikia.', stopOn: 'Pirmiausia įjunkite: {list}.', atBase: 'Misija susieta su misijos serveriu. Išjungti bus galima, kai ji bus grąžinta arba serveris pažymėtas prarastu.',
       with: { mis: 'Kartu išsijungia Klinika, Vykimas ir atvykimas bei Misijos dokumentai.', kom: 'Kartu išsijungia nario pažymėjimai ir narių sveikatos duomenys.', inv: 'Kartu išsijungia kontroliuojamų vaistų sąrašas.', atr: 'Kandidatai nebegalės atidaryti savo puslapio, neveiks ir išsiųstos nuorodos.' },
-      people: 'Teisę turi žmonių: {n}.', use: { mis: 'Nebaigtų misijų ir pratybų: {n}.', kli: 'Neišvykusių pacientų: {n}.', vyk: 'Neatliktų užduočių: {n}.', dok: 'Įkeltų dokumentų: {n}.', kom: 'Aktyvių narių: {n}.', atr: 'Vykstančių atrankų: {n}.', inv: 'Neužbaigtų siuntų: {n}.' },
+      people: 'Teisę turi žmonių: {n}.', use: { mis: 'Nebaigtų misijų ir pratybų: {n}.', kli: 'Neišvykusių pacientų: {n}.', vyk: 'Neatliktų užduočių: {n}.', dok: 'Įkeltų dokumentų: {n}.', kom: 'Aktyvių narių: {n}.', atr: 'Vykstančių atrankų: {n}.', inv: 'Neužbaigtų siuntų: {n}.', bib: 'Įkeltų dokumentų: {n}.' },
       hidden: 'Išjungti moduliai čia nerodomi: {list}. Jų teisės išsaugotos.',
     },
 
@@ -181,7 +182,11 @@ window.TEKSTAI = {
       logs: { base_prepared: 'paruošė perdavimą į misijos serverį', base_lost: 'pažymėjo, kad misijos serveris prarastas', callout: 'išsiuntė parodomąją apklausą ({what}), žmonių: {n}', rotationNew: 'pridėjo {n} rotaciją ({from} – {to})', rotation: 'pakeitė {n} rotacijos datas ({from} – {to})', created: 'sukūrė misiją', edited: 'pakeitė: {what}', stage: 'pakeitė etapą: „{from}“ → „{to}“' }, fields: { name: 'pavadinimą', country: 'šalį', place: 'vietą', notified_on: 'žinios datą', situation: 'aprašymą', requested_at: 'prašymo gavimo laiką', comp: 'komandos sudėtį', lead: 'misijos vadovą', tz: 'laiko juostą', clocks: 'laikrodžius' },
     },
 
+    frozenBand: { frozen: 'Aplinka užšaldyta.', archived: 'Aplinka archyvuota.' }, frozenNote: 'Duomenis galima tik peržiūrėti, keisti negalima.',
+
     errors: {
+      team_frozen: 'Aplinka užšaldyta arba archyvuota, todėl duomenis galima tik peržiūrėti.', bad_reason: 'Įrašykite priežastį, bent 5 ženklus.', own_team: 'Tai Jūsų komanda, pagalbos jai atidaryti nereikia.', bad_env_name: 'Įrašykite pavadinimą, 3–80 ženklų.', env_taken: 'Tokia aplinka jau yra.',
+      bad_short: 'Trumpinys: 2–8 lotyniškos raidės ar skaitmenys, pirma raidė.', bad_keep: 'Saugojimo terminas turi būti nuo 0 iki 600 mėnesių.', env_at_base: 'Komandos misija dabar misijos serveryje. Pirmiausia ją grąžinkite į debesį.', nobody: 'Nėra ką išjungti: visi vartotojai jau išjungti.',
       module_off: 'Ši dalis komandai išjungta. Įjungti gali sistemos administratorius.', module_needs: 'Pirmiausia įjunkite modulį, be kurio ši dalis neveikia.', module_needed: 'Pirmiausia išjunkite Misijas ir Atranką: be Personalo jos neveikia.', module_at_base: 'Misija susieta su misijos serveriu. Išjungti bus galima, kai ji bus grąžinta arba serveris pažymėtas prarastu.',
       box_state: 'Serverio būsena ką tik pasikeitė. Atnaujinkite puslapį.', box_old: 'Serveris įdiegtas su ankstesne versija. Pirma jį reikia atnaujinti.',
       lead_rights: 'Misijos vadovu gali būti tik tas, kas gali keisti šią misiją.',

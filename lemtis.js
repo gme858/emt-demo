@@ -9,7 +9,8 @@ const errT = e => T('errors.' + e?.code) || T('errors.other');
 const when = x => new Date(x).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' });
 const modName = id => (T('modules')[id] || T('parts')[id])?.[0] || id, LEVELS = T('levels');
 /* teisė, kuri turi tik du lygius: nemato ir mato */
-const levelsOf = m => ['svk', 'kvs'].includes(m) ? LEVELS.slice(0, 2) : LEVELS;
+/* bendrus dokumentus skaito visi, todėl lygio „Mato“ ten nėra (null) */
+const levelsOf = m => ['svk', 'kvs'].includes(m) ? LEVELS.slice(0, 2) : m === 'bib' ? [LEVELS[1], null, LEVELS[2], LEVELS[3]] : LEVELS;
 
 let access = null, team = null, notices = [], people = [], items = [], picked = '', logRows = [], logMore = false, badge = null;
 
@@ -68,6 +69,20 @@ function drawOff() { $('app').innerHTML = `<main class="login"><div><h1 class="s
 
 /* ---------- paleidimas ---------- */
 let again = 0, missions = [], trips = [];
+/* kuriai komandai padedama šiame skirtuke. Teisę tikrina duomenų bazė: pasibaigus ar nutraukus pagalbą, komandos sąraše nebėra ir grįžtama į savo */
+const HELP = 'lemtis-pagalba';
+let helpTimer = 0;
+function pickTeam() {
+  const id = sessionStorage.getItem(HELP), h = id && access.helping?.find(x => x.id === id);
+  clearTimeout(helpTimer);
+  if (h) { helpTimer = setTimeout(() => refresh(), Math.max(0, new Date(h.until) - Date.now()) + 2000); return team = { ...h, sys: true, levels: {}, items: [], helper: true }; }
+  if (id) { sessionStorage.removeItem(HELP); toast(T('apl.over')); }
+  /* platformos administratorius gali ir nebūti nė vienoje komandoje: tada jam lieka tik langas „Aplinkos“ */
+  team = access.teams[0] || (access.platform ? { id: '', name: '', levels: {}, items: [], none: true } : null);
+}
+/* padedant kitai komandai arba neturint savos, modulių langai nerodomi */
+const foreign = () => team.helper || team.none, frozen = () => !!team.state && team.state !== 'active';
+function goTeam(id) { if (id) sessionStorage.setItem(HELP, id); else sessionStorage.removeItem(HELP); picked = ''; people = []; items = []; home = null; work = null; boxes = null; switches = null; location.hash = id ? 'administravimas' : 'aplinkos'; start(); }
 async function start() {
   clearTimeout(again);
   try {
@@ -77,10 +92,11 @@ async function start() {
     if (!access) { await api.signOut(); return; }
     if (access.must_change) return drawFirstPassword();
     if (access.need_code) return await drawEnroll();
-    team = access.teams[0]; if (!team) return drawOff();
+    pickTeam(); if (!team) return drawOff();
     if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
     /* prisijungus iš projekto eigos lango, grįžtama į jį */
-    if (location.hash === '#d4shboard' && team.sys) return location.replace('d4shboard');
+    if (location.hash === '#d4shboard' && team.sys && !team.helper) return location.replace('d4shboard');
+    if (foreign()) { notices = await api.notices(); badge = null; missions = []; trips = []; return route(); }
     /* narys iš pradžios lango atsidaro savo pažymėjimą; nepavykus jo gauti, langas veikia kaip įprasta */
     badge = await api.crew.myBadge(false).catch(e => (console.warn(e), null));
     /* kandidatas teisių dar neturi, jo vieta – savo atrankos puslapis */
@@ -97,8 +113,8 @@ async function start() {
 }
 
 /* kas laukia sprendimo: null – šioje aplinkoje dar neįjungta, false – sužinoti nepavyko */
-let work = null;
-const loadWork = async () => { try { work = await api.work(team.id); } catch (e) { console.warn(e); work = false; } };
+let work = null, dues = [];
+const loadWork = async () => { try { [work, dues] = await Promise.all([team.none || team.helper ? {} : api.work(team.id), access.platform ? api.env.due() : []]); } catch (e) { console.warn(e); work = false; } };
 /* darbai pagal modulį: kiek jų, kas laukia ir kur atidaryti */
 const WORK = {
   atr: x => ({ n: x.docs.length + x.form, name: x.name, what: [...x.docs, ...(x.form ? [t('workForm')] : [])], since: x.since, href: 'atranka.html#' + encodeURIComponent(x.id) }),
@@ -110,6 +126,8 @@ const talks = () => work?.talks || [], talksDue = () => talks().filter(x => x.pl
 const talkAt = x => new Intl.DateTimeFormat('lt-LT', { timeZone: 'Europe/Vilnius', dateStyle: 'short', timeStyle: 'short' }).format(new Date(x));
 /* misijos užduoties laikas rodomas misijos vietos laiku */
 const jobAt = x => new Intl.DateTimeFormat('lt-LT', { timeZone: x.tz || 'Europe/Vilnius', dateStyle: 'short', timeStyle: 'short' }).format(new Date(x.due));
+/* dokumentai, su kuriais dar nesusipažinta; pirmas – anksčiausio termino */
+const reads = () => work?.reads || [], readText = x => T(x.late ? 'readLate' : 'readDue', { name: x.title, date: x.due });
 const openTasks = () => [...(work?.tasks || []).filter(x => !x.done), ...(work?.jobs || [])], waitCount = () => toApprove().reduce((n, x) => n + x.n, 0);
 /* varnelė rodoma iškart, po to sąrašas paimamas iš bazės */
 async function workTick(id, on) {
@@ -120,22 +138,22 @@ async function workTick(id, on) {
 
 /* ---------- langai ---------- */
 const canAdmin = id => team.sys || team.levels[id] === 3;
-const isAdmin = () => team.sys || Object.values(team.levels).includes(3);
+const isAdmin = () => !team.none && team.sys || Object.values(team.levels).includes(3);
 /* serverius ir modulių jungiklius tvarko sistemos administratorius ir tik debesyje */
-const hasBoxes = () => team.sys && !window.EMT_CONFIG?.base;
-const page = () => { const h = location.hash.slice(1); return h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : hasBoxes() && h === 'moduliai' ? 'modules' : hasBoxes() && h === 'isvaizda' ? 'look' : 'home'; };
+const hasBoxes = () => team.sys && !team.helper && !window.EMT_CONFIG?.base;
+const page = () => { const h = location.hash.slice(1); return access.platform && (h === 'aplinkos' || team.none) ? 'envs' : team.helper ? (h === 'zurnalas' ? 'log' : 'people') : h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : hasBoxes() && h === 'moduliai' ? 'modules' : hasBoxes() && h === 'isvaizda' ? 'look' : 'home'; };
 
 /* wide – juosta per visą lango plotį virš turinio */
 function shell(title, body, wide = '') {
-  const here = page(), n = notices.length + waitCount() + openTasks().length + talksDue().length, cur = on => on ? ' aria-current="page"' : '';
+  const here = page(), n = notices.length + waitCount() + openTasks().length + talksDue().length + dues.length + reads().length, cur = on => on ? ' aria-current="page"' : '';
   const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
   $('app').innerHTML = `<header class="top">
     <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
-      <div hidden><nav aria-label="${t('apps')}">${link('#', T('home'), here === 'home')}${link('#darbai', T('work'), here === 'work')}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log', 'boxes', 'modules', 'look'].includes(here))).join('')}</nav></div></div>
+      <div hidden><nav aria-label="${t('apps')}">${foreign() ? '' : link('#', T('home'), here === 'home') + link('#darbai', T('work'), here === 'work')}${team.none ? link('#aplinkos', T('apl.tab'), true) : ''}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log', 'boxes', 'modules', 'look', 'envs'].includes(here))).join('')}</nav></div></div>
     <h1>${esc(title)}</h1>
-    <button class="b" data-do="work">${t('work')} <span class="n ${n ? 'on' : ''}">${n}</span></button>
+    ${foreign() ? '' : `<button class="b" data-do="work">${t('work')} <span class="n ${n ? 'on' : ''}">${n}</span></button>`}
     <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden><button data-do="theme">${t('isv.theme')}</button><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>
-  </header>${wide}<main>${body}</main>`;
+  </header>${team.helper ? `<div class="helpb" role="status"><div class="grow"><strong>${t('apl.band', { name: team.name, until: when(team.until) })}</strong> ${t('apl.bandNote')}${frozen() ? ` <strong>${t('frozenBand.' + team.state)}</strong> ${t('frozenNote')}` : ''}</div><button class="b" data-do="helpBack">${t('apl.back')}</button><button class="b" data-do="helpEnd">${t('apl.end')}</button></div>` : ''}${wide}<main>${body}</main>`;
 }
 function tiles(list, live) {
   return `<div class="tiles">${list.map(a => {
@@ -156,8 +174,9 @@ async function drawHome() {
 function paintHome() {
   const list = APLIKACIJOS(team), links = { ...Object.fromEntries(list.map(a => [a.id, a.href])), man: badge ? 'mano' : null }, key = document.activeElement?.dataset?.key;
   const scene = home ? PRADZIA.draw(home, links) : null, rest = scene ? list.filter(a => !scene.shown.includes(a.id)) : list;
-  const checks = waitCount(), tasks = openTasks().length, waits = [checks && t('waitingChecks', { n: checks }), tasks && t('waitingTasks', { n: tasks }), talksDue().length && t('waitingTalks', { n: talksDue().length }), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
+  const checks = waitCount(), tasks = openTasks().length, waits = [checks && t('waitingChecks', { n: checks }), tasks && t('waitingTasks', { n: tasks }), talksDue().length && t('waitingTalks', { n: talksDue().length }), dues.length && t('apl.dueTitle'), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
   const wait = waits.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${waits.join(', ')}</span></a>` : '';
+  const due = reads(), learn = due.length ? `<a class="wait${due.some(x => x.late) ? ' late' : due.some(x => x.soon) ? ' soon' : ''}" href="bendri.html${due.length > 1 ? '' : '#' + esc(encodeURIComponent(due[0].id))}"><b>${t('reads')}</b><span>${due.slice(0, 3).map(x => esc(readText(x))).join('<br>')}${due.length > 3 ? `<br>${t('readMore', { n: due.length - 3 })}` : ''}</span></a>` : '';
   const mine = badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : '';
   /* aktyvios kelionės savo lange; dokumentų nuoroda lieka misijoms, kurių ten nebėra */
   const go = trips.map(x => { const g = x.legs.find(y => !y.came_at), n = x.kind === 'pratybos' ? 0 : x.docs.filter(d => d.travel && !['gerai', 'baigiasi'].includes(d.state)).length;
@@ -165,8 +184,8 @@ function paintHome() {
   const trip = go.length ? `<a class="wait" href="aktyvios"><b>${t('trips.title')}</b><span>${go.map(esc).join('<br>')}</span></a>` : '', papers = missions.filter(m => !trips.some(x => x.id === m.id));
   const own = papers.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${papers.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : '';
   const slid = document.querySelector('.path,.strip')?.scrollLeft;
-  if (scene) shell(T('system'), `${trip}${wait}${scene.about}${mine}${own}${rest.length ? `<h2>${t('sit.others')}</h2>${tiles(rest, true)}` : ''}`, scene.top);
-  else shell(T('system'), `${trip}${wait}${mine}<h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : missions.length ? '' : `<p class="box">${t('noApps')}</p>`}${own}`);
+  if (scene) shell(T('system'), `${trip}${learn}${wait}${scene.about}${mine}${own}${rest.length ? `<h2>${t('sit.others')}</h2>${tiles(rest, true)}` : ''}`, scene.top);
+  else shell(T('system'), `${trip}${learn}${wait}${mine}<h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : missions.length ? '' : `<p class="box">${t('noApps')}</p>`}${own}`);
   /* siaurame ekrane etapų kelias slenkamas: rodomas dabartinis etapas, perpiešus lieka ta pati vieta */
   const path = document.querySelector('.path,.strip'), now = path?.querySelector('.now');
   if (path) path.scrollLeft = slid ?? (now ? now.offsetLeft - path.clientWidth / 2 : 0);
@@ -188,14 +207,17 @@ function arrange(layout) {
   home.layout = layout; paintHome();
   saving = saving.then(() => api.home.save(team.id, layout)).catch(e => { toast(errT(e)); return loadHome().then(next => { home = next; if (page() === 'home') paintHome(); }, () => {}); });
 }
+const noticeTitle = r => T(T('apl.notice')[r.action] ? 'apl.notice.' + r.action : r.detail.help ? 'apl.notice.help' : r.action === 'view_limit' ? 'viewLimit' : 'ownChange', { who: r.by_name });
 async function drawWork() { paintWork(); await loadWork(); if (page() === 'work') paintWork(); }
 function paintWork() {
   const list = toApprove(), key = document.activeElement?.dataset?.key;
   shell(T('work'), `<div><h2>${t('workTitle')}</h2><p class="mut">${t('workText')}</p></div>
     <section class="box"><h3>${t('approvals')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : list.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t('workCheck', { list: x.what.join(', ') })}</div><div class="mut">${esc([T('modules')[x.module][0], x.since && T('workSince', { date: when(x.since) })].filter(Boolean).join(', '))}</div></div><a class="b p lone" href="${esc(x.href)}" data-key="w${esc(x.href)}" aria-label="${t('workOpenOf', { name: x.name })}">${t('workOpen')}</a></div>`).join('') || `<p class="mut">${t('approvalsNone')}</p>`}</section>
     ${talks().length ? `<section class="box"><h3>${t('talks')}</h3>${talks().map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t(x.missed ? 'talkMissed' : x.plan ? 'talkPlan' : x.due ? 'talkDue' : 'talkAt', { at: x.at && talkAt(x.at) })}</div>${x.plan ? '' : `<div class="mut">${esc([x.due ? T('talkAt', { at: talkAt(x.at) }) : '', x.remote ? T('talkRemote') : x.place].filter(Boolean).join(', '))}</div>`}</div><a class="b${x.plan || x.due ? ' p' : ''} go lone" href="atranka.html#${esc(encodeURIComponent(x.id))}" data-key="t${esc(x.id)}" aria-label="${t('workOpenOf', { name: x.name })}">${t('talkOpen')}</a></div>`).join('')}</section>` : ''}
+    ${dues.length ? `<section class="box"><h3>${t('apl.dueTitle')}</h3>${dues.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t('apl.dueText', { date: x.until })}</div></div><a class="b p lone" href="#aplinkos" data-key="d${esc(x.id)}">${t('apl.dueOpen')}</a></div>`).join('')}</section>` : ''}
+    ${reads().length ? `<section class="box"><h3>${t('reads')}</h3>${reads().map(x => `<div class="li"><div class="grow"><b>${esc(x.title)}</b><div class="mut">${x.late ? `<strong class="crit">${t('readWas', { date: x.due })}</strong>` : t('readBy', { date: x.due })}</div></div><a class="b p go lone" href="bendri.html#${esc(encodeURIComponent(x.id))}" data-key="r${esc(x.id)}" aria-label="${t('readOpen')}: ${esc(x.title)}">${t('readOpen')}</a></div>`).join('')}</section>` : ''}
     <section class="box"><h3>${t('tasks')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : (work?.tasks || []).map(x => `<div class="todo mine${x.done ? ' done' : ''}"><label><input type="checkbox" data-do="workTick" data-id="${esc(x.id)}" data-key="k${esc(x.id)}"${x.done ? ' checked' : ''}><span class="what"><b>${esc(x.name)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}<span class="mut">${x.late ? `<strong>${t('taskLate', { date: x.due })}</strong>, ` : x.due ? t('taskDue', { date: x.due }) + ', ' : ''}${esc(x.mission)}</span></span></label>${x.ref ? `<a class="go" href="vykimas.html#${esc(encodeURIComponent(x.ref))}/${x.no}/darbai" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('taskOpen')}</a>` : ''}</div>`).join('') + (work?.jobs || []).map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div class="mut">${x.late ? `<strong>${t('taskLate', { date: jobAt(x) })}</strong>, ` : x.due ? t('taskDue', { date: jobAt(x) }) + ', ' : ''}${esc(x.mission)}</div></div><a class="b go lone" href="uzduotys.html#${esc(encodeURIComponent(x.ref))}" data-key="j${esc(x.id)}" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('taskOpen')}</a></div>`).join('') || `<p class="mut">${t('tasksNone')}</p>`}</section>
-    <section class="box"><h3>${t('notices')}</h3>${notices.map(n => `<div class="li"><div class="grow"><b>${t(n.audit_log.action === 'view_limit' ? 'viewLimit' : 'ownChange', { who: n.audit_log.by_name })}</b><div class="mut">${esc(logText(n.audit_log))}, ${esc(when(n.audit_log.at))}</div></div><button class="b" data-do="read" data-id="${n.id}">${t('ok')}</button></div>`).join('') || `<p class="mut">${t('noticesNone')}</p>`}</section>`);
+    <section class="box"><h3>${t('notices')}</h3>${notices.map(n => `<div class="li"><div class="grow"><b>${esc(noticeTitle(n.audit_log))}</b><div class="mut">${esc(logText(n.audit_log))}, ${esc(when(n.audit_log.at))}</div></div><button class="b" data-do="read" data-id="${n.id}">${t('ok')}</button></div>`).join('') || `<p class="mut">${t('noticesNone')}</p>`}</section>`);
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -206,36 +228,38 @@ function titleOf(p) {
   const mods = Object.keys(T('modules')).filter(m => p.levels[m] === 3).map(modName);
   return [p.sys && T('adminsSystem'), mods.length && T('adminsModule', { list: mods.join(', ') })].filter(Boolean).join('. ') || T('noAdmin');
 }
-const tabs = here => `<nav class="tabs"><a href="#administravimas"${here === 'people' ? ' aria-current="page"' : ''}>${t('tabPeople')}</a><a href="#zurnalas"${here === 'log' ? ' aria-current="page"' : ''}>${t('tabLog')}</a>${hasBoxes() ? `<a href="#moduliai"${here === 'modules' ? ' aria-current="page"' : ''}>${t('tabModules')}</a><a href="#dezes"${here === 'boxes' ? ' aria-current="page"' : ''}>${t('tabBoxes')}</a><a href="#isvaizda"${here === 'look' ? ' aria-current="page"' : ''}>${t('isv.tab')}</a>` : ''}</nav>`;
+const tabs = here => `<nav class="tabs">${isAdmin() ? `<a href="#administravimas"${here === 'people' ? ' aria-current="page"' : ''}>${t('tabPeople')}</a><a href="#zurnalas"${here === 'log' ? ' aria-current="page"' : ''}>${t('tabLog')}</a>` : ''}${access.platform ? `<a href="#aplinkos"${here === 'envs' ? ' aria-current="page"' : ''}>${t('apl.tab')}</a>` : ''}${hasBoxes() ? `<a href="#moduliai"${here === 'modules' ? ' aria-current="page"' : ''}>${t('tabModules')}</a><a href="#dezes"${here === 'boxes' ? ' aria-current="page"' : ''}>${t('tabBoxes')}</a><a href="#isvaizda"${here === 'look' ? ' aria-current="page"' : ''}>${t('isv.tab')}</a>` : ''}</nav>`;
 
+let helpers = [];
 async function drawPeople(fresh = true) {
   if (fresh) {
     if (!people.length) shell(T('admin'), tabs('people') + `<p class="mut">${t('loading')}</p>`);
-    ({ people, items } = await api.admin.load(team.id));
+    [{ people, items }, helpers] = await Promise.all([api.admin.load(team.id), team.sys && !team.helper ? api.admin.helpers(team.id).catch(e => (console.warn(e), [])) : []]);
     if (page() !== 'people') return;
     people.sort((a, b) => b.active - a.active || nameOf(a).localeCompare(nameOf(b), team.lang));
   }
+  if (!people.length) return shell(T('admin'), `${tabs('people')}<section class="box"><h2>${t('people')}</h2><p style="margin:8px 0 16px">${t('apl.first')}</p>${frozen() ? '' : `<button class="b p" data-do="invite" data-key="invite">${t('newPerson')}</button>`}</section>`);
   const p = people.find(x => x.user_id === picked) || people.find(x => x.user_id === access.user_id) || people[0];
   picked = p.user_id;
   /* perpiešus grąžinamas klaviatūros žymeklis į tą pačią vietą */
   const focus = document.activeElement?.dataset?.key, y = scrollY;
   const oneSys = team.sys && people.filter(x => x.sys && x.active).length < 2;
-  shell(T('admin'), `${tabs('people')}${oneSys ? `<p class="tip warn" style="margin:0">${t('sysOne')}</p>` : ''}<div class="adm2">
+  shell(T('admin'), `${tabs('people')}${helpers.map(h => `<div class="tip row" style="margin:0;background:var(--warnP)"><span class="grow">${t('apl.helper', { name: h.name, until: when(h.until), reason: h.reason })}</span><button class="b" data-do="helpStop" data-id="${h.id}">${t('apl.stop')}</button></div>`).join('')}${team.helper && !frozen() && !people.some(x => x.sys && x.active) ? `<p class="tip" style="margin:0">${t('apl.first')}</p>` : ''}${oneSys && !foreign() && !frozen() ? `<p class="tip warn" style="margin:0">${t('sysOne')}</p>` : ''}<div class="adm2">
     <section class="box pl"><h2>${t('people')}</h2>${people.map(x => `<button class="pp" data-do="pick" data-id="${x.user_id}" data-key="p${x.user_id}" aria-pressed="${x === p}"><b>${esc(nameOf(x))}${x.user_id === access.user_id ? ' ' + t('you') : ''}</b><span>${esc(titleOf(x))}</span></button>`).join('')}
-      ${team.sys ? `<div><button class="b p" data-do="invite" data-key="invite">${t('newPerson')}</button><p class="mut" style="margin-top:8px">${t('newPersonHelp')}</p></div>` : ''}</section>
+      ${team.sys && !frozen() ? `<div><button class="b p" data-do="invite" data-key="invite">${t('newPerson')}</button><p class="mut" style="margin-top:8px">${t('newPersonHelp')}</p></div>` : ''}</section>
     <section class="box">${person(p)}</section></div>`);
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   scrollTo(0, y);
 }
 function person(p) {
   const self = p.user_id === access.user_id, act = (k, cls = '') => `<button class="b ${cls}" data-do="${k}" data-key="${k}">${t({ view: 'viewAs', pw: 'resetPw', code: 'resetCode', del: 'remove', toggle: p.active ? 'turnOff' : 'turnOn' }[k])}</button>`;
-  return `<div class="row"><div class="grow"><h2 style="font-size:26px">${esc(nameOf(p))}</h2><div class="mut">${esc([p.username, p.org || T('noOrg'), p.must_change && T('tempPw')].filter(Boolean).join(' · '))}</div></div>${team.sys ? `<button class="b" data-do="edit" data-key="edit">${t('edit')}</button>` : ''}</div>
-    ${team.sys ? `<div class="acts">${p.active ? act('view') : ''}${self ? '' : act('pw') + act('code') + act('toggle') + act('del', 'bad')}</div>
-    <label class="tip"><input type="checkbox" data-do="sys" data-key="sys" ${p.sys ? 'checked' : ''} ${self || (!p.active && !p.sys) ? 'disabled' : ''}><span><b>${t('sys')}</b><span>${t(self ? 'sysSelf' : 'sysNote')}</span></span></label>` : `<p class="tip">${t('moduleOnly')}</p>`}
+  return `<div class="row"><div class="grow"><h2 style="font-size:26px">${esc(nameOf(p))}</h2><div class="mut">${esc([p.username, p.org || T('noOrg'), p.must_change && T('tempPw')].filter(Boolean).join(' · '))}</div></div>${team.sys && !frozen() ? `<button class="b" data-do="edit" data-key="edit">${t('edit')}</button>` : ''}</div>
+    ${team.sys ? `<div class="acts">${p.active ? act('view') : ''}${self ? '' : act('pw') + act('code') + (frozen() && !p.active ? '' : act('toggle')) + (frozen() ? '' : act('del', 'bad'))}</div>
+    <label class="tip"><input type="checkbox" data-do="sys" data-key="sys" ${p.sys ? 'checked' : ''} ${self || frozen() || (!p.active && !p.sys) ? 'disabled' : ''}><span><b>${t('sys')}</b><span>${t(self ? 'sysSelf' : 'sysNote')}</span></span></label>` : `<p class="tip">${t('moduleOnly')}</p>`}
     ${Object.keys(T('modules')).filter(m => canAdmin(m) && !ISJUNGTA(team, m)).map(m => {
       const level = p.levels[m] || 0, mine = items.filter(i => i.module === m);
-      return `<div class="mod"><div class="row"><h3>${esc(modName(m))}</h3><div class="lv" role="group" aria-label="${esc(modName(m))}">${levelsOf(m).map((name, l) => `<button data-do="level" data-m="${m}" data-l="${l}" data-key="l${m}${l}" aria-pressed="${l === level}" ${!team.sys && (l === 3 || level === 3) ? 'disabled' : ''}>${esc(name)}</button>`).join('')}</div></div>
-        ${mine.length && level < 3 ? `<div class="ex">${mine.map(i => { const v = p.exceptions[i.id]; return `<label>${esc(i.name)}<select class="f ${v === undefined ? '' : 'on'}" data-do="item" data-id="${esc(i.id)}" data-key="i${esc(i.id)}"><option value="">${t('asModule')}</option>${LEVELS.slice(0, 3).map((n, l) => `<option value="${l}" ${l === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}</div>`;
+      return `<div class="mod"><div class="row"><h3>${esc(modName(m))}</h3><div class="lv" role="group" aria-label="${esc(modName(m))}">${levelsOf(m).map((name, l) => name === null ? '' : `<button data-do="level" data-m="${m}" data-l="${l}" data-key="l${m}${l}" aria-pressed="${l === level}" ${frozen() || !team.sys && (l === 3 || level === 3) ? 'disabled' : ''}>${esc(name)}</button>`).join('')}</div></div>
+        ${mine.length && level < 3 ? `<div class="ex">${mine.map(i => { const v = p.exceptions[i.id]; return `<label>${esc(i.name)}<select class="f ${v === undefined ? '' : 'on'}" data-do="item" data-id="${esc(i.id)}" data-key="i${esc(i.id)}"${frozen() ? ' disabled' : ''}><option value="">${t('asModule')}</option>${LEVELS.slice(0, 3).map((n, l) => `<option value="${l}" ${l === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}</div>`;
     }).join('')}
     ${team.sys && Object.keys(T('modules')).some(m => ISJUNGTA(team, m)) ? `<p class="tip">${t('switches.hidden', { list: Object.keys(T('modules')).filter(m => ISJUNGTA(team, m)).map(modName).join(', ') })}</p>` : ''}
     <p class="mut" style="margin-top:14px">${t('instantly')}</p>`;
@@ -248,14 +272,14 @@ async function change(run, text = T('saved')) {
 async function refresh() {
   try {
     /* pasikeitus paties prisijungusiojo teisėms, atnaujinamas visas langas */
-    access = await api.access(); team = access.teams[0]; if (!team) return start();
+    access = await api.access(); if (!access) return start(); const was = team?.id; pickTeam(); if (!team || team.id !== was) return start();
     if (page() === 'people') await drawPeople(); else route();
   } catch (e) { console.error(e); toast(errT(e)); }
 }
 const current = () => people.find(p => p.user_id === picked);
 
 function setLevel(m, l) {
-  const p = current(), old = p.levels[m] || 0, run = () => change(() => api.admin.setRight(team.id, p.user_id, m, l)), v = { name: nameOf(p), module: modName(m), level: LEVELS[l] };
+  const p = current(), old = p.levels[m] || 0, run = () => change(() => api.admin.setRight(team.id, p.user_id, m, l)), v = { name: nameOf(p), module: modName(m), level: levelsOf(m)[l] };
   if (l === old) return;
   if (l === 3) confirmed('modOn', v, run, true); else if (old === 3) confirmed('modOff', v, run, true); else run();
 }
@@ -281,18 +305,18 @@ function handOver(name, user, pw) {
   $('copy').onclick = () => navigator.clipboard.writeText(text).then(() => { $('copy').textContent = T('copied'); }, () => { $('copy').textContent = T('copyFail'); });
 }
 const view = p => {
-  const list = Object.fromEntries(Object.entries(p.levels).filter(([m]) => !ISJUNGTA(team, m))), see = items.filter(i => !ISJUNGTA(team, i.module)).map(i => ({ ...i, level: list[i.module] === 3 ? 3 : p.exceptions[i.id] ?? list[i.module] ?? 0 })).filter(i => i.level > 0), apps = APLIKACIJOS({ sys: p.sys, levels: list, items: see });
+  const list = Object.fromEntries(Object.entries(p.levels).filter(([m]) => !ISJUNGTA(team, m))), see = items.filter(i => !ISJUNGTA(team, i.module)).map(i => ({ ...i, level: list[i.module] === 3 ? 3 : p.exceptions[i.id] ?? list[i.module] ?? 0 })).filter(i => i.level > 0), apps = APLIKACIJOS({ sys: p.sys, levels: list, items: see, lib: team.lib && (p.sys || see.length > 0 || Object.keys(list).length > 0) });
   open(`<h2>${t('viewAsTitle', { name: nameOf(p) })}</h2><p class="mut">${t('viewAsText')}</p>${apps.length ? tiles(apps, false) : `<p>${t('noAppsHe')}</p>`}<div class="ft"><button class="b p" data-do="close">${t('done')}</button></div>`, true);
 };
 
 /* ---------- žurnalas ---------- */
 function logText(r) {
-  const d = r.detail, lv = l => l == null ? T('asModule').toLowerCase() : LEVELS[l], q = x => x || T('empty');
+  const d = r.detail, env = r.action === 'env_state' && T('apl.states'), lv = l => l == null ? T('asModule').toLowerCase() : levelsOf(r.module)[l] || LEVELS[l], q = x => x || T('empty');
   const change = [d.name_from !== d.name_to && T('logName', { from: q(d.name_from), to: q(d.name_to) }), d.org_from !== d.org_to && T('logOrg', { from: q(d.org_from), to: q(d.org_to) })].filter(Boolean).join(', ');
-  return T('log.' + (['sys', 'active', 'module'].includes(r.action) ? r.action + '_' + d.to : r.action), { target: r.target_name, module: modName(r.module), item: d.item, from: lv(d.from), to: lv(d.to), change, parts: (d.parts || []).map(p => T('isv.parts')[p]).join(', ') });
+  return T('log.' + (['sys', 'active', 'module'].includes(r.action) ? r.action + '_' + d.to : r.action), { target: r.target_name, module: modName(r.module), item: d.item, name: d.name, n: d.n, reason: d.reason, from: env ? env[d.from] : lv(d.from), to: env ? env[d.to] : lv(d.to), change, parts: (d.parts || []).map(p => T('isv.parts')[p]).join(', ') });
 }
 /* visi veiksmai – sistemos administratoriui; modulio administratorius mato tik savo modulio teisių pakeitimus */
-const journal = () => ({ api: api.admin, team: team.id, here: () => page() === 'log', shell: body => shell(T('admin'), tabs('log') + body), rights: logText, redraw: () => drawLog().catch(e => toast(errT(e))) });
+const journal = () => ({ api: api.admin, team: team.id, here: () => page() === 'log', shell: body => shell(T('admin'), tabs('log') + body), rights: logText, noSave: team.helper, redraw: () => drawLog().catch(e => toast(errT(e))) });
 async function drawLog(more) {
   if (team.sys) {
     if (!more && !$('zform')) shell(T('admin'), tabs('log') + `<p class="mut">${t('loading')}</p>`);
@@ -327,6 +351,10 @@ function flip(id) {
   const x = switches.list.find(y => y.id === id), name = modName(id), now = [x.use && T('switches.use.' + id, { n: x.use }), T('switches.with')[id]].filter(Boolean).join(' ');
   confirmed(x.on ? 'switchOff' : 'switchOn', { name, now }, () => change(() => api.admin.setModule(team.id, id, !x.on)), x.on);
 }
+
+/* ---------- aplinkos ---------- */
+const drawEnvs = () => APLINKOS.draw({ api: api.env, here: () => page() === 'envs', shell: body => shell(T('admin'), tabs('envs') + body), form, confirmed, toast, failed: e => { console.warn(e); toast(errT(e)); }, enter: goTeam,
+  reload: async () => { access = await api.access(); if (!access) return start(); const was = team.id; pickTeam(); if (team?.id !== was) await start(); else await loadWork(); } });
 
 /* ---------- išvaizda ---------- */
 const drawLook = () => ISVAIZDA.draw({ team: team.id, load: () => api.look.load(team.id), save: (version, p) => api.look.save(team.id, version, p), here: () => page() === 'look', shell: body => shell(T('admin'), tabs('look') + body), toast, failed: e => toast(errT(e)), confirm: (key, run) => confirmed(key, {}, run) });
@@ -405,8 +433,8 @@ const dlg = $('dlg'); let onClose = null;
 function open(html, wide = false) { dlg.className = wide ? 'wide' : ''; dlg.innerHTML = `<div class="in">${html}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 dlg.addEventListener('close', () => { dlg.innerHTML = ''; const f = onClose; onClose = null; f?.(); });
 /* save grąžina klaidos tekstą, false (langas lieka) arba nieko (langas užsidaro) */
-function form(title, body, button, save) {
-  open(`<h2>${esc(title)}</h2><form id="dform" novalidate style="display:grid;gap:14px">${body}<p class="err" id="derr" role="alert" hidden></p><div class="ft"><button type="button" class="b" data-do="close">${t('cancel')}</button><button class="b p" id="dsend">${esc(button)}</button></div></form>`);
+function form(title, body, button, save, wide) {
+  open(`<h2>${esc(title)}</h2><form id="dform" novalidate style="display:grid;gap:14px">${body}<p class="err" id="derr" role="alert" hidden></p><div class="ft"><button type="button" class="b" data-do="close">${t('cancel')}</button><button class="b p" id="dsend">${esc(button)}</button></div></form>`, wide);
   $('dform').querySelector('input').focus();
   $('dform').onsubmit = async e => {
     e.preventDefault(); const send = $('dsend'), err = $('derr'); send.disabled = true; err.hidden = true;
@@ -432,7 +460,9 @@ function confirmed(key, v, run, critical = false) {
 function closeMenus(except) { for (const m of document.querySelectorAll('.menu')) if (m !== except) { m.lastElementChild.hidden = true; m.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const account = (action, done) => { const p = current(); return async () => { await api.team(action, { team_id: team.id, user_id: p.user_id }); if (done) done(); }; };
 const DO = {
-  ...ISVAIZDA.DO, theme: pickTheme,
+  ...ISVAIZDA.DO, ...APLINKOS.DO, theme: pickTheme,
+  helpBack: () => goTeam(''), helpEnd: async b => { b.disabled = true; try { await api.env.end(team.help); sessionStorage.removeItem(HELP); toast(T('apl.ended')); goTeam(''); } catch (e) { b.disabled = false; toast(errT(e)); } },
+  helpStop: b => { const h = helpers.find(x => x.id === +b.dataset.id); confirmed('helpStop', { name: h.name }, () => change(() => api.env.end(h.id), T('apl.ended'))); },
   homePick: b => { PRADZIA.pick(b.dataset.id); paintHome(); if (innerWidth <= 1000) $('about').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
   homeEdit: () => { PRADZIA.toggle(); paintHome(); },
   homeMove: b => arrange(PRADZIA.move(home, b.dataset.id, +b.dataset.by)),
@@ -474,7 +504,8 @@ addEventListener('change', e => {
   if (x.dataset.do === 'item') { const p = current(); change(() => api.admin.setItem(x.dataset.id, p.user_id, x.value === '' ? null : +x.value)); }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-function route() { Promise.resolve(({ home: drawHome, work: drawWork, people: drawPeople, log: drawLog, boxes: drawBoxes, modules: drawModules, look: drawLook })[page()]()).catch(e => { console.error(e); toast(errT(e)); }); }
+function route() { Promise.resolve(({ home: drawHome, work: drawWork, people: drawPeople, log: drawLog, boxes: drawBoxes, modules: drawModules, look: drawLook, envs: drawEnvs })[page()]()).catch(e => { console.error(e); toast(errT(e)); }); }
 addEventListener('hashchange', () => { if (!team) return start(); route(); scrollTo(0, 0); });
+if (window.KODAS) KODAS.why = 'apl.codeWhy';
 start();
 })();

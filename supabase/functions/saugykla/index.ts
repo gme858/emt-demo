@@ -75,6 +75,7 @@ const put = async (ask: Ask, fn: string, a: Obj) => ask(fn, { ...a, p_data: awai
 const DO: Record<string, (ask: Ask, fn: string, a: Obj, token: string) => Promise<unknown>> = {
   crew_file: file, candidate_file: file, add_crew_file: put, send_my_doc: put,
   doc_file: file, doc_add: put, doc_new_version: put,
+  lib_file: file, lib_add: put, lib_new_version: put,
   // Pasirašytas sudėties lapas (team) bazėje nešifruotas
   folder_auto_open: (ask, fn, a) => a.p_kind === 'team' ? ask(fn, a) : file(ask, fn, a),
   candidate_form: async (ask, fn, a) => { const { sealed, ...r } = await ask(fn, a); return { ...r, parts: await fill({ parts: r.parts, sealed }, false) }; },

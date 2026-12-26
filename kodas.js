@@ -7,7 +7,7 @@ window.KODAS = () => open ||= new Promise((yes, no) => {
   const d = document.createElement('dialog'); let done = false;
   d.className = 'kodas';
   d.setAttribute('aria-labelledby', 'kodasT');
-  d.innerHTML = `<div class="in"><h2 id="kodasT">${t('codeTitle')}</h2><p>${t('codeText')}</p><p class="mut">${t('codeWhy')}</p><form novalidate style="display:grid;gap:14px"><label>${t('code')}<input class="f code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
+  d.innerHTML = `<div class="in"><h2 id="kodasT">${t('codeTitle')}</h2><p>${t('codeText')}</p><p class="mut">${t(window.KODAS.why || 'codeWhy')}</p><form novalidate style="display:grid;gap:14px"><label>${t('code')}<input class="f code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
     <p class="err" role="alert" hidden></p><div class="ft"><button type="button" class="b">${t('cancel')}</button><button class="b p">${t('confirm')}</button></div></form></div>`;
   const input = d.querySelector('input'), err = d.querySelector('.err'), [off, send] = d.querySelectorAll('button');
   off.onclick = () => d.close();

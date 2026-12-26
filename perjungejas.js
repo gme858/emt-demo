@@ -1,9 +1,9 @@
 /* Aplikacijų perjungėjas: kokias aplikacijas mato žmogus. Naudoja pradžios langas ir kiekviena aplikacija. */
 (() => {
   /* aplikacijos, kurios jau veikia; kitos rodomos kaip dar kuriamos */
-  const PAGES = { proj: 'biudzetas.html', kom: 'personalas.html', mis: 'misijos.html', atr: 'atranka.html', inv: 'inventorius.html' };
+  const PAGES = { proj: 'biudzetas.html', kom: 'personalas.html', mis: 'misijos.html', atr: 'atranka.html', inv: 'inventorius.html', bib: 'bendri.html' };
   /* atidaromos ir tuščios: pirmą įrašą sukuria pats žmogus */
-  const EMPTY = ['mis', 'kom', 'atr', 'inv'];
+  const EMPTY = ['mis', 'kom', 'atr', 'inv', 'bib'];
 
   /* teisės be savo lango: jos tik atveria daugiau duomenų kitose aplikacijose */
   const RIGHTS = ['svk', 'kvs'];
@@ -15,7 +15,9 @@
   window.APLIKACIJOS = team => {
     const out = [];
     for (const [id, [name, about]] of Object.entries(T('modules'))) {
-      const level = team.levels[id] || 0, items = team.items.filter(i => i.module === id), see = items.filter(i => i.level === 1), edit = items.filter(i => i.level === 2);
+      /* bendrus dokumentus skaito visa komanda (team.lib), teisė reikalinga tik juos kelti; į misijos serverį jie nekeliauja */
+      if (id === 'bib' && window.EMT_CONFIG?.base) continue;
+      const level = team.levels[id] || (id === 'bib' && team.lib ? 1 : 0), items = team.items.filter(i => i.module === id), see = items.filter(i => i.level === 1), edit = items.filter(i => i.level === 2);
       if (RIGHTS.includes(id) || (!level && !items.length)) continue;
       const names = a => a.map(i => i.name).join(', ');
       const can = level === 3 ? T('canAdmin')
