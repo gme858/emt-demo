@@ -303,6 +303,10 @@ window.EMT = (() => {
       remind: async (id, version) => ok(await sb.rpc('training_remind', { p_id: id, p_version: version })),
       programs: async () => ok(await sb.rpc('my_programs')),
       memberPrograms: async crew => ok(await sb.rpc('member_programs', { p_crew: crew })),
+      proof: id => safe('training_proof', { p_id: id }),
+      proofSend: (course, at, name, data) => safe('my_proof_send', { p_course: course, p_at: at, p_name: name, p_data: data }),
+      proofAdd: (pass, name, data) => safe('training_proof_add', { p_pass: pass, p_name: name, p_data: data }),
+      proofCheck: async (id, version, yes, note = '') => ok(await sb.rpc('training_proof_check', { p_id: id, p_version: version, p_ok: yes, p_note: note })),
       record: async (course, who, at) => ok(await sb.rpc('training_record', { p_course: course, p_who: who, p_at: at })),
       unrecord: async pass => ok(await sb.rpc('training_unrecord', { p_pass: pass })),
       program: async (team, id, version, p) => ok(await sb.rpc('program_save', { p_team: team, p_id: id, p_version: version, p })),
@@ -456,6 +460,17 @@ window.EMT = (() => {
       account: async (id, from, user) => ok(await sb.rpc('link_crew_account', { p_id: id, p_from: from, p_user: user })),
       myBadge: async photo => ok(await sb.rpc('my_badge', { p_photo: photo })),
       save: async (team, id, from, p) => ok(await sb.rpc('save_crew', { p_team: team, p_id: id, p_from: from, p })),
+    },
+    /* paties nario profilis; null – paskyra nesusieta su nario kortele arba šioje aplinkoje dar neįjungta */
+    profile: {
+      mine: async () => { const r = await sb.rpc('my_profile'); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      save: async (from, part, p) => ok(await sb.rpc('save_my_card', { p_from: from, p_part: part, p })),
+      send: f => safe('send_my_crew_doc', { p_from: f.from || null, p_kind: f.kind || null, p_title: f.title || '', p_until: f.until || null, p_name: f.name, p_data: f.data }),
+      takeBack: async id => ok(await sb.rpc('take_back_doc', { p_send: id })),
+      /* Personalui: kas laukia patikros */
+      sends: async team => { const r = await sb.rpc('crew_sends', { p_team: team }); return r.error?.code === 'PGRST202' ? [] : ok(r); },
+      sentFile: id => safe('crew_sent_file', { p_send: id }),
+      check: async (id, good, until, comment) => ok(await sb.rpc('check_crew_send', { p_send: id, p_ok: good, p_until: until || null, p_comment: comment })),
     },
     /* atranka: kandidatai, jų dokumentai ir komandos nustatymai */
     selection: {

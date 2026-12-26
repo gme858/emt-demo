@@ -2,7 +2,7 @@
 Object.assign(window.TEKSTAI.lt, {
   sit: {
     edit: 'Redaguoti', done: 'Baigti', editTitle: 'Kas rodoma ir kokia tvarka', editNote: 'Keičiate tik savo langą. Kitiems niekas nepasikeis.', up: 'Aukščiau: {name}', down: 'Žemiau: {name}', reset: 'Grąžinti pradinę tvarką',
-    open: 'Atidaryti modulį', openMission: 'Atidaryti misiją', openBadge: 'Atidaryti pažymėjimą', others: 'Kitos aplikacijos', allHidden: 'Visi moduliai paslėpti. Juos įjungsite mygtuku „Redaguoti“.',
+    open: 'Atidaryti modulį', openMission: 'Atidaryti misiją', openBadge: 'Atidaryti mano profilį', others: 'Kitos aplikacijos', allHidden: 'Visi moduliai paslėpti. Juos įjungsite mygtuku „Redaguoti“.',
     views: { sit: 'Situacija', mis: 'Misija', day: 'Diena' }, viewsAria: 'Pradžios lango vaizdas', tripsAria: 'Kurios misijos ar pratybų duomenys rodomi', tripsQ: 'Vyksta {n}. Rodoma:', firstQ: 'Kas atsidaro prisijungus',
     mine: 'Mano informacija', old: 'Naujausių duomenų gauti nepavyko, rodomi ankstesni.',
     /* antraštė */
@@ -57,7 +57,7 @@ Object.assign(window.TEKSTAI.lt, {
       bought: '{year} m. plano sumos jau nupirkta', askN: ['prekei renkamos kainos', 'prekėms renkamos kainos', 'prekių renkamos kainos'], buyN: ['pirkimas pradėtas', 'pirkimai pradėti', 'pirkimų pradėta'], doneN: ['prekė įsigyta', 'prekės įsigytos', 'prekių įsigyta'],
     },
     man: {
-      cannot: 'Vykti negalite', cannotWhy: 'Netinka vykti: {list}. Naujus dokumentus įrašo Personalo modulį tvarkantys žmonės.', renew: 'Atnaujinkite dokumentus', renewWhy: 'Reikia atnaujinti: {list}. Naujus dokumentus įrašo Personalo modulį tvarkantys žmonės.', poll: 'Laukia Jūsų atsakymo', pollWhy: 'Komanda klausia, ar galite vykti.', soon: 'Baigiasi dokumentai', fine: 'Viskas tvarkoje', fineWhy: 'Jūsų dokumentai galioja.',
+      cannot: 'Vykti negalite', cannotWhy: 'Netinka vykti: {list}. Naujus dokumentus pateikite savo profilyje.', renew: 'Atnaujinkite dokumentus', renewWhy: 'Reikia atnaujinti: {list}. Naujus dokumentus pateikite savo profilyje.', poll: 'Laukia Jūsų atsakymo', pollWhy: 'Komanda klausia, ar galite vykti.', soon: 'Baigiasi dokumentai', fine: 'Viskas tvarkoje', fineWhy: 'Jūsų dokumentai galioja.',
       badN: ['dokumentą reikia sutvarkyti dabar', 'dokumentus reikia sutvarkyti dabar', 'dokumentų reikia sutvarkyti dabar'], soonN: ['dokumentas baigia galioti', 'dokumentai baigia galioti', 'dokumentų baigia galioti'], pollN: ['apklausa laukia atsakymo', 'apklausos laukia atsakymo', 'apklausų laukia atsakymo'], okN: 'dokumentų galioja',
       kinds: { pasas: 'pasas', skiepai: 'skiepai', licencija: 'medicinos licencija', sveikata: 'sveikatos pažyma', vaikai: 'leidimas dirbti su vaikais', vairuotojo: 'vairuotojo pažymėjimas', kontaktai: 'kontaktai', cv: 'CV' },
     },

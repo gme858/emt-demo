@@ -73,9 +73,10 @@ async function fill({ parts, sealed, sealed_health }: Obj, health: boolean): Pro
 const file = async (ask: Ask, fn: string, a: Obj) => openFile(await ask(fn, a));
 const put = async (ask: Ask, fn: string, a: Obj) => ask(fn, { ...a, p_data: await sealFile(a.p_data) });
 const DO: Record<string, (ask: Ask, fn: string, a: Obj, token: string) => Promise<unknown>> = {
-  crew_file: file, candidate_file: file, add_crew_file: put, send_my_doc: put,
+  crew_file: file, candidate_file: file, add_crew_file: put, send_my_doc: put, send_my_crew_doc: put, crew_sent_file: file,
   doc_file: file, doc_add: put, doc_new_version: put,
   lib_file: file, lib_add: put, lib_new_version: put,
+  training_proof: file, my_proof_send: put, training_proof_add: put,
   // Pasirašytas sudėties lapas (team) bazėje nešifruotas
   folder_auto_open: (ask, fn, a) => a.p_kind === 'team' ? ask(fn, a) : file(ask, fn, a),
   candidate_form: async (ask, fn, a) => { const { sealed, ...r } = await ask(fn, a); return { ...r, parts: await fill({ parts: r.parts, sealed }, false) }; },

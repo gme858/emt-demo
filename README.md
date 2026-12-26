@@ -172,6 +172,18 @@ Nario pažymėjimas: `pazymejimas.js` piešia abi puses (SVG, 54 × 85,6 mm) pag
 
 Personalo langai: `personalas.html` – apžvalga (nariai ir, turint teisę „Atranka“, kandidatai), `#nariai` ir `#nariai/<dokumentas>` – sąrašas (tik kam to dokumento trūksta), `#administravimas` – visiems bendri nustatymai (tik modulio administratorius, `crew_setup`, `save_doc_rule`). Komandos dokumentų taisyklės: `doc_kinds` yra bendros visoms komandoms, `doc_rules` – kuo komandos taisyklė skiriasi, komandos pridėtas dokumentas turi `doc_kinds.team_id`. Kode naudoti `private.team_kinds(komanda)`, ne `doc_kinds` tiesiogiai. Iki `from_on` dokumento trūkumas tik primenamas (būsena `laukiama`). Kandidatams tas pats dokumentas pridedamas į `selection_setup` su lauku `from`.
 
+### Mano profilis
+
+`mano.html` (`mano.js`, `mano.tekstai.js`) – paties nario langas: ar gali vykti, dokumentai, kontaktai, artimieji, mokymai, pažymėjimas. Atsidaro iš pradžios lango ir vardo meniu, kai paskyra susieta su nario kortele (`crew.user_id`). Migracija `20270815000000_mano_profilis.sql`.
+
+- Kontaktus ir artimuosius narys keičia pats (`save_my_card`), vardą, pareigas ir licencijos numerį – tik Personalas. Išsaugojus artimuosius, įrašoma, kad jie šiandien patvirtinti.
+- Pateiktas dokumentas (`send_my_crew_doc`) laukia lentelėje `crew_doc_sends`, iki patikros galioja ankstesnis. Narys jo atidaryti nebegali, bet gali pakeisti arba atsiimti (`take_back_doc`).
+- Tikrina galintis atidaryti kopiją (`private.can_open_file`; sveikatos dokumentus – su teise `svk`): `crew_sends`, `crew_sent_file`, `check_crew_send`. Priėmus dokumentas pereina į `crew_docs` ir `crew_files`, grąžinus failas ištrinamas ir lieka tik priežastis. Laukiantys rodomi Personalo apžvalgoje, nario kortelėje ir „Mano darbuose“ (`my_work`, dalis `kom`).
+- Pateikus iš naujo pasikeičia pateikimo numeris, todėl tikrinantis negali priimti failo, kurio nematė.
+- Į misijos serverį lentelė nekeliauja. Įjungiant pirma įdiegti funkciją `saugykla`, tada migraciją, tada langus.
+
+Bandymai: `supabase/tests/profilis.sql`.
+
 ### Jautrių duomenų peržiūra
 
 Dokumentų kopijos, pilnos anketos ir sveikatos duomenys atiduodami tik per 10 min. nuo kodo iš telefono įvedimo. Kiekviena tokia funkcija, patikrinusi teisę, kviečia `private.open_gate(komanda)`: ji tikrina kodo laiką (JWT `amr`), atidarymų ribą (30 per valandą, 100 per parą) ir pasiekus ribą praneša kitiems sistemos administratoriams. `private.crew_file_data` ją kviečia pati, todėl misijos aplankams jos kartoti nereikia, tačiau **teises turi patikrinti kviečianti funkcija**.
@@ -180,7 +192,7 @@ Lange: `kodas.js` paprašo kodo, `backend.js` funkcija `sure` po to užklausą p
 
 ### Šifravimas
 
-Dokumentų kopijos (`crew_files`, `candidate_docs`), misijos aplankų failai (`mission_doc_files`) ir pilnos anketos atsakymai (`member_forms.sealed`, `sealed_health`) bazėje laikomi tik užšifruoti (AES-256-GCM). Raktą turi tik serverio funkcija `supabase/functions/saugykla`.
+Dokumentų kopijos (`crew_files`, `candidate_docs`), kursų baigimo pažymėjimai (`training_proofs`), misijos aplankų failai (`mission_doc_files`) ir pilnos anketos atsakymai (`member_forms.sealed`, `sealed_health`) bazėje laikomi tik užšifruoti (AES-256-GCM). Raktą turi tik serverio funkcija `supabase/functions/saugykla`.
 
 - **Įdiegimas:** 1) `raktas.html` sukurkite raktą ir padėkite atsargines kopijas, 2) įrašykite jį „Supabase“ → „Edge Functions“ → „Secrets“ vardu `LEMTIS_RAKTAS`, 3) įdiekite funkciją `saugykla`, išjungę „Verify JWT“, 4) paleiskite migraciją `20270402000000_sifravimas.sql`. **Praradus raktą, dokumentų atkurti neįmanoma.**
 - Funkcija teisių nesprendžia: bazę kviečia prisijungusio žmogaus vardu, o teises, kodą ir ribas tikrina bazė. Kreipiantis tiesiai į bazę gaunamas tik šifruotas turinys.
@@ -311,7 +323,15 @@ Langas `mokymai.html`: nario kursai, kas ką baigė ir kursų kūrimas. Lentelė
 - `training_passes` yra **vienintelis įrašas**, kad žmogus baigė mokymus. Jis siejamas su paskyra, nariu arba kandidatu, todėl paskyros nereikia, o kandidatui tapus nariu įrašai pereina į nario kortelę (`member_training`, `member_programs`).
 - Kita dalis (pavyzdžiui, mokymų grupė) įrašą kuria per `private.training_give(..., p_ref)` ir atšaukia per `private.training_untake`. Su tuo pačiu `p_ref` antras įrašas nesukuriamas.
 
-Bandymai: `supabase/tests/mokymai.sql`, `supabase/tests/programos.sql`.
+**Baigimo pažymėjimai** (migracija `20270813000000_kursu_pazymejimai.sql`, lentelė `training_proofs`):
+
+- Kursui, kuriam reikia pažymėjimo (`trainings.proof`, naujam kursui kitoje svetainėje siūloma iš karto), žmogus prisega PDF ar nuotrauką (`my_proof_send`). Kursas baigtas tik instruktoriui jį patvirtinus (`training_proof_check`), baigimo data – nurodyta pažymėjime. Grąžinant būtina priežastis.
+- Prie kito baigto kurso pažymėjimą prisegti galima, bet nebūtina. Instruktorius gali prisegti ir už žmogų (`training_proof_add`).
+- Eilutė priklauso žmogui, kol kursas nebaigtas, o atsiradus įrašui `training_passes` pereina prie jo (trigeris `proof_joined`). Atšaukus įrašą, ištrinamas ir pažymėjimas.
+- Failai šifruojami, todėl prieš migraciją iš naujo įdiekite funkciją `saugykla`. Atidaro (`training_proof`) keičiantys Mokymus arba Personalą, su kodu iš telefono. Dėl to teisei `mok` „Keičia“ kodas iš telefono privalomas (`private.strong`).
+- Laukiantys patikrinimo rodomi „Mano darbuose“ (`private.work_proofs`).
+
+Bandymai: `supabase/tests/mokymai.sql`, `supabase/tests/programos.sql`, `supabase/tests/pazymejimai.sql`.
 
 ### Aktyvios misijos (nario langas)
 

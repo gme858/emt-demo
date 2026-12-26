@@ -7,7 +7,7 @@ KALBA.add('en', {
     svk: ['Member health', 'Blood type, vaccinations, medicines, allergies'], rys: ['Contacts', 'Other teams and contacts'], bib: ['Shared documents', 'SOPs, procedures and forms for the whole team'],
   },
   levels: ['No access', 'View', 'Edit', 'Administer'],
-  train: { title: 'Training', due: 'Complete “{name}” by {date}', late: 'Was due on {date}: “{name}”', renew: 'Expired on {date}, please complete again: “{name}”', reminded: 'Reminder from the instructor.', fine: 'You have completed all mandatory courses', free: 'Courses you can take' },
+  train: { title: 'Training', due: 'Complete “{name}” by {date}', late: 'Was due on {date}: “{name}”', renew: 'Expired on {date}, please complete again: “{name}”', reminded: 'Reminder from the instructor.', back: 'Certificate returned, attach another: “{name}”', fine: 'You have completed all mandatory courses', free: 'Courses you can take' },
 
   demo: { note: 'All data is invented. Do not enter real data here.', tools: 'Testing tools' },
   lang: { menu: 'Language', title: 'Display language', note: 'Applies only to you, on all your devices.', env: 'Same as the environment', content: 'System texts are translated. Content entered by people stays in the language it was written in.',
@@ -38,7 +38,7 @@ KALBA.add('en', {
   waiting: 'Waiting for you', waitingCount: 'Notifications: {n}', waitingChecks: 'To review: {n}',
   workTitle: 'What is waiting for you', workText: 'Approvals, tasks and notifications from all applications are collected here.',
   approvals: 'Waiting for my decision', approvalsNone: 'Nothing is waiting for your decision right now.',
-  workCheck: 'Please review: {list}', workForm: 'full member questionnaire', workSince: 'waiting since {date}', workOpen: 'Review', workOpenOf: 'Review: {name}', workFailed: 'Could not find out what is waiting. Refresh the page.',
+  workCheck: 'Please review: {list}', workForm: 'full member questionnaire', workProofs: 'course completion certificates ({n})', workSince: 'waiting since {date}', workOpen: 'Review', workOpenOf: 'Review: {name}', workFailed: 'Could not find out what is waiting. Refresh the page.',
   talks: 'Interviews with candidates', talkPlan: 'Decide whether there will be an interview and schedule it.', talkMissed: 'The interview did not take place. Schedule another time.', talkDue: 'Record the interview result.', talkAt: 'Interview {at}', talkRemote: 'remote', talkOpen: 'Open', waitingTalks: 'Interviews: {n}', waitingGroups: 'training group tasks: {n}',
   groups: 'Training groups', groupDue: 'The training has taken place. Mark who completed it.', groupWait: 'Candidates waiting for a training group: {n}', groupMake: 'Create a group for them.',
   tasks: 'My tasks', complaintOf: 'Complaint not investigated: {no}', incidentOf: 'Unfinished incident', incidentAt: 'Happened {at}', incidentOpen: 'Open', tasksNone: 'You have no mission tasks assigned.', taskDue: 'Due {date}', taskLate: 'Overdue, was due {date}', taskOpen: 'Mission', taskOpenOf: 'Open mission: {name}', waitingTasks: 'Tasks: {n}',

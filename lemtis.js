@@ -12,7 +12,7 @@ const modName = id => (T('modules')[id] || T('parts')[id])?.[0] || id, LEVELS = 
 /* bendrus dokumentus skaito visi, todėl lygio „Mato“ ten nėra (null) */
 const levelsOf = m => ['svk', 'kvs'].includes(m) ? LEVELS.slice(0, 2) : m === 'bib' ? [LEVELS[1], null, LEVELS[2], LEVELS[3]] : LEVELS;
 
-let access = null, team = null, notices = [], people = [], items = [], picked = '', logRows = [], logMore = false, badge = null;
+let access = null, team = null, notices = [], people = [], items = [], picked = '', logRows = [], logMore = false, badge = null, profile = null;
 
 /* biudžeto nuorodos, išsaugotos iki pradžios lango atsiradimo */
 if (['#apzvalga', '#planas', '#prekes', '#istorija'].includes(location.hash)) return location.replace('biudzetas.html' + location.hash);
@@ -95,11 +95,11 @@ async function start() {
     pickTeam(); if (!team) return drawOff();
     /* prisijungus iš projekto eigos lango, grįžtama į jį */
     if (location.hash === '#d4shboard' && team.sys && !team.helper) return location.replace('d4shboard');
-    if (foreign()) { notices = await api.notices(); badge = null; missions = []; trips = []; return route(); }
+    if (foreign()) { notices = await api.notices(); badge = null; profile = null; missions = []; trips = []; return route(); }
     /* narys iš pradžios lango atsidaro savo pažymėjimą; nepavykus jo gauti, langas veikia kaip įprasta */
-    badge = await api.crew.myBadge(false).catch(e => (console.warn(e), null));
+    [badge, profile] = await Promise.all([api.crew.myBadge(false), api.profile.mine()].map(x => x.catch(e => (console.warn(e), null))));
     /* kandidatas teisių dar neturi, jo vieta – savo atrankos puslapis */
-    if (!APLIKACIJOS(team).length && !badge && await api.selection.mine()) return location.replace('kandidatas.html');
+    if (!APLIKACIJOS(team).length && !badge && !profile && await api.selection.mine()) return location.replace('kandidatas.html');
     [notices] = await Promise.all([api.notices(), loadWork()]);
     /* misijos, kuriose žmogus dalyvauja; jei jų sužinoti nepavyksta, pradžios langas vis tiek atsidaro */
     missions = (await api.folders.mine().catch(e => { console.warn(e); return []; })).filter(m => m.member || !APLIKACIJOS(team).some(a => a.id === 'mis'));
@@ -116,7 +116,9 @@ let work = null, dues = [], asks = null;
 const loadWork = async () => { try { [work, dues, asks] = await Promise.all([team.none || team.helper ? {} : api.work(team.id), access.platform ? api.env.due() : [], canAsk() || access.platform ? api.lenta.due().catch(e => (console.warn(e), null)) : null]); } catch (e) { console.warn(e); work = false; } };
 /* darbai pagal modulį: kiek jų, kas laukia ir kur atidaryti */
 const WORK = {
+  kom: x => ({ n: x.docs.length, name: x.who, what: x.docs.map(d => d.title || d.name || T('mis.ready.kinds')[d.kind] || d.kind), since: x.since, href: 'personalas.html#' + encodeURIComponent(x.crew) }),
   atr: x => ({ n: x.docs.length + x.form, name: x.name, what: [...x.docs, ...(x.form ? [t('workForm')] : [])], since: x.since, href: 'atranka.html#' + encodeURIComponent(x.id) }),
+  mok: x => ({ n: x.n, name: x.name, what: [T('workProofs', { n: x.n })], since: x.since, href: 'mokymai#r/' + encodeURIComponent(x.id) }),
 };
 const toApprove = () => Object.entries(WORK).flatMap(([id, read]) => (work?.[id] || []).map(x => ({ module: id, ...read(x) })));
 
@@ -159,7 +161,7 @@ function shell(title, body, wide = '') {
       <div hidden><nav aria-label="${t('apps')}">${foreign() ? '' : link('#', T('home'), here === 'home') + link('#darbai', T('work'), here === 'work')}${team.none ? link('#lenta', T('len.tab'), here === 'board') + link('#aplinkos', T('apl.tab'), here === 'envs') : ''}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log', 'boxes', 'modules', 'look', 'envs', 'board', 'ask'].includes(here))).join('')}</nav></div></div>
     <h1>${esc(title)}</h1>
     ${foreign() ? '' : `<button class="b" data-do="work">${t('work')} <span class="n ${n ? 'on' : ''}">${n}</span></button>`}
-    <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden><button data-do="lang">${t('lang.menu')}</button><button data-do="theme">${t('isv.theme')}</button><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>
+    <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden>${profile ? `<a href="mano">${t('prof.title')}</a>` : ''}<button data-do="lang">${t('lang.menu')}</button><button data-do="theme">${t('isv.theme')}</button><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>
   </header>${team.helper ? `<div class="helpb" role="status"><div class="grow"><strong>${t('apl.band', { name: team.name, until: when(team.until) })}</strong> ${t('apl.bandNote')}${frozen() ? ` <strong>${t('frozenBand.' + team.state)}</strong> ${t('frozenNote')}` : ''}</div><button class="b" data-do="helpBack">${t('apl.back')}</button><button class="b" data-do="helpEnd">${t('apl.end')}</button></div>` : ''}${wide}<main>${body}</main>`;
 }
 function tiles(list, live) {
@@ -179,12 +181,13 @@ async function drawHome() {
   if (page() === 'home') paintHome();
 }
 function paintHome() {
-  const list = APLIKACIJOS(team), links = { ...Object.fromEntries(list.map(a => [a.id, a.href])), man: badge ? 'mano' : null }, key = document.activeElement?.dataset?.key;
+  const list = APLIKACIJOS(team), links = { ...Object.fromEntries(list.map(a => [a.id, a.href])), man: badge || profile ? 'mano' : null }, key = document.activeElement?.dataset?.key;
   const scene = home ? PRADZIA.draw(home, links) : null, rest = scene ? list.filter(a => !scene.shown.includes(a.id)) : list;
   const checks = waitCount(), tasks = openTasks().length, waits = [checks && t('waitingChecks', { n: checks }), tasks && t('waitingTasks', { n: tasks }), talksDue().length && t('waitingTalks', { n: talksDue().length }), groups().length && t('waitingGroups', { n: groups().length }), dues.length && t('apl.dueTitle'), asked().length && t('len.workAsks'), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
   const wait = waits.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${waits.join(', ')}</span></a>` : '';
   const due = reads(), learn = due.length ? `<a class="wait${due.some(x => x.late) ? ' late' : due.some(x => x.soon) ? ' soon' : ''}" href="bendri.html${due.length > 1 ? '' : '#' + esc(encodeURIComponent(due[0].id))}"><b>${t('reads')}</b><span>${due.slice(0, 3).map(x => esc(readText(x))).join('<br>')}${due.length > 3 ? `<br>${t('readMore', { n: due.length - 3 })}` : ''}</span></a>` : '';
-  const mine = badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : '';
+  const back = profile?.sends.filter(s => s.status === 'back').length, fix = profile?.docs.filter(d => !['gerai', 'neturi', 'laukiama'].includes(d.state) && !profile.sends.some(s => s.kind === d.kind)).length;
+  const mine = profile ? `<a class="wait${back || !profile.ok ? ' soon' : ''}" href="mano"><b>${t('prof.title')}</b><span>${[back && t('prof.tileBack', { n: back }), fix && t('prof.tileFix', { n: fix })].filter(Boolean).join(', ') || t('prof.tile')}</span></a>` : badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : '';
   /* aktyvios kelionės savo lange; dokumentų nuoroda lieka misijoms, kurių ten nebėra */
   const go = trips.map(x => { const g = x.legs.find(y => !y.came_at), n = x.kind === 'pratybos' ? 0 : x.docs.filter(d => d.travel && !['gerai', 'baigiasi'].includes(d.state)).length;
     return [T(window.EMT_CONFIG?.base ? 'trips.going' : !x.legs.length || g && !g.left_at && !g.depart_at ? 'trips.soon' : g && !g.left_at ? 'trips.leave' : 'trips.going', { name: x.name, at: g?.depart_at ? LAIKAS.show(g.depart_at, g.depart_tz) : '' }), n && T('trips.lack', { n })].filter(Boolean).join(', '); });
@@ -192,7 +195,7 @@ function paintHome() {
   const trip = go.length ? `<a class="wait" href="aktyvios"><b>${t('trips.title')}</b><span>${go.map(esc).join('<br>')}</span></a>` : '', papers = window.EMT_CONFIG?.base ? [] : missions.filter(m => !trips.some(x => x.id === m.id));
   const own = papers.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${papers.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : '';
   const slid = document.querySelector('.path,.strip')?.scrollLeft;
-  if (scene) shell(T('system'), `${trip}${learn}${study}${wait}${scene.about}${mine}${own}${rest.length ? `<h2>${t('sit.others')}</h2>${tiles(rest, true)}` : ''}`, scene.top);
+  if (scene) shell(T('system'), `${trip}${learn}${study}${wait}${scene.about}${scene.shown.includes('man') && !back ? '' : mine}${own}${rest.length ? `<h2>${t('sit.others')}</h2>${tiles(rest, true)}` : ''}`, scene.top);
   else shell(T('system'), `${trip}${learn}${study}${wait}${mine}<h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : missions.length ? '' : `<p class="box">${t('noApps')}</p>`}${own}`);
   /* siaurame ekrane etapų kelias slenkamas: rodomas dabartinis etapas, perpiešus lieka ta pati vieta */
   const path = document.querySelector('.path,.strip'), now = path?.querySelector('.now');
