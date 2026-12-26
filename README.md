@@ -316,7 +316,7 @@ Bandymai: `supabase/tests/klinika.sql`.
 - `mission_jobs` – užduotis, `mission_job_marks` – jos žymėjimas konkrečią dieną. Diena skaičiuojama misijos vietos laiku (`private.job_day`).
 - Skiria galintis keisti misiją, jos vadovas ir budintis. Pažymi tas, kam skirta, arba galintis skirti. Kiti nariai svetimų užduočių nemato, stebėtojai mato, bet nežymi.
 - Kasdienė užduotis, kurios šiandienos laikas jau praėjęs, prasideda rytoj. Atgal galima pažymėti tik vakarykštę.
-- Niekas netrinama: išimta užduotis lieka su `active = false`. Kasdienių „atlikta“ į misijos žurnalą nerašoma.
+- Niekas netrinama: išimta užduotis ir jos žymėjimai lieka bazėje su `active = false`, bet lange neberodomi. Kasdienių „atlikta“ į misijos žurnalą nerašoma.
 - Pavyzdžiai lange („Pridėti iš pavyzdžių“) yra tik pasiūlymas, tai ne SOP sąrašas.
 - Į misijos serverį užduotys dar nekeliauja, todėl jame šis langas nerodomas (`EMT_CONFIG.base`).
 - Bandymai: `supabase/tests/uzduotys.sql`.
