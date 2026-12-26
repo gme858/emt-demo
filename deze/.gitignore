@@ -1,0 +1,7 @@
+.env
+raktai/
+svetaine/
+kopijos/
+paskyros.txt
+lemtis-sertifikatas.crt
+docker-compose.override.yml

@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Visas dėžės kelias su pramanytais duomenimis: „debesis“ ir trys dėžės šiame kompiuteryje. Tikro debesies neliečia.
+# Trunka apie 2 min. Aplankas ir konteineriai pašalinami pabaigoje, nebent PALIKTI=1.
+# PAPILDOMAI – papildomas compose failas visoms trims (pvz., jei tinklui reikia savo sertifikato).
+set -uo pipefail
+src=$(cd "$(dirname "$0")/../.." && pwd); W=${APLANKAS:-$(mktemp -d)}; gerai=0; blogai=0
+ok() { if [ "$1" = "$2" ]; then gerai=$((gerai + 1)); echo "gerai: $3"; else blogai=$((blogai + 1)); echo "BLOGAI: $3 (yra: ${1:0:500}; turi būti: ${2:0:200})"; fi; }
+yra() { case "$1" in *"$2"*) ok 1 1 "$3" ;; *) ok "$1" "...$2..." "$3" ;; esac; }
+i() { local n=$1; shift; (cd "$W/$n/deze" && COMPOSE_PROJECT_NAME=dz-$n "$@"); }
+q() { local n=$1; shift; i "$n" docker compose exec -T db psql -qAtX -U postgres -v ON_ERROR_STOP=1 "$@" 2>&1; }
+# veiksmas žmogaus vardu: serveris, žmogus, SQL
+v() { q "$1" -c "select set_config('request.jwt.claims', json_build_object('sub', user_id, 'role', 'authenticated', 'aal', 'aal2')::text, false) from members where username = '$2'" -c 'set role authenticated' -c "$3" | tail -n +2; }
+paruosti() { # vardas, https, http
+  local d=$W/$1; mkdir -p "$d"; tar -C "$src" --exclude=.git --exclude=node_modules --exclude=deze/.env --exclude=deze/raktai -cf - . | tar -C "$d" -xf -
+  if [ -n "${PAPILDOMAI:-}" ]; then cp "$PAPILDOMAI" "$d/deze/docker-compose.override.yml"; fi
+  if [ "$1" = debesis ]; then # tie patys konteineriai, tik su debesies puse ir atviru http prievadu
+    cp "$d/deze/sql/debesis.sql" "$d/deze/sql/baze.sql"; sed -i.b 's#^http://web:8000#:8000#' "$d/deze/Caddyfile"
+    sed -i.b 's#^    ports: \[\(.*\)\]#    ports: [\1, "8000:8000"]#' "$d/deze/docker-compose.yml"
+  fi
+  i "$1" env HTTPS_PORT="$2" HTTP_PORT="$3" SIUSTI_KAS=2 ./lemtis.sh idiegti lemtis.local >"$W/$1.log" 2>&1 || { cat "$W/$1.log"; echo "neįdiegta: $1"; }
+}
+valyti() { for n in debesis deze1 deze2 deze3; do [ ! -d "$W/$n" ] || i $n docker compose down -v >/dev/null 2>&1; done; rm -rf "$W"; }
+[ -n "${PALIKTI:-}" ] || trap valyti EXIT
+sulaukti() { local k; for k in $(seq 1 30); do [ "$(q "$1" -c "$2")" != "$3" ] || return 0; sleep 1; done; return 1; }
+issiusta() { sulaukti "$1" "select count(*) from deze.outbox where sent_at is null" 0; }
+vienodi() { # dėžė, aprašymas: visi įrašai abiejose pusėse vienodi
+  local a b; a=$(q "$1" -c "select deze.sums(mission_id, team_id, patients) from deze.me"); b=$(q debesis -c "select deze.sums('$M', 'lt-emt', $P)"); ok "$a" "$b" "$2"; }
+
+paruosti debesis 14431 10801 & paruosti deze1 14432 10802 & paruosti deze2 14433 10803 & paruosti deze3 14434 10804 & wait
+
+echo '== Debesis: pramanyti žmonės ir misija'
+for u in vadovas reg med; do
+  q debesis -c "insert into invites (username, name, team_id, sys, must_change) values ('$u', 'Pramanytas $u', 'lt-emt', '$u' = 'vadovas', false)"
+  i debesis docker compose exec -T db curl -sS -o /dev/null -H "Authorization: Bearer $(sed -n 's/^SERVICE_KEY=//p' "$W/debesis/deze/.env")" -H 'Content-Type: application/json' -d "{\"email\":\"$u@emt.invalid\",\"password\":\"Pramanytas-123\",\"email_confirm\":true}" http://auth:9999/admin/users
+done
+q debesis -c "insert into rights select 'lt-emt', user_id, 'mis', case username when 'vadovas' then 3 else 1 end from members on conflict do nothing" -c "insert into crew (id, team_id, name, role) values ('b-1', 'lt-emt', 'Pramanytas Narys', 'gydytojas')"
+nauja() { M=$(v debesis vadovas "select create_mission('lt-emt', 'pratybos', '$1', 'Šalis', '', '2026-12-20', '', 'America/Caracas')"); v debesis vadovas "select clinic_open('$M', '$2', (select auth.uid()))" >/dev/null
+  for u in med:medikas reg:registracija; do v debesis vadovas "select set_clinic_staff('$M', '$(q debesis -c "select user_id from members where username = '${u%%:*}'")', null, '${u##*:}')" >/dev/null; done; }
+nauja 'Dėžės bandymas' BAZ; P=true
+URL="http://$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}'):8000"; KEY=$(sed -n 's/^ANON_KEY=//p' "$W/debesis/deze/.env")
+paimti() { local n=$1; printf '%s\n' "$2" | i "$n" ./lemtis.sh paimti "$URL" "$KEY" 2>&1; }
+
+echo '== Perdavimas į dėžę'
+yra "$(v debesis reg "select base_prepare('$M', 'Dėžė 1', true)")" denied 'dėžę ruošia tik sistemos administratorius'
+yra "$(v deze1 vadovas "select 1; insert into missions (id) values ('x')")" ERROR 'tuščioje dėžėje nieko įrašyti negalima'
+K=$(v debesis vadovas "select base_prepare('$M', 'Dėžė 1', true)")
+yra "$(paimti deze1 "$(printf 'a%.0s' $(seq 64))")" bad_box 'su neteisingu kodu misija neatiduodama'
+yra "$(paimti deze1 "$K")" 'Misija dėžėje' 'misija paimta'
+vienodi deze1 'po perdavimo abi pusės vienodos'
+yra "$(v debesis vadovas "select set_mission_stage('$M', (select stage from missions where id = '$M'), 'veikla')")" mission_at_base 'debesyje misijos keisti nebegalima'
+ok "$(q debesis -c "select state from deze.boxes")" misijoje 'debesis žino, kad dėžė misijoje'
+q deze1 -c "update members set must_change = false"
+yra "$(v deze1 vadovas "select create_mission('lt-emt', 'pratybos', 'Kita', 'Šalis', '', '2026-12-20', '', 'UTC')")" other_mission 'dėžėje kitos misijos sukurti negalima'
+yra "$(v deze1 vadovas "select save_crew('lt-emt', 'b-1', null, '{\"name\":\"Kitas\"}')")" ERROR 'narių dėžėje keisti negalima'
+
+echo '== Prisijungimas dėžėje per HTTPS'
+w() { curl -sk --noproxy '*' --resolve lemtis.local:14432:127.0.0.1 -o /dev/null -w '%{http_code}' "$@"; }
+A=$(sed -n 's/^ANON_KEY=//p' "$W/deze1/deze/.env"); pw=$(sed -n 's/^reg	//p' "$W/deze1/deze/paskyros.txt")
+ok "$(w -H "apikey: $A" -H 'Content-Type: application/json' -d "{\"email\":\"reg@emt.invalid\",\"password\":\"$pw\"}" 'https://lemtis.local:14432/auth/v1/token?grant_type=password')" 200 'laikinas slaptažodis tinka'
+ok "$(w https://lemtis.local:14432/app)$(w https://lemtis.local:14432/klinika)$(w https://lemtis.local:14432/config.js)" 200200200 'langai atsidaro'
+ok "$(w -H "Authorization: Bearer $(sed -n 's/^SERVICE_KEY=//p' "$W/deze1/deze/.env")" https://lemtis.local:14432/auth/v1/admin/users)" 403 'paskyrų administravimas per tinklą uždarytas'
+ok "$(w https://lemtis.local:14432/personalas)$(w https://lemtis.local:14432/biudzetas)" 404404 'narių kortelių ir biudžeto dėžėje nėra'
+
+echo '== Darbas ir siuntimas'
+skubus() { v "$1" reg "select clinic_urgent('$M', gen_random_uuid())" >/dev/null; }
+for k in $(seq 1 24); do skubus deze1 & [ $((k % 8)) != 0 ] || wait; done; wait
+v deze1 vadovas "select save_rotation('$M', 1, '2026-12-20', '2027-01-03')" >/dev/null
+v deze1 vadovas "select set_answer('$M', 1, 'b-1', 'taip')" >/dev/null
+v deze1 vadovas "select set_clinic_staff('$M', (select user_id from clinic_staff where role = 'medikas'), 'medikas', null)" >/dev/null
+q deze1 -c "update missions set comp = jsonb_set(comp, '{extra}', '[\"bandymas\"]')"
+issiusta deze1; ok "$(q debesis -c "select count(*), count(distinct no) from clinic_visits")" '24|24' '24 pacientai, registruoti vienu metu, debesyje be pasikartojimų'
+vienodi deze1 'po darbo abi pusės vienodos (kūrimas, keitimas, trynimas)'
+
+echo '== Nutrūksta ryšys'
+i debesis docker compose stop web >/dev/null 2>&1; for k in 1 2 3; do skubus deze1; done; sulaukti deze1 "select error is not null from deze.me" t
+ok "$(q deze1 -c "select error is not null, (select count(*) from clinic_visits) from deze.me")" 't|27' 'be ryšio dėžė dirba toliau, klaida matoma'
+i debesis docker compose start web >/dev/null 2>&1; issiusta deze1; vienodi deze1 'ryšiui grįžus viskas išsiųsta'
+ok "$(q deze1 -c "select error is null from deze.me")" t 'klaida dingo'
+
+echo '== Pasimeta atsakymas ir susimaišo eilė'
+q deze1 -c "update deze.outbox set sent_at = null where seq % 2 = 0"; issiusta deze1; vienodi deze1 'pakartotas siuntinys nieko nesugadina'
+q deze1 -c "begin; select set_config('deze.apply', 'on', true); update clinic_visits set age = 44 where seq = 5; update clinic_visits set age = 45 where seq = 6; commit" >/dev/null
+N=$(q deze1 -c "select max(nextval('deze.outbox_seq_seq')) from generate_series(1, 2)")
+for k in "$N 5" "$((N - 1)) 6"; do q deze1 -c "insert into deze.outbox (seq, tbl, op, row) overriding system value select ${k% *}, 'clinic_visits', 'W', to_jsonb(c) from clinic_visits c where c.seq = ${k#* }"; issiusta deze1; done
+vienodi deze1 'vėluojantis mažesnio numerio pakeitimas nepraleidžiamas'
+yra "$(q debesis -c "begin; set local role anon; select base_receive('$K', 1, 'kita', '[]', 0, '[]')")" other_version 'skirtingų versijų serveriai duomenimis nesikeičia'
+
+echo '== Pagrindinė dėžė sugenda, darbą perima atsarginė'
+F=$(i deze1 ./lemtis.sh kopija "$W/kopijos" 2>&1 | tail -1); S=$(sed -n 's/^KOPIJOS_SLAPTAZODIS=//p' "$W/deze1/deze/.env")
+ok "$(LC_ALL=C grep -c 'clinic_visits' "$F")" 0 'kopija užšifruota'
+for k in 1 2; do skubus deze1; done; issiusta deze1   # to kopijoje nėra, bet debesis jau turi
+i deze1 docker compose kill >/dev/null 2>&1; i debesis docker compose stop web >/dev/null 2>&1
+yra "$(echo neteisingas | i deze2 ./lemtis.sh atkurti "$F" 2>&1)" 'atidaryti nepavyko' 'su neteisingu slaptažodžiu kopija neatsidaro'
+t=$(date +%s); yra "$(echo "$S" | i deze2 ./lemtis.sh atkurti "$F" 2>&1)" 'Pacientų įrašų: 27' 'atsarginė dėžė perėmė darbą be interneto'; echo "   per $(($(date +%s) - t)) s"
+ok "$(curl -sk --noproxy '*' --resolve lemtis.local:14433:127.0.0.1 -o /dev/null -w '%{http_code}' -H "apikey: $A" -H 'Content-Type: application/json' -d "{\"email\":\"reg@emt.invalid\",\"password\":\"$pw\"}" 'https://lemtis.local:14433/auth/v1/token?grant_type=password')" 200 'tas pats slaptažodis tinka atsarginėje'
+pirstas() { i "$1" docker compose exec -T web cat /data/caddy/pki/authorities/local/root.crt | cksum; }
+i deze1 docker compose start web >/dev/null 2>&1; ok "$(pirstas deze1)" "$(pirstas deze2)" 'sertifikatas tas pats, telefonų iš naujo ruošti nereikia'; i deze1 docker compose stop web >/dev/null 2>&1
+for k in 1 2 3; do skubus deze2; done
+i debesis docker compose start web >/dev/null 2>&1; sulaukti deze2 "select missed_after is null from deze.me" t; issiusta deze2
+ok "$(q debesis -c "select count(*), count(distinct no), count(distinct unknown_no) from clinic_visits")" '32|32|32' 'nė vienas pacientas nedingo, numeriai nesikartoja'
+vienodi deze2 'po perėmimo abi pusės vienodos'
+i deze1 docker compose up -d >/dev/null 2>&1; sulaukti deze1 "select state from deze.me" pakeista
+yra "$(v deze1 reg "select clinic_urgent('$M', gen_random_uuid())")" box_replaced 'įsijungusi senoji dėžė užsirakina'
+
+echo '== Grąžinimas'
+q debesis -c "begin; select set_config('deze.apply', 'on', true); update clinic_visits set age = 99 where seq = 1; commit" >/dev/null
+yra "$(echo GRAZINTI | i deze2 ./lemtis.sh grazinti 2>&1)" nesutampa 'nesutampant duomenims misija negrąžinama'
+q debesis -c "begin; select set_config('deze.apply', 'on', true); update clinic_visits set age = null where seq = 1; commit" >/dev/null
+yra "$(echo GRAZINTI | i deze2 ./lemtis.sh grazinti 2>&1)" 'Misija grąžinta' 'misija grąžinta'
+yra "$(i deze2 ./lemtis.sh grazinti 2>&1)" 'Misija grąžinta' 'pakartojus grąžinimą nieko blogo nenutinka'
+yra "$(v deze2 reg "select clinic_urgent('$M', gen_random_uuid())")" mission_returned 'grąžinus dėžė užrakinta'
+ok "$(v debesis reg "select clinic_urgent('$M', gen_random_uuid()) is not null")" t 'debesyje vėl galima dirbti'
+
+echo '== Be leidimo pacientų kortelės nesiunčiamos'
+nauja 'Antras bandymas' ANT; P=false; K=$(v debesis vadovas "select base_prepare('$M', 'Dėžė 3', false)")
+yra "$(paimti deze3 "$K")" 'Misija dėžėje' 'antra misija kitoje dėžėje'
+q deze3 -c "update members set must_change = false"; for k in 1 2 3; do skubus deze3; done; v deze3 vadovas "select save_rotation('$M', 1, '2026-12-20', '2027-01-03')" >/dev/null
+sulaukti debesis "select counts -> 0 ->> 'all' from deze.boxes where mission_id = '$M'" 3
+ok "$(q debesis -c "select count(*) from clinic_visits where mission_id = '$M'")|$(v debesis vadovas "select base_state('$M') -> 'counts' -> 0 ->> 'all'")" '0|3' 'debesyje tik skaičius, kortelių nėra'
+yra "$(q debesis -c "begin; set local role anon; select base_receive('$K', 1, '$(q debesis -c 'select deze.version()')', jsonb_build_array(jsonb_build_object('seq', 1, 'table', 'clinic_visits', 'op', 'W', 'row', '{\"mission_id\":\"$M\"}'::jsonb)), 0, '[]')")" no_patients 'debesis kortelės nepriimtų, net jei dėžė ją siųstų'
+yra "$(q debesis -c "begin; set local role anon; select base_receive('$K', 1, '$(q debesis -c 'select deze.version()')', jsonb_build_array(jsonb_build_object('seq', 2, 'table', 'missions', 'op', 'W', 'row', '{\"id\":\"kita\"}'::jsonb)), 0, '[]')")" wrong_mission 'dėžė negali keisti kitos misijos'
+sulaukti deze3 "select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl where sent_at is null and not patient" 0; vienodi deze3 'visa kita vienoda'
+v debesis vadovas "select base_lost('$M')" >/dev/null; yra "$(i deze3 ./lemtis.sh siusti 2>&1)" box_prarasta 'prarastos dėžės kodas nebegalioja'
+ok "$(v debesis vadovas "select save_rotation('$M', 1, '2026-12-20', '2027-01-04') is not null")" t 'pažymėjus prarasta, debesyje vėl galima dirbti'
+
+echo; echo "Gerai: $gerai, blogai: $blogai"; [ "$blogai" = 0 ]
