@@ -38,3 +38,5 @@ dialog.wide .in{background:var(--card)}dialog.wide .ft{position:sticky;bottom:0;
 @media(max-width:620px){.rt th,.rt td{padding-inline:4px}.tw .rt,.rt thead th{font-size:14px}}
 .defs summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;text-decoration:underline}.defs dl{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0}.defs dt{font-weight:600;margin-top:10px}.defs dd{margin:0}
 #exbox[hidden]{display:none}
+.ent{border-top:1px solid var(--line);padding:12px 0}.ent dl{margin-top:8px}.void b,.void dl,.void td,.void th{text-decoration:line-through;color:var(--mut)}
+.vit th,.vit td{white-space:nowrap}.rt .sub td{border-top:0;padding-top:0;text-align:left;white-space:normal}.rt .sub .b{margin-left:8px}
