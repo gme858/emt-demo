@@ -14,7 +14,7 @@ paruosti() { # vardas, https, http
   local d=$W/$1; mkdir -p "$d"; tar -C "$src" --exclude=.git --exclude=node_modules --exclude=deze/.env --exclude=deze/raktai -cf - . | tar -C "$d" -xf -
   if [ -n "${PAPILDOMAI:-}" ]; then cp "$PAPILDOMAI" "$d/deze/docker-compose.override.yml"; fi
   if [ "$1" = debesis ]; then # tie patys konteineriai, tik su debesies puse ir atviru http prievadu
-    cat "$d/deze/sql/debesis.sql" "$d/deze/sql/debesis-istorija.sql" "$d/deze/sql/debesis-istorija-visa.sql" "$d/deze/sql/debesis-mygtukai.sql" >"$d/deze/sql/baze.sql"; sed -i.b 's#^http://web:8000#:8000#' "$d/deze/Caddyfile"
+    cat "$d/deze/sql/debesis.sql" "$d/deze/sql/debesis-istorija.sql" "$d/deze/sql/debesis-istorija-visa.sql" "$d/deze/sql/debesis-mygtukai.sql" "$d/deze/sql/debesis-veikla.sql" >"$d/deze/sql/baze.sql"; sed -i.b 's#^http://web:8000#:8000#' "$d/deze/Caddyfile"
     sed -i.b 's#^    ports: \[\(.*\)\]#    ports: [\1, "8000:8000"]#' "$d/deze/docker-compose.yml"
   fi
   i "$1" env HTTPS_PORT="$2" HTTP_PORT="$3" SIUSTI_KAS=2 ./lemtis.sh idiegti lemtis.local >"$W/$1.log" 2>&1 || { cat "$W/$1.log"; echo "neįdiegta: $1"; }
@@ -151,6 +151,33 @@ ok "$(v debesis vadovas "select jsonb_array_length(base_syncs('lt-emt') -> '$B')
 q debesis -c "select deze.sync_note($B, 'is_dezes', '{\"crew\": 1}')" >/dev/null; ok "$(q debesis -c "select count(*) > 260 from deze.syncs where box = $B")" t 'istorija netrinama'
 yra "$(v debesis reg "select base_syncs_older('lt-emt', $B, 999999)")" denied 'kiti senesnių įrašų nemato'
 
+echo '== Misijos veikla: išvykos, trumpi išėjimai, užduotys, įvykių registras'
+nario_id() { q "$1" -c "select user_id from members where username = 'eilinis'"; }
+q debesis -c "insert into invites (username, name, team_id, must_change) values ('eilinis', 'Pramanytas eilinis', 'lt-emt', false)"
+i debesis docker compose exec -T db curl -sS -o /dev/null -H "Authorization: Bearer $(sed -n 's/^SERVICE_KEY=//p' "$W/debesis/deze/.env")" -H 'Content-Type: application/json' -d '{"email":"eilinis@emt.invalid","password":"Pramanytas-123","email_confirm":true}' http://auth:9999/admin/users
+q debesis -c "insert into crew (id, team_id, name, role, user_id) values ('b-3', 'lt-emt', 'Eilinis Narys', 'slaugytojas', '$(nario_id debesis)')"
+sulaukti deze1 "select count(*) from crew where id = 'b-3'" 1; sleep 3; ok "$(nario_id deze1)" '' 'į misiją nepaskirtas narys be Misijų teisės paskyros serveryje negauna'
+q deze1 -c "insert into team_picks (mission_id, no, crew_id, post, state, by_name) values ('$M', 1, 'b-3', 'slaugytojas', 'confirmed', 'Pramanytas')" -c "update team_picks set state = 'confirmed' where crew_id = 'b-1'"
+sulaukti deze1 "select count(*) from members where username = 'eilinis'" 1; ok "$?$(nario_id deze3)" 0 'į misiją paskirtas narys paskyrą gauna savaime, kitos misijos serveryje jos nėra'
+q deze1 -c "update members set must_change = false where username = 'eilinis'"
+v deze1 vadovas "select duty_act('$M', 'start')" >/dev/null
+v deze1 eilinis "select away_start('$M', null, 'short', 'Dušas', '', 20)" >/dev/null; ok "$(v deze1 vadovas "select away_state('$M') ->> 'short'")" 1 'eilinis narys serveryje pažymi, kad išeina trumpam'
+O=$(v deze1 vadovas "select outing_save('$M', null, null, jsonb_build_object('people', '[\"b-1\", \"b-3\"]'::jsonb, 'leader', 'b-1', 'origin', 'Bazė', 'place', 'Ligoninė', 'place_lat', 10.5, 'place_lng', -66.9, 'purpose', 'Susitikimas', 'way', 'car', 'leave_at', now(), 'back_at', now() + interval '2 hours'), true)")
+veiksmas() { v deze1 "$1" "select outing_act('$O', '$2', $3)"; }
+veiksmas vadovas allow "jsonb_build_object('version', (select (x ->> 'version')::int from jsonb_array_elements(outing_state('$M') -> 'outings') x))" >/dev/null
+for c in b-1 b-3; do veiksmas vadovas kit "'{\"crew\":\"$c\"}'" >/dev/null; done; veiksmas vadovas left "'{}'" >/dev/null; veiksmas eilinis ok "'{}'" >/dev/null
+v deze1 vadovas "select job_save('$M', null, null, '{\"name\":\"Patikrinti generatorių\",\"daily\":true,\"at\":\"08:00\",\"at_time\":\"08:00\",\"crew\":\"b-3\"}')" >/dev/null
+laiskas() { v "$1" vadovas "select event_save('$M', null, null, '{\"kind\":\"mail\",\"dir\":\"in\",\"party\":\"Ministerija\",\"subject\":\"$2\"}')"; }
+laiskas deze1 Pirmas >/dev/null; v deze1 vadovas "select event_save('$M', id, 1, '{\"kind\":\"mail\",\"dir\":\"in\",\"party\":\"Ministerija\",\"subject\":\"Pirmas, pataisytas\"}') from (select x ->> 'id' id from jsonb_array_elements(event_state('$M') -> 'events') x limit 1) e" >/dev/null
+v deze1 eilinis "select incident_add('$M', '{\"kind\":\"gear\",\"what\":\"Sugedo generatorius\"}')" >/dev/null; issiusta deze1
+ok "$(q debesis -c "select (select state||left_at is not null from outings), (select count(*) from outing_people where kit_at is not null), (select count(*) from outing_events) > 3, (select ended_how from away), (select count(*) from mission_duty), (select count(*) from mission_jobs), (select subject from mission_events), (select count(*) from mission_event_old), (select what from mission_incidents)")" 't|2|t|outing|1|1|Pirmas, pataisytas|1|Sugedo generatorius' 'išvyka, trumpas išėjimas, budėjimas, užduotis, laiškas ir incidentas pasiekė debesį'
+vienodi deze1 'po misijos veiklos abi pusės vienodos'
+ok "$(v debesis vadovas "select outing_brief('$M') ->> 'out'")" 1 'Lietuva mato, kad grupė išvykusi'
+yra "$(v debesis vadovas "select away_start('$M', 'b-1', 'clinic', '', '', 60)")$(laiskas debesis Kitas)" mission_at_base 'kol misija serveryje, debesyje veiklos keisti negalima'
+ok "$(syncs "$M1" "items ? 'outings'")" 1 'išvykos matomos sinchronizavimo istorijoje'
+for l in isvykos uzduotys registras aktyvios; do w "https://lemtis.local:14432/$l"; done | grep -qx 200200200200; ok $? 0 'veiklos langai serveryje atsidaro'
+veiksmas eilinis report "'{}'" >/dev/null; veiksmas vadovas returned "'{}'" >/dev/null; issiusta deze1; ok "$(q debesis -c 'select state from outings')" done 'grupės grįžimas pasiekė debesį'
+
 echo '== Nutrūksta ryšys'
 i debesis docker compose stop web >/dev/null 2>&1; for k in 1 2 3; do skubus deze1; done; sulaukti deze1 "select error is not null from deze.me" t
 ok "$(q deze1 -c "select error is not null, (select count(*) from clinic_visits) from deze.me")" 't|27' 'be ryšio dėžė dirba toliau, klaida matoma'
@@ -170,16 +197,17 @@ yra "$(q debesis -c "begin; set local role anon; select base_receive('$K', 1, 'k
 echo '== Pagrindinė dėžė sugenda, darbą perima atsarginė'
 F=$(i deze1 ./lemtis.sh kopija "$W/kopijos" 2>&1 | tail -1); S=$(sed -n 's/^KOPIJOS_SLAPTAZODIS=//p' "$W/deze1/deze/.env")
 ok "$(LC_ALL=C grep -c 'clinic_visits' "$F")" 0 'kopija užšifruota'
-for k in 1 2; do skubus deze1; done; issiusta deze1   # to kopijoje nėra, bet debesis jau turi
+for k in 1 2; do skubus deze1; done; laiskas deze1 Antras >/dev/null; v deze1 eilinis "select away_start('$M', null, 'short', 'Valgykla', '', 30)" >/dev/null; issiusta deze1   # to kopijoje nėra, bet debesis jau turi
 i deze1 docker compose kill >/dev/null 2>&1; i debesis docker compose stop web >/dev/null 2>&1
 yra "$(echo neteisingas | i deze2 ./lemtis.sh atkurti "$F" 2>&1)" 'atidaryti nepavyko' 'su neteisingu slaptažodžiu kopija neatsidaro'
 t=$(date +%s); yra "$(echo "$S" | i deze2 ./lemtis.sh atkurti "$F" 2>&1)" 'Pacientų įrašų: 27' 'atsarginė dėžė perėmė darbą be interneto'; echo "   per $(($(date +%s) - t)) s"
 ok "$(curl -sk --noproxy '*' --resolve lemtis.local:14433:127.0.0.1 -o /dev/null -w '%{http_code}' -H "apikey: $A" -H 'Content-Type: application/json' -d "{\"email\":\"reg@emt.invalid\",\"password\":\"$pw\"}" 'https://lemtis.local:14433/auth/v1/token?grant_type=password')" 200 'tas pats slaptažodis tinka atsarginėje'
 pirstas() { i "$1" docker compose exec -T web cat /data/caddy/pki/authorities/local/root.crt | cksum; }
 i deze1 docker compose start web >/dev/null 2>&1; ok "$(pirstas deze1)" "$(pirstas deze2)" 'sertifikatas tas pats, telefonų iš naujo ruošti nereikia'; i deze1 docker compose stop web >/dev/null 2>&1
-for k in 1 2 3; do skubus deze2; done
+for k in 1 2 3; do skubus deze2; done; laiskas deze2 Trečias >/dev/null; v deze2 eilinis "select away_start('$M', null, 'short', 'Bėgimas', '', 30)" >/dev/null
 i debesis docker compose start web >/dev/null 2>&1; sulaukti deze2 "select missed_after is null from deze.me" t; issiusta deze2
 ok "$(q debesis -c "select count(*), count(distinct no), count(distinct unknown_no) from clinic_visits")" '32|32|32' 'nė vienas pacientas nedingo, numeriai nesikartoja'
+ok "$(q debesis -c "select (select string_agg(no::text, ',' order by no) from mission_events where kind = 'mail'), (select place from away where ended_at is null)")" '1,2,3|Bėgimas' 'laiškų numeriai nesikartoja, žmogus pažymėtas vienoje vietoje'
 vienodi deze2 'po perėmimo abi pusės vienodos'
 i deze1 docker compose up -d >/dev/null 2>&1; sulaukti deze1 "select state from deze.me" pakeista
 yra "$(v deze1 reg "select clinic_urgent('$M', gen_random_uuid())")" box_replaced 'įsijungusi senoji dėžė užsirakina'
