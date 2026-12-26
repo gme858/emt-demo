@@ -284,6 +284,8 @@ window.EMT = (() => {
       old: async id => ok(await sb.rpc('event_old', { p_event: id })),
       save: async (id, event, version, p) => ok(await sb.rpc('event_save', { p_id: id, p_event: event, p_version: version, p })),
       incident: async (id, p) => ok(await sb.rpc('incident_add', { p_id: id, p })),
+      form: async (id, seen, p) => ok(await sb.rpc('incident_form', { p_incident: id, p_seen: seen, p })),
+      book: async id => ok(await sb.rpc('event_book', { p_id: id })),
       act: async (id, what, note) => ok(await sb.rpc('incident_act', { p_incident: id, p_what: what, p_note: note })),
     },
     /* išvykos į užduotis misijos metu */
