@@ -113,6 +113,8 @@ v deze3 vadovas "select save_rotation('$M2', 1, '2026-12-20', '2027-01-03')" >/d
 nauja 'Trečias bandymas' TRE; yra "$(laukai debesis | tr '\n' ' '; q debesis -c "select 'versija '||max(version) from clinic_templates")" 'versija 2' 'debesyje laukus keisti galima ir dėžėms esant misijose'; M=$M1
 issiusta deze1; ok "$(q debesis -c "select count(*), count(distinct no) from clinic_visits")" '24|24' '24 pacientai, registruoti vienu metu, debesyje be pasikartojimų'
 vienodi deze1 'po darbo abi pusės vienodos (kūrimas, keitimas, trynimas)'
+dienos() { v "$1" vadovas "select clinic_state('$M') -> 'counts'"; }
+ok "$(dienos debesis)|$(dienos debesis | grep -c 24)" "$(dienos deze1)|1" 'serverio pacientai įskaičiuoti į debesies klinikos dienos skaičius'
 ok "$(q debesis -c "select (select count(*) from team_picks), (select length(file) from team_sheets)")" '1|5000000' 'komandos sudėtis ir didelis failas nukeliavo'
 sulaukti deze3 "select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl where sent_at is null and not patient" 0
 antra vienodi deze3 'antra dėžė dirbo tuo pačiu metu, jos misija irgi vienoda'

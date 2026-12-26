@@ -156,7 +156,8 @@ window.EMT = (() => {
       boxes: async team => { const r = await sb.rpc('base_boxes', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
       boxSyncs: async team => { const r = await sb.rpc('base_syncs', { p_team: team }); return r.error?.code === 'PGRST202' ? {} : ok(r); },
       boxSyncsOlder: async (team, box, before) => ok(await sb.rpc('base_syncs_older', { p_team: team, p_box: box, p_before: before })),
-      boxPrepare: async (mission, name) => ok(await sb.rpc('base_prepare', { p_id: mission, p_name: name })),
+      /* DEMO aplinkoje į debesį keliauja ir (pramanytų) pacientų kortelės; tikroje tam reikia įstaigos sprendimo, bazė neleistų */
+      boxPrepare: async (mission, name) => ok(await sb.rpc('base_prepare', { p_id: mission, p_name: name, p_patients: !!window.EMT_CONFIG.demo })),
       boxLost: async mission => ok(await sb.rpc('base_lost', { p_id: mission })),
       /* visų modulių veiksmai; before – paskutinis jau rodomas įrašas. null – šioje aplinkoje dar neįjungta */
       audit: async (team, area, who, from, to, before) => { const r = await sb.rpc('audit_list', { p_team: team, p_area: area, p_who: who, p_from: from, p_to: to, p_before: before }); return r.error?.code === 'PGRST202' ? null : ok(r); },
@@ -218,6 +219,8 @@ window.EMT = (() => {
     },
     /* vykimas ir atvykimas: kelionės atkarpos, krepšiai, sąrašai */
     trip: {
+      mine: async () => ok(await sb.rpc('my_trips')),
+      myPack: async (item, has) => ok(await sb.rpc('my_pack', { p_item: item, p_has: has })),
       state: async id => ok(await sb.rpc('trip_state', { p_id: id })),
       leg: async (id, no, leg, version, p) => ok(await sb.rpc('trip_save_leg', { p_id: id, p_no: no, p_leg: leg, p_version: version, p })),
       mark: async (leg, version, what, at) => ok(await sb.rpc('trip_mark_leg', { p_leg: leg, p_version: version, p_what: what, p_at: at })),

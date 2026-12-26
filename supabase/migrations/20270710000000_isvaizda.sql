@@ -1,5 +1,5 @@
 -- Išvaizda: komandos logotipas bei spalvos ir kiekvieno žmogaus tema (šviesi, tamsi).
--- Paleidžiama vieną kartą po 20270708000000_misijos_uzdarymas.sql.
+-- Paleidžiama vieną kartą po 20270709000000_aktyvios_misijos.sql.
 --
 -- Taisyklės:
 --  * komandos išvaizdą keičia tik sistemos administratorius, mato visi jos žmonės;
