@@ -1,5 +1,5 @@
 /* Klinika: papildo lemtis.css ir misijos.css */
-.tip.good{background:var(--pale);font-weight:600}.born{grid-template-columns:repeat(2,minmax(0,1fr))}.born input[readonly]{background:var(--bg)}
+.tip.good{background:var(--pale);font-weight:600}.two.born{grid-template-columns:repeat(2,minmax(0,1fr))}#dform input[readonly]{background:var(--bg)}
 .cnt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .cnt div{background:#fff;border-radius:14px;padding:14px 18px}.cnt b{display:block;font-size:34px;line-height:1.1;font-weight:800}
 .box>h3 .mut{font-weight:400;font-size:18px}

@@ -90,11 +90,13 @@ const RANK = { raudona: 0, geltona: 1, zalia: 2 };
 const minutes = x => Math.max(0, Math.floor((Date.now() + skew - new Date(x)) / 6e4));
 const span = x => { const n = minutes(x); return n < 60 ? K('min', { n }) : K('hour', { h: Math.floor(n / 60), n: n % 60 }); };
 const who = v => [v.sex && K('sex')[v.sex], v.age === null ? K('ageNone') : K('years', { n: v.age })].filter(Boolean).join(', ');
+/* paciento be vardo numerį suteikia duomenų bazė */
+const titleOf = (name, no) => name || (no ? K('unknownNo', { n: no }) : K('noName'));
 const colorTag = c => `<span class="col${c ? ' c-' + c : ''}">${esc(c ? K('color')[c][0] : K('noTriage'))}</span>`;
 const lackText = (list, fields) => K('lack', { list: list.map(id => labelOf(id, fields).toLowerCase()).join(', ') });
 function rowOf(v) {
   const tags = [v.urgent && ['', K('urgentTag')], v.isolate && ['', K('isolate')], v.allergy === 'yra' && ['', K('allergyTag')], v.missing.length && ['soon', lackText(v.missing, st.template.fields)]].filter(Boolean);
-  return `<a class="q" href="#${esc(st.mission.id)}/p/${esc(v.id)}" data-key="${esc(v.id)}">${colorTag(v.triage)}<span><b>${esc(v.name || K('noName'))}</b><span class="mut">${esc(v.no)} · ${esc(who(v))}</span>${tags.length ? `<span class="tags">${tags.map(([c, x]) => `<span class="tag ${c}">${esc(x)}</span>`).join('')}</span>` : ''}</span>
+  return `<a class="q" href="#${esc(st.mission.id)}/p/${esc(v.id)}" data-key="${esc(v.id)}">${colorTag(v.triage)}<span><b>${esc(titleOf(v.name, v.unknown_no))}</b><span class="mut">${esc(v.no)} · ${esc(who(v))}</span>${tags.length ? `<span class="tags">${tags.map(([c, x]) => `<span class="tag ${c}">${esc(x)}</span>`).join('')}</span>` : ''}</span>
     <span class="w">${esc(v.status === 'isejo' ? '' : K(v.status === 'vyksta' ? 'inCare' : 'waits', { t: span(v.since) }))}</span></a>`;
 }
 function drawQueue(id) {
@@ -163,7 +165,7 @@ function register(v = {}, key = newKey(), note = '') {
     if (next) editTriage(next, K('registered', { no })); else { dlg.close(); toast(K('registered', { no })); }
     await load().catch(e => toast(errText(e))); return true;
   }, { wide: true, alt: medic() && K('registerOnly') });
-  linkAge();
+  linkAge(); linkUnknown(st.next_unknown);
 }
 let urgentKey = '';
 async function urgent(b) {
@@ -177,17 +179,24 @@ function editReg() {
     try { await api.clinic.saveReg(c.id, c.version, readReg(x, c.fields)); } catch (e) { return errText(e, c.fields); }
     dlg.close(); toast(T('saved')); await load(); return true;
   }, { wide: true });
-  linkAge();
+  linkAge(); linkUnknown(c.unknown_no || st.next_unknown);
 }
 /* note – ką tik užregistruoto paciento numeris: rūšiuoti galima iškart arba vėliau */
 function editTriage(c = card, note = '') {
   const d = c.data;
-  form(`${K('sec.tri')}: ${d.name || K('noName')}`, `${note ? `<p class="tip good" role="status" style="margin:0">${esc(note)}</p>` : ''}<fieldset class="set"><legend>${k('colorQ')}${must(true)}</legend>${Object.entries(K('color')).map(([key, [name, note]]) => `<label class="hue ${{ raudona: 'r', geltona: 'y', zalia: 'g' }[key]}"><input type="radio" name="triage" value="${key}"${key === c.triage ? ' checked' : ''}><b>${esc(name)}</b><span>${esc(note)}</span></label>`).join('')}</fieldset>
+  form(`${K('sec.tri')}: ${titleOf(d.name, c.unknown_no)}`, `${note ? `<p class="tip good" role="status" style="margin:0">${esc(note)}</p>` : ''}<fieldset class="set"><legend>${k('colorQ')}${must(true)}</legend>${Object.entries(K('color')).map(([key, [name, note]]) => `<label class="hue ${{ raudona: 'r', geltona: 'y', zalia: 'g' }[key]}"><input type="radio" name="triage" value="${key}"${key === c.triage ? ' checked' : ''}><b>${esc(name)}</b><span>${esc(note)}</span></label>`).join('')}</fieldset>
     <p class="mut">${k('triageRed')}</p>${choice('allergy', K('allergyQ'), K('allergy'), d.allergy, true)}<label id="altext" ${d.allergy === 'yra' ? '' : 'hidden'}>${k('allergyText')}<input class="f" name="allergy_text" maxlength="300" autocomplete="off" value="${esc(d.allergy_text)}"></label>${inputs(c.fields, 'tri', d)}`, K('triageSave'), async x => {
     try { await api.clinic.saveTriage(c.id, c.version, { triage: x.get('triage'), allergy: x.get('allergy'), allergy_text: x.get('allergy_text'), fields: readFields(x, c.fields, 'tri') }); } catch (e) { return errText(e, c.fields); }
     dlg.close(); toast(K('triageDone', { no: c.no })); if (c.status === 'rusiavimas' && route().view === 'p') location.hash = st.mission.id; else await load(); return true;
   }, { wide: true, cancel: note && K('triageLater') });
   $('dform').addEventListener('change', () => { $('altext').hidden = $('dform').elements.allergy.value !== 'yra'; });
+}
+
+/* pažymėjus, kad vardas nežinomas, laukelyje iškart matyti „Nežinomas 3“; tikrasis numeris suteikiamas įrašant */
+function linkUnknown(no) {
+  const f = $('dform').elements; let typed = f.name.value;
+  const sync = () => { f.name.readOnly = f.unknown.checked; f.name.value = f.unknown.checked ? K('unknownNo', { n: no }) : typed; };
+  f.unknown.addEventListener('change', () => { if (f.unknown.checked) typed = f.name.value; sync(); }); if (f.unknown.checked) sync();
 }
 
 /* ---------- kortelė ---------- */
@@ -198,7 +207,7 @@ function drawCard() {
   const btn = (act, text, cls = '') => `<button class="b ${cls}" data-do="${act}">${k(text)}</button>`, s = c.status, sorted = c.triage && d.allergy;
   const acts = !c.edit ? '' : [c.medic && s === 'rusiavimas' && btn('triage', 'triage', 'p'), c.medic && s === 'gydytojas' && btn('take', 'take', 'p'), c.medic && s === 'vyksta' && btn('putBack', 'putBack'), ['rusiavimas', 'gydytojas'].includes(s) && btn('leave', 'leave'), s === 'isejo' && btn('cameBack', 'cameBack', 'p')].filter(Boolean).join('');
   shell(`${back('#' + st.mission.id, K('toQueue'))}${drill()}
-    <div class="row head"><div class="grow"><h2>${esc(d.name || K('noName'))}</h2><p class="mut">${esc(c.no)} · ${esc(who(d))}</p></div>${colorTag(c.triage)}</div>
+    <div class="row head"><div class="grow"><h2>${esc(titleOf(d.name, c.unknown_no))}</h2><p class="mut">${esc(c.no)} · ${esc(who(d))}${d.name && c.unknown_no ? ` · ${k('wasUnknown', { n: c.unknown_no })}` : ''}</p></div>${colorTag(c.triage)}</div>
     <section class="box row"><div class="grow"><b style="font-size:20px">${k('status.' + s)}</b><p class="mut">${k('arrived')} ${esc(when(c.arrived))}${s === 'isejo' ? '' : ` · ${k(s === 'vyksta' ? 'inCare' : 'waits', { t: span(c.since) })}`}</p></div><div class="act">${acts}</div></section>
     ${d.allergy === 'yra' ? `<p class="tip warn" style="margin:0">${k('allergyQ')}: ${esc(d.allergy_text)}</p>` : ''}
     ${c.missing.length ? `<p class="tip warn" style="margin:0">${esc(lackText(c.missing, c.fields))}</p>` : ''}

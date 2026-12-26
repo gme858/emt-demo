@@ -59,6 +59,7 @@ Komandos sudėtis: standartinė laikoma `team_comp` (keičia modulio administrat
 - `clinic_*` lentelės tiesiogiai neskaitomos, tik funkcijomis. Žurnale (`clinic_log`) įrašomi pakeitimai ir kortelių atidarymai, jo įrašų ištrinti negalima.
 - Kortelės laukai komandos (`clinic_templates`): kiekvienas pakeitimas yra nauja versija, pradėta kortelė lieka su savo versija. Laukų sąrašas pagal LEMT kortelę – `clinic_field_defs`.
 - Paciento numeris: trys misijos raidės, diena, eilės numeris.
+- Pacientas be vardo gauna numerį „Nežinomas 1, 2, 3…“, misijoje jis nesikartoja (`clinic_visits.unknown_no`).
 - Įrašius gimimo datą, amžius apskaičiuojamas naršyklėje. Medikas po registracijos iškart pereina į rūšiavimą tame pačiame lange („Registruoti ir rūšiuoti“).
 
 Bandymai: `supabase/tests/klinika.sql`.
