@@ -48,6 +48,8 @@ Prisijungus rodoma, kas trukdo išvykti ir ko laukia kiekvienas modulis. Persona
 - Naujam moduliui: dalis funkcijoje `home_state`, jo kodas funkcijoje `save_home`, `READ` ir `ART` faile `pradzia.js`, tekstai.
 - Kol migracija nepaleista, rodomos ankstesnės aplikacijų plytelės.
 
+Vaizdas „Misija“ (skirtukas šalia): etapų kelias ir kas svarbu kiekviename etape (`PATH` faile `pradzia.js`). Skaičiai rodomi tik tie, kurie sistemoje jau yra, kitur – trumpas paaiškinimas. Kuris vaizdas atsidaro pirmas, kiekvienas pasirenka „Redaguoti“ (`home_layouts.first`). Rodoma viena misija: tikra prieš pratybas, naujausia, dar ne etape „Po misijos“.
+
 Bandymai: `supabase/tests/pradzia.sql`.
 
 ### Teisių bandymai

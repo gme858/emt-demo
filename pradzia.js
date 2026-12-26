@@ -41,8 +41,7 @@ const READ = {
   },
   mis(x, d) {
     if (!x.id) return { level: 2, state: S('mis.none'), why: S('mis.noneWhy'), facts: [] };
-    /* dienos skaičiuojamos pagal Lietuvos kalendorių */
-    const day = t => Date.parse(new Date(t).toLocaleDateString('sv', { timeZone: 'Europe/Vilnius' })), left = x.depart && Math.round((day(x.depart) - day(Date.now())) / 864e5);
+    const left = x.depart && daysTo(x.depart);
     const todo = x.tasks - x.done, stages = Object.keys(T('mis.stages')), late = before(d) && !!x.depart && left < 0, facts = [];
     if (before(d)) facts.push(!x.depart ? ['–', S('mis.noDate')] : left > 0 ? [num(left), N('mis.days', left)] : left === 0 ? [S('mis.todayGo'), S('mis.todayGoN')] : [num(-left), N('mis.lateN', -left), true]);
     if (x.tasks) facts.push([`${num(x.done)} / ${num(x.tasks)}`, S('mis.tasks')]);
@@ -74,6 +73,9 @@ const READ = {
     return { level, state, why, facts };
   },
 };
+/* dienos skaičiuojamos pagal Lietuvos kalendorių */
+const day = t => Date.parse(new Date(t).toLocaleDateString('sv', { timeZone: 'Europe/Vilnius' })), daysTo = t => Math.round((day(t) - day(Date.now())) / 864e5);
+const date = t => new Date(t).toLocaleDateString(lang(), { timeZone: 'Europe/Vilnius', month: 'long', day: 'numeric' });
 /* antraštė apie visą komandą: skaičiuojami ir paslėpti moduliai, kad paslėpus kliūtis nedingtų */
 function headline(d, view, hidden) {
   const parts = ['kom', 'inv'].filter(id => d[id]), stop = parts.filter(id => view[id].level === 0), off = stop.filter(id => hidden.includes(id));
@@ -129,8 +131,43 @@ const ART = {
 };
 const each = (id, x) => { const k = id === 'kom' ? per(x.need, PEOPLE) : id === 'inv' ? per(x.boxes, BOXES) : 1; return k > 1 ? S('each', { n: N(id === 'kom' ? 'people' : 'boxesOf', k) }) : ''; };
 
+/* ---------- „Misija“: kas svarbu kiekviename etape ---------- */
+const P = (key, v) => S('path.' + key, v);
+/* eilutė: { text, done, all, href }; be done ir all – tik tekstas. Skaičiai rodomi tik tie, kurie sistemoje jau yra */
+const bar = (text, done, all, none) => all ? { text, done, all } : { text: none };
+const PATH = {
+  pranesimas: { kom: x => x.silent === undefined ? null : bar(P('answered'), x.all - x.silent, x.all, S('kom.none')), mis: x => ({ text: P('notice', { date: date(x.since.pranesimas) }) }), inv: (x, d) => { const r = READ.inv(x, d); return { text: r.state + '. ' + r.why }; } },
+  mobilizacija: { kom: (x, d) => bar(READ.kom(x, d).why, x.have, x.need, S('kom.noCompWhy')), inv: x => bar(S('inv.checked').replace(/^./, c => c.toUpperCase()) + '.', x.checked, x.boxes, S('inv.none') + '.'), mis: (x, d, trip) => ({ ...bar(P('docs'), ...(x.areas.docs || [0, 0]), P('noDocs')), href: trip }) },
+  vykimas: { mis: (x, d, trip) => ({ ...bar(P('legs'), x.came, x.legs, P('noLegs')), href: trip }), kom: x => x.unfit === undefined ? null : bar(P('ok'), x.have - Math.min(x.have, x.unfit), x.have, P('noPicks')), inv: (x, d) => d.cargo && bar(P('cargo'), d.cargo.got, d.cargo.boxes, P('noCargo')) },
+  atvykimas: { mis: (x, d, trip) => ({ ...bar(P('arrival'), ...(x.areas.arrival || [0, 0]), P('noArrival')), href: trip }), inv: (x, d) => d.cargo && bar(P('cargo'), d.cargo.got, d.cargo.boxes, P('noCargo')) },
+  veikla: { mis: () => ({ text: P('work') }), inv: x => { const n = [x.expired && `${num(x.expired)} ${N('inv.expiredN', x.expired)}`, x.short && `${num(x.short)} ${N('inv.shortN', x.short)}`].filter(Boolean); return { text: (n.length ? n.join(', ') : S('inv.fine')) + '.' }; } },
+  perdavimas: { mis: () => ({ text: P('hand') }), inv: () => ({ text: P('leave') }) },
+  grizimas: { mis: () => ({ text: P('back') }), inv: () => ({ text: P('check') }) },
+  po: { mis: () => ({ text: P('report') }), proj: () => ({ text: P('costs') }), inv: () => ({ text: P('check') }) },
+};
+const STOPS = [96, 48, 92, 40, 84, 36, 90, 60], X = i => 6.2 + i * 12.5;
+/* kelias pro stoteles; iki dabartinio etapo – ištisinis */
+const road = n => STOPS.slice(1, n + 1).reduce((p, y, i) => { const a = X(i) * 10, b = X(i + 1) * 10, m = (a + b) / 2; return p + `C${m} ${STOPS[i]} ${m} ${y} ${b} ${y}`; }, `M${X(0) * 10} ${STOPS[0]}`);
+function drawPath(d, links, see, view) {
+  const m = d.mis;
+  if (!m.id) return { say: [P('none'), P('noneText')], scene: '', about: links.mis ? `<p><a class="b p lone" href="${esc(links.mis)}">${esc(P('all'))}</a></p>` : '' };
+  const ids = Object.keys(T('sit.path.stages')), now = ids.indexOf(m.stage), at = ids.includes(stop) ? ids.indexOf(stop) : now, id = ids[at], left = m.depart && daysTo(m.depart), names = T('sit.path.stages');
+  const flag = !before(d) ? P('stageOf', { n: now + 1, all: ids.length }) : !m.depart ? '' : left > 0 ? N('path.left', left) : left === 0 ? P('today') : P('late');
+  const say = [`${T('mis.kinds')[m.kind]} „${m.name}“`, before(d) ? m.depart ? P('go', { date: date(m.depart) }) : P('noGo') : T('mis.stages')[m.stage][1], flag];
+  const scene = `<div class="path" tabindex="-1"><nav aria-label="${esc(P('aria'))}"><svg viewBox="0 0 1000 178" preserveAspectRatio="none" aria-hidden="true"><path d="${road(ids.length - 1)}" fill="none" stroke="#7fb5a4" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${now ? `<path d="${road(now)}" fill="none" stroke="#f6b903" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}</svg>
+    ${ids.map((s, i) => `<button class="stop${i < now ? ' was' : i === now ? ' now' : ''}" style="left:${X(i)}%;top:${STOPS[i]}px" data-do="homeStop" data-id="${s}" data-key="e${s}" aria-pressed="${i === at}"${i === now ? ' aria-current="step"' : ''}><i></i><span>${esc(names[s][0])}</span></button>`).join('')}</nav></div>`;
+  const trip = `vykimas.html#${encodeURIComponent(m.id)}`, own = { ...links, mis: 'misijos.html#' + encodeURIComponent(m.id) };
+  const go = (k, href) => href ? `<a class="go" href="${esc(href)}" aria-label="${esc(P('openOf', { name: name(k) }))}">${esc(P('open'))}</a>` : '';
+  const rows = see.map(k => [k, PATH[id][k]?.(d[k], d, trip)]).filter(([, r]) => r).map(([k, r]) => `<div class="leg"><h3>${esc(name(k))}</h3><div class="t"><p>${esc(r.text)}</p>${r.all ? `<div class="bar${r.done >= r.all ? ' full' : ''}" aria-hidden="true"><i style="width:${Math.round(r.done / r.all * 100)}%"></i></div>` : ''}</div>${r.all ? `<b class="${r.done >= r.all ? 'full' : ''}">${esc(P('of', { n: num(r.done), all: num(r.all) }))}</b>` : ''}${go(k, r.href || own[k])}</div>`).join('');
+  const since = m.since[id], when = at < now ? P('past') : at > now ? P('next') : since ? P('nowFrom', { date: date(since) }) : P('now');
+  const rest = see.filter(k => ['man', 'atr', 'proj'].includes(k) && !PATH[id][k]);
+  const about = `<div class="legs"><section><h2>${esc(names[id][1])}</h2><p class="mut">${esc(when)}</p>${rows || `<p class="box">${esc(P('hidden'))}</p>`}</section>
+    ${rest.length ? `<aside class="box"><h3>${esc(P('side'))}</h3>${rest.map(k => `<div><b>${esc(name(k))}</b><p>${esc(view[k].state)}. ${esc(view[k].why)}</p>${go(k, links[k])}</div>`).join('')}</aside>` : ''}</div>`;
+  return { say, scene, about };
+}
+
 /* ---------- langas ---------- */
-let picked = '', editing = false;
+let picked = '', editing = false, look = '', stop = '';
 /* visi žmogaus moduliai jo tvarka; nauji modulis prisideda gale ir yra matomas */
 const mine = d => { const have = ORDER.filter(id => d[id]), saved = (d.layout?.order || []).filter(id => have.includes(id)); return [...saved, ...have.filter(id => !saved.includes(id))]; };
 const shown = d => mine(d).filter(id => !(d.layout?.hidden || []).includes(id));
@@ -138,20 +175,25 @@ const shown = d => mine(d).filter(id => !(d.layout?.hidden || []).includes(id));
 function draw(d, links) {
   const all = mine(d), see = shown(d), hidden = d.layout?.hidden || [], view = Object.fromEntries(all.map(id => [id, READ[id](d[id], d)]));
   if (!see.includes(picked)) picked = see.find(id => view[id].level === 0) || see[0] || '';
-  const [title, why] = headline(d, view, hidden), arrow = p => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="${p}"/></svg>`;
+  const arrow = p => `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="${p}"/></svg>`;
   const move = (id, by, off) => `<button class="b i" data-do="homeMove" data-id="${id}" data-by="${by}" data-key="m${by}${id}" aria-label="${esc(S(by < 0 ? 'up' : 'down', { name: name(id) }))}"${off ? ' disabled' : ''}>${arrow(by < 0 ? 'M3 11l6-6 6 6' : 'M3 7l6 6 6-6')}</button>`;
-  const edit = editing ? `<div class="edit"><h3>${esc(S('editTitle'))}</h3><p class="mut">${esc(S('editNote'))}</p>${all.map((id, i) => `<div class="li"><label><input type="checkbox" data-do="homeShow" data-id="${id}" data-key="s${id}"${hidden.includes(id) ? '' : ' checked'}>${esc(name(id))}</label>${move(id, -1, !i)}${move(id, 1, i === all.length - 1)}</div>`).join('')}<div><button class="b t" data-do="homeReset" data-key="reset">${esc(S('reset'))}</button></div></div>` : '';
-  const top = `<section class="sit"><div class="w"><div class="say"><h2>${esc(title)}</h2>${all.length > 1 ? `<button class="b" data-do="homeEdit" data-key="edit" aria-expanded="${editing}">${esc(S(editing ? 'done' : 'edit'))}</button>` : ''}${why ? `<p>${esc(why)}</p>` : ''}</div>${edit}</div>
-    <div class="scene"><div class="w">${see.map(id => `<button class="thing${['kom', 'inv'].includes(id) ? ' big' : ''}" data-do="homePick" data-id="${id}" data-key="t${id}" aria-pressed="${id === picked}">${ART[id](d[id], view[id].level)}<span class="tagged l${view[id].level}"><b>${esc(name(id))}</b><span>${esc(view[id].state)}</span></span></button>`).join('')}</div></div></section>`;
+  const edit = editing ? `<div class="edit"><h3>${esc(S('editTitle'))}</h3><p class="mut">${esc(S('editNote'))}</p>${all.map((id, i) => `<div class="li"><label><input type="checkbox" data-do="homeShow" data-id="${id}" data-key="s${id}"${hidden.includes(id) ? '' : ' checked'}>${esc(name(id))}</label>${move(id, -1, !i)}${move(id, 1, i === all.length - 1)}</div>`).join('')}${d.mis ? `<label class="first">${esc(S('firstQ'))}<select class="f" data-do="homeFirst" data-key="first">${['sit', 'mis'].map(v => `<option value="${v}"${(d.layout?.first || 'sit') === v ? ' selected' : ''}>${esc(S('views.' + v))}</option>`).join('')}</select></label>` : ''}<div><button class="b t" data-do="homeReset" data-key="reset">${esc(S('reset'))}</button></div></div>` : '';
+  const both = !!d.mis, mode = both ? look || d.layout?.first || 'sit' : 'sit', path = mode === 'mis' ? drawPath(d, links, see, view) : null;
+  const say = path ? path.say : headline(d, view, hidden);
+  const tabs = both ? `<div class="views" role="group" aria-label="${esc(S('viewsAria'))}">${['sit', 'mis'].map(v => `<button data-do="homeView" data-id="${v}" data-key="v${v}" aria-pressed="${v === mode}">${esc(S('views.' + v))}</button>`).join('')}</div>` : '';
+  const things = `<div class="scene"><div class="w">${see.map(id => `<button class="thing${['kom', 'inv'].includes(id) ? ' big' : ''}" data-do="homePick" data-id="${id}" data-key="t${id}" aria-pressed="${id === picked}">${ART[id](d[id], view[id].level)}<span class="tagged l${view[id].level}"><b>${esc(name(id))}</b><span>${esc(view[id].state)}</span></span></button>`).join('')}</div></div>`;
+  const top = `<section class="sit${path ? ' onpath' : ''}"><div class="w"><div class="bar1">${tabs}${all.length > 1 ? `<button class="b" data-do="homeEdit" data-key="edit" aria-expanded="${editing}">${esc(S(editing ? 'done' : 'edit'))}</button>` : ''}</div><div class="say"><h2>${esc(say[0])}</h2>${say[2] ? `<strong>${esc(say[2])}</strong>` : ''}${say[1] ? `<p>${esc(say[1])}</p>` : ''}</div>${edit}</div>${path ? path.scene : things}</section>`;
+  if (path) return { top, about: path.about, shown: see };
   const x = view[picked], href = picked === 'mis' && d.mis.id ? 'misijos.html#' + encodeURIComponent(d.mis.id) : links[picked];
   const notes = x ? [x.note, each(picked, d[picked])].filter(Boolean) : [];
   const about = !x ? `<p class="box">${esc(S('allHidden'))}</p>` : `<section class="about" id="about" aria-live="polite"><div><h2>${esc(name(picked))}</h2><p>${esc(x.why)}</p>${notes.map(n => `<p class="mut">${esc(n)}</p>`).join('')}${href ? `<a class="b p" href="${esc(href)}">${esc(S(picked === 'man' ? 'openBadge' : picked === 'mis' && d.mis.id ? 'openMission' : 'open'))}</a>` : ''}</div>
     ${x.facts.length ? `<dl>${x.facts.map(([n, text, risk]) => `<div><dt${risk ? ' class="risk"' : ''}>${esc(n)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl>` : ''}</section>`;
   return { top, about, shown: see };
 }
-/* ką daro mygtukai; grąžina naują išdėstymą, jei jis pakeistas */
-const pick = id => { picked = id; }, toggle = () => { editing = !editing; };
-function move(d, id, by) { const order = mine(d), i = order.indexOf(id); order.splice(i, 1); order.splice(i + by, 0, id); return { order, hidden: d.layout?.hidden || [] }; }
-const show = (d, id, on) => ({ order: mine(d), hidden: [...(d.layout?.hidden || []).filter(x => x !== id), ...(on ? [] : [id])] });
-return { draw, pick, toggle, move, show, any: d => ORDER.some(id => d[id]) };
+/* ką daro mygtukai; keep grąžina išdėstymą su pakeista dalimi */
+const pick = id => { picked = id; }, toggle = () => { editing = !editing; }, turn = v => { look = v; stop = ''; }, stopAt = id => { stop = id; };
+const keep = (d, part) => ({ order: mine(d), hidden: d.layout?.hidden || [], first: d.layout?.first || 'sit', ...part });
+function move(d, id, by) { const order = mine(d), i = order.indexOf(id); order.splice(i, 1); order.splice(i + by, 0, id); return keep(d, { order }); }
+const show = (d, id, on) => keep(d, { hidden: [...(d.layout?.hidden || []).filter(x => x !== id), ...(on ? [] : [id])] });
+return { draw, pick, toggle, turn, stopAt, keep, move, show, any: d => ORDER.some(id => d[id]) };
 })();
