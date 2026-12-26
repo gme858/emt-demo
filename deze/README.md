@@ -2,7 +2,7 @@
 
 LEMTis serveris misijos bazėje, veikiantis be interneto. Žmonės prie jo jungiasi per bazės „Wi-Fi“, o atsiradus ryšiui misijos pakeitimai patys nukeliauja į debesį.
 
-**Būsena: bandomoji.** Tik su pramanytais duomenimis. DEMO aplinkoje debesies pusė neįjungta.
+**Būsena: bandomoji.** Tik su pramanytais duomenimis. DEMO aplinkoje debesies pusė įjungta 2026-12-26 (`sql/bendra.sql` ir `sql/debesis.sql`). Keičiant lenteles, kurias tikrina `deze.version()`, veikiančią dėžę reikės įdiegti iš naujo.
 
 ## Kaip tai veikia
 
