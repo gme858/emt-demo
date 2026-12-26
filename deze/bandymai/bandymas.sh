@@ -8,8 +8,8 @@ ok() { if [ "$1" = "$2" ]; then gerai=$((gerai + 1)); echo "gerai: $3"; else blo
 yra() { case "$1" in *"$2"*) ok 1 1 "$3" ;; *) ok "$1" "...$2..." "$3" ;; esac; }
 i() { local n=$1; shift; (cd "$W/$n/deze" && COMPOSE_PROJECT_NAME=dz-$n "$@"); }
 q() { local n=$1; shift; i "$n" docker compose exec -T db psql -qAtX -U postgres -v ON_ERROR_STOP=1 "$@" 2>&1; }
-# veiksmas žmogaus vardu: serveris, žmogus, SQL
-v() { q "$1" -c "select set_config('request.jwt.claims', json_build_object('sub', user_id, 'role', 'authenticated', 'aal', 'aal2')::text, false) from members where username = '$2'" -c 'set role authenticated' -c "$3" | tail -n +2; }
+# veiksmas žmogaus vardu: serveris, žmogus, SQL. safeupdate – kaip per PostgREST: keisti be „where“ neleidžiama
+v() { q "$1" -U supabase_admin -c "load 'safeupdate'" -c "select set_config('request.jwt.claims', json_build_object('sub', user_id, 'role', 'authenticated', 'aal', 'aal2')::text, false) from members where username = '$2'" -c 'set role authenticated' -c "$3" | tail -n +2; }
 paruosti() { # vardas, https, http
   local d=$W/$1; mkdir -p "$d"; tar -C "$src" --exclude=.git --exclude=node_modules --exclude=deze/.env --exclude=deze/raktai -cf - . | tar -C "$d" -xf -
   if [ -n "${PAPILDOMAI:-}" ]; then cp "$PAPILDOMAI" "$d/deze/docker-compose.override.yml"; fi
@@ -67,7 +67,8 @@ i deze1 docker compose stop siuntejas >/dev/null 2>&1; prasyti debesis vadovas "
 ok "$(bukle debesis "s ->> 'want', s ->> 'want_by', s ->> 'may'")|$(bukle debesis "s ->> 'may'" reg)" 'perimti|Pramanytas vadovas|true|false' 'prašymas matomas, kol dėžė nepasiekiama'
 prasyti debesis vadovas null >/dev/null; i deze1 docker compose start siuntejas >/dev/null 2>&1; sleep 6
 ok "$(q deze1 -c "select state, want is null from deze.me")" 'ruosiama|t' 'atšauktas prašymas nevykdomas'
-prasyti deze1 vadovas "'perimti'" >/dev/null; sulaukti deze1 "select state from deze.me" misijoje; ok $? 0 'misija perduota mygtuku pačioje dėžėje'
+yra "$(prasyti deze1 vadovas "'perimti'")" denied 'kol laikinas slaptažodis nepakeistas, dėžėje perduoti negalima'
+q deze1 -c "update members set must_change = false"; prasyti deze1 vadovas "'perimti'"; sulaukti deze1 "select state from deze.me" misijoje; ok $? 0 'misija perduota mygtuku pačioje dėžėje'
 ok "$(q debesis -c "select left_by, want is null from deze.boxes where mission_id = '$M'")" 'Pramanytas vadovas|t' 'debesis žino, kas perdavė'
 vienodi deze1 'po perdavimo abi pusės vienodos'
 yra "$(v debesis vadovas "select set_mission_stage('$M', (select stage from missions where id = '$M'), 'veikla')")" mission_at_base 'debesyje misijos keisti nebegalima'
@@ -82,10 +83,11 @@ yra "$(laukai deze1)" only_in_cloud 'kortelės laukų dėžėje keisti negalima'
 
 echo '== Antra dėžė kitoje tos pačios komandos misijoje'
 M1=$M; nauja 'Antras bandymas' ANT; M2=$M; K2=$(v debesis vadovas "select base_prepare('$M2', 'Dėžė 3', false)"); M=$M1
-q debesis -c "insert into mission_leads (mission_id, user_id) select '$M2', user_id from members where username = 'reg' on conflict (mission_id) do update set user_id = excluded.user_id"
+v debesis vadovas "select set_right('lt-emt', '$(q debesis -c "select user_id from members where username = 'med'")', 'mis', 2)" >/dev/null
+q debesis -c "insert into mission_leads (mission_id, user_id, by_name) select '$M2', user_id, name from members where username = 'med' on conflict (mission_id) do update set user_id = excluded.user_id"
 paimti deze3 "$K2" >/dev/null; sulaukti debesis "select can_ask from deze.boxes where mission_id = '$M2'" t; M=$M2
-prasyti debesis reg "'perimti'" >/dev/null; sulaukti deze3 "select state from deze.me" misijoje; ok $? 0 'antra dėžė savo misiją paėmė misijos vadovui paspaudus svetainėje'
-ok "$(bukle deze3 "s ->> 'may'" reg)$(bukle deze3 "s ->> 'may'" med)" truefalse 'misijos vadovas ir dėžėje turi mygtuką, kiti ne'; M=$M1
+prasyti debesis med "'perimti'"; sulaukti deze3 "select state from deze.me" misijoje; ok $? 0 'antra dėžė savo misiją paėmė misijos vadovui paspaudus svetainėje'
+q deze3 -c "update members set must_change = false"; ok "$(bukle deze3 "s ->> 'may'" med)$(bukle deze3 "s ->> 'may'" reg)" truefalse 'misijos vadovas ir dėžėje turi mygtuką, kiti ne'; M=$M1
 q deze3 -c "update members set must_change = false"
 antra() { M=$M2; P=false; "$@"; M=$M1; P=true; }
 

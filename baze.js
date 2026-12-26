@@ -44,7 +44,7 @@
   press.onclick = () => {
     const id = mission(), a = action(); if (!a) return;
     if (a === 'undo') return send(id, null);
-    const v = { name: s.name, mission: document.querySelector('main h1, h1')?.textContent.trim() || '' }, [title, body, yes] = T('ask.' + (a === 'take' ? 'boxTake' : 'boxGive')).map((_, i) => T(`ask.${a === 'take' ? 'boxTake' : 'boxGive'}.${i}`, v));
+    const v = { name: s.name, mission: s.mission }, [title, body, yes] = T('ask.' + (a === 'take' ? 'boxTake' : 'boxGive')).map((_, i) => T(`ask.${a === 'take' ? 'boxTake' : 'boxGive'}.${i}`, v));
     const node = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
     const step = n => {
       const form = node('form', '', 'in'), foot = node('div', '', 'ft'), no = node('button', T('cancel'), 'b'), go = node('button', n === 1 ? T('go') : yes, 'b c');

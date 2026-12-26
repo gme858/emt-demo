@@ -147,7 +147,7 @@ create function public.base_state(p_id text) returns jsonb language plpgsql stab
 begin
   perform private.need(private.item_level(p_id) >= 1, 'mission_not_found');
   return (select jsonb_build_object('here', true, 'linked', m.box > 0, 'name', m.name, 'state', m.state, 'now', now(), 'sent_at', m.sent_at, 'fresh_at', m.fresh_at,
-    'may', m.box > 0 and deze.may(p_id), 'can_ask', true, 'want', m.want, 'want_by', m.want_by, 'want_error', m.want_error, 'back_at', m.back_at,
+    'mission', (select i.name from public.module_items i where i.id = p_id), 'may', m.box > 0 and deze.may(p_id), 'can_ask', true, 'want', m.want, 'want_by', m.want_by, 'want_error', m.want_error, 'back_at', m.back_at,
     'waiting', (select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl where o.sent_at is null and (m.patients or not t.patient))) from deze.me m where m.mission_id = p_id);
 end $$;
 -- Misiją perduoti ir grąžinti gali jos vadovas ir sistemos administratorius
@@ -161,7 +161,7 @@ begin
   perform private.need(deze.may(p_id), 'denied');
   select * into m from deze.me where mission_id = p_id for update;
   perform private.need(m.box > 0 and m.state in ('ruosiama', 'misijoje') and (p_want is null or (p_want = 'perimti' and m.state = 'ruosiama') or (p_want = 'grazinti' and m.state = 'misijoje')), 'box_state');
-  update deze.me set want = p_want, want_by = case when p_want is not null then private.name_of(auth.uid()) end, want_error = null, want_told = false;
+  update deze.me set want = p_want, want_by = case when p_want is not null then private.name_of(auth.uid()) end, want_error = null, want_told = false where mission_id = p_id;
 end $$;
 revoke execute on function public.base_state(text), public.base_ask(text, text) from public, anon;
 grant execute on function public.base_state(text), public.base_ask(text, text) to authenticated;

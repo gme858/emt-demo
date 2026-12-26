@@ -85,7 +85,7 @@ begin
   perform private.need(private.item_level(p_id) >= 1, 'mission_not_found');
   select * into b from deze.boxes where mission_id = p_id and state <> 'prarasta' order by id desc limit 1;
   return case when b.id is not null then jsonb_build_object('name', b.name, 'state', b.state, 'left_at', b.left_at, 'seen_at', b.seen_at, 'fresh_at', b.fresh_at, 'now', now(), 'back_at', b.back_at, 'waiting', b.waiting, 'patients', b.patients, 'counts', b.counts,
-    'may', deze.may(p_id), 'can_ask', b.can_ask, 'want', b.want, 'want_by', b.want_by, 'want_error', b.want_error) end;
+    'mission', (select i.name from public.module_items i where i.id = p_id), 'may', deze.may(p_id), 'can_ask', b.can_ask, 'want', b.want, 'want_by', b.want_by, 'want_error', b.want_error) end;
 end $$;
 
 create or replace function public.base_boxes(p_team text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
