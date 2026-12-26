@@ -154,7 +154,7 @@ atkurti() {
   local t s; t=$(mktemp -d); read -rsp 'Atsarginių kopijų slaptažodis: ' s; echo
   KS=$s openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KS -in "$1" 2>/dev/null | tar -C "$t" -xf - 2>/dev/null || { rm -rf "$t"; stop 'kopijos atidaryti nepavyko: neteisingas slaptažodis arba sugadintas failas'; }
   dc stop siuntejas auth rest functions >/dev/null 2>&1
-  admin -c "do \$\$ declare l text; begin select string_agg(format('%I.%I', schemaname, tablename), ', ') into l from pg_tables where schemaname in ('public','auth','deze') and tablename <> 'schema_migrations'; set local session_replication_role = replica; execute 'truncate '||l; end \$\$"
+  admin -c "do \$\$ declare l text; begin select string_agg(format('%I.%I', schemaname, tablename), ', ') into l from pg_tables where schemaname in ('public','auth','deze','private') and tablename <> 'schema_migrations'; set local session_replication_role = replica; execute 'truncate '||l; end \$\$"
   dc exec -T db pg_restore -U supabase_admin -d postgres --data-only --disable-triggers --single-transaction --exit-on-error <"$t/db.dump" || { rm -rf "$t"; stop 'duomenys neatkurti'; }
   admin -c 'select deze.restored()' >/dev/null
   { grep -E '^(POSTGRES_PASSWORD|HTTPS?_PORT)=' .env; cat "$t/env"; } >.env.naujas; mv .env.naujas .env
