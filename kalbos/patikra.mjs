@@ -6,9 +6,11 @@ const files = fs.readdirSync(root).filter(f => /^([\w-]+\.)?tekstai\.js$/.test(f
 const plain = x => x && typeof x === 'object' && !Array.isArray(x);
 const flat = (o, at = '', out = {}) => { for (const [k, v] of Object.entries(o)) { const p = at ? at + '.' + k : k; if (plain(v) && Object.keys(v).length) flat(v, p, out); else out[p] = v; } return out; };
 const vars = s => [...new Set([...String(s).matchAll(/\{(\w+)\}/g)].map(m => m[1]))].sort().join();
+/* spausdinamos SOP formos visomis kalbomis angliškos */
+const english = k => k.startsWith('reg.paper.');
 /* vieno failo raktai: kas atsirado jį įkėlus */
-const box = vm.createContext({}); box.window = box; const own = {};
-for (const f of files) { const before = box.TEKSTAI ? flat(box.TEKSTAI.lt) : {}; vm.runInContext(read(f), box, { filename: f }); const all = flat(box.TEKSTAI.lt); own[f] = Object.fromEntries(Object.entries(all).filter(([k, v]) => before[k] !== v && JSON.stringify(before[k]) !== JSON.stringify(v))); }
+const own = {}, every = {}, load = list => { const box = vm.createContext({}); box.window = box; for (const f of list) vm.runInContext(read(f), box, { filename: f }); return flat(box.TEKSTAI.lt); }, base = load(['tekstai.js']);
+for (const f of files) { every[f] = f === 'tekstai.js' ? base : load(['tekstai.js', f]); own[f] = f === 'tekstai.js' ? base : Object.fromEntries(Object.entries(every[f]).filter(([k, v]) => JSON.stringify(base[k]) !== JSON.stringify(v))); }
 const langs = fs.readdirSync(path.join(root, 'kalbos'), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
 for (const lang of langs) for (const f of files) {
   const name = `kalbos/${lang}/${f === 'tekstai.js' ? 'bendra' : f.replace('.tekstai.js', '')}.js`, words = {};
@@ -17,14 +19,14 @@ for (const lang of langs) for (const f of files) {
   vm.runInNewContext(read(name), { KALBA: { add: (l, part) => { if (l !== lang) bad.push(`${name}: nurodyta kalba ${l}`); join(words, part); } } }, { filename: name });
   const lt = own[f], got = flat(words);
   for (const [k, v] of Object.entries(lt)) {
-    const x = got[k]; if (x === undefined) { if (/\p{L}{2,}/u.test(JSON.stringify(v).replace(/\{\w+\}/g, ''))) bad.push(`${name}: trūksta ${k}`); continue; }
+    const x = got[k]; if (x === undefined) { if (!english(k) && /\p{L}{2,}/u.test(JSON.stringify(v).replace(/\{\w+\}/g, ''))) bad.push(`${name}: trūksta ${k}`); continue; }
     if (Array.isArray(v) !== Array.isArray(x)) { bad.push(`${name}: ${k} turi būti ${Array.isArray(v) ? 'sąrašas' : 'tekstas'}`); continue; }
     const a = [v].flat().filter(s => typeof s === 'string'), b = [x].flat().filter(s => typeof s === 'string');
     /* trumpesnis gali būti tik daugiskaitos sąrašas: [1, 2, 10] → [1, daugiau] */
     if (a.length !== b.length && !(a.length === 3 && b.length === 2)) bad.push(`${name}: ${k} turi ${b.length} tekst., lietuviškai ${a.length}`);
     b.forEach((s, i) => { if (vars(s) !== vars(a[i])) bad.push(`${name}: ${k} reikšmės {${vars(s)}}, lietuviškai {${vars(a[i])}}`); if (/[ąčęėįšųūž]/i.test(s) && !/LEMT/.test(s)) bad.push(`${name}: ${k} liko lietuviškai: ${s.slice(0, 60)}`); });
   }
-  for (const k of Object.keys(got)) if (!(k in lt)) bad.push(`${name}: nežinomas raktas ${k}`);
+  for (const k of Object.keys(got)) if (!(k in every[f])) bad.push(`${name}: nežinomas raktas ${k}`);
 }
 for (const f of fs.readdirSync(root).filter(f => f.endsWith('.html'))) {
   const all = [...read(f).matchAll(/<script src="([^"?]+)/g)].map(m => m[1]), at = all.indexOf('kalba.js'); if (!all.includes('tekstai.js')) continue;
