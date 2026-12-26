@@ -7,7 +7,7 @@ const t = (key, v = {}) => esc(T(key, v)), k = (key, v) => t('kom.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, roleName = r => T('mis.roles')[r] || r, kindName = d => d.name || T('kom.kinds')[d.kind] || state?.kind_names?.[d.kind] || d.kind;
 
-let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, train = null, progs = null, cards = null, badges = null, picks = null, setup = null, cardOf = '', find = '', role = '';
+let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, train = null, progs = null, cards = null, badges = null, picks = null, setup = null, sends = [], cardOf = '', find = '', role = '';
 const open1 = () => state?.crew.find(c => c.id === location.hash.slice(1)), canEdit = () => state.level >= 2;
 
 let toastTimer = 0;
@@ -27,12 +27,12 @@ async function start() {
   }
 }
 async function load() {
-  const next = await api.crew.list(team.id), id = location.hash.slice(1), c = next.level >= 2 && next.crew.some(c => c.id === id) ? await api.crew.card(id) : null;
+  const [next, st] = await Promise.all([api.crew.list(team.id), api.profile.sends(team.id).catch(e => (console.warn(e), []))]), id = location.hash.slice(1), c = next.level >= 2 && next.crew.some(c => c.id === id) ? await api.crew.card(id) : null;
   const has = next.crew.some(c => c.id === id), old = photo?.id === id ? photo : null;
   const [f, ph, fs, bg, tr, pg] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id), api.crew.badge(id), api.training.member(id).catch(e => (console.warn(e), null)), api.training.memberPrograms(id).catch(e => (console.warn(e), null))]) : [];
   const cs = await api.crew.badgeCards(team.id), bs = id === PRINT && cs && next.level >= 2 ? await api.crew.badges(team.id) : null; await PAZYMEJIMAS.ready();
   const sl = !id && team.levels.atr >= 1 ? await api.selection.list(team.id).catch(e => { console.warn(e); return null; }) : null, su = id === ADMIN && next.level >= 3 ? await api.crew.setup(team.id) : null;
-  state = next; cards = cs; badges = bs; if (location.hash.slice(1) !== id) return; picks = sl; setup = su;
+  state = next; sends = st; cards = cs; badges = bs; if (location.hash.slice(1) !== id) return; picks = sl; setup = su;
   sheet = f || null; files = fs || null; badge = bg || null; train = tr || null; progs = pg || null; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
@@ -76,6 +76,7 @@ function drawHome() {
   shell(`${tabs('home')}
     <div class="rots">${num('#' + LIST, k('ready'), k('of', { n: good.length, all: on.length }), k(cannot.length ? 'homeCannot' : 'homeAll', { n: cannot.length }), cannot.length > 0)}${num('#' + LIST, k('ends'), ends, k('endsNote'))}
       ${picks ? num('atranka.html', k('candidates'), cand.length, k('candNote')) + num('atranka.html', k('toCheck'), wait, k('toCheckNote'), wait > 0) : ''}</div>
+    ${sentBox(sends, true)}
     <div class="halves"><section class="box"><h3>${k('homeDocs')}</h3><p class="mut">${k('homeDocsNote')}</p>
       ${act.map(x => `<a class="li person" href="#${LIST}/${esc(x.d.kind)}" data-key="h${esc(x.d.kind)}"><span class="grow"><b>${esc(kindName(x.d))}</b>${x.travel ? `<span class="mut">${k('must')}</span>` : ''}</span><span class="docs">${x.miss ? `<span class="tag${x.travel ? '' : ' soon'}">${k('missing', { n: x.miss })}</span>` : ''}${x.soon ? `<span class="tag soon">${k('ending', { n: x.soon })}</span>` : ''}${x.wait ? `<span class="tag soon">${k('waitFrom', { n: x.wait, date: x.from })}</span>` : ''}</span></a>`).join('')}
       ${fine.length && on.length ? `<p class="li mut">${k('homeFine', { list: fine.map(x => kindName(x.d)).join(', ') })}</p>` : ''}${on.length ? '' : `<p class="mut">${k('none')}</p>`}</section>
@@ -248,6 +249,7 @@ function drawCard(c) {
   shell(`<a class="back" href="#${LIST}">← ${k('all')}</a>
     <div class="row head">${picture(c, edit)}<div class="grow"><h2>${esc(c.name)}</h2><p class="mut">${roles(c)}</p></div>${edit && v ? `<button class="b" data-do="edit">${t('edit')}</button>` : ''}</div>
     <section class="box can${!c.active ? '' : c.ok ? ' yes' : ' no'}"><h3>${!c.active ? k('off') : c.ok ? k('can') : k('cannot')}</h3>${c.active && bad.length ? `<p>${k('why', { list: list(bad) })}</p>` : ''}${c.active && soon.length ? `<p>${k('soon', { list: list(soon) })}</p>` : ''}</section>
+    ${sentBox(sends.filter(s => s.crew === c.id))}
     <section class="box"><h3>${k('docs')}</h3><p class="mut" style="margin:-6px 0 8px">${k('docsNote')}</p>${c.docs.map(d => `<div class="li"><span class="grow"><b>${esc(kindName(d))}</b>${d.travel ? ` <span class="mut">${k('must')}</span>` : ''}<span class="mut sub">${d.checked ? k('checked', { date: d.checked, by: d.by }) : ''}</span></span><span class="tag ${{ good: 'good', soon: 'soon', bad: '', none: 'none' }[tone(d)]}">${esc(stateText(d))}</span>${edit ? `<button class="b" data-do="doc" data-kind="${d.kind}" data-key="d${d.kind}" aria-label="${k('mark')}: ${esc(kindName(d))}">${k('mark')}</button>` : ''}${fileRow(filesOf(d.kind), kindName(d))}</div>`).join('')}</section>
     ${otherFiles(edit)}
     ${badgeBox(c, edit)}
@@ -266,6 +268,7 @@ function logText({ action, detail: d }) {
   if (action === 'edited' && Object.keys(d).length === 1 && 'active' in d) return w(d.active ? 'on' : 'off');
   if ('badge' in d) return T('kom.logs.badge', { date: d.badge });
   if ('account' in d) return T('kom.logs.' + (d.account ? 'account' : 'accountOff'));
+  const own = ['sent', 'taken', 'back', 'accepted'].find(x => x in d); if (own) return T('kom.logs.' + own, { kind: d[own].title || kindName(d[own]) });
   if ('photo' in d) return w(d.photo ? 'photo' : 'photoOff');
   const what = Object.keys(d).flatMap(key => key === 'card' ? [...new Set(d.card.map(f => T('kom.logFields')[f]))] : key === 'active' ? w(d.active ? 'on' : 'off') : w(key));
   return T('kom.logs.' + action, { what: what.join(', ') });
@@ -300,15 +303,9 @@ function editMember(c, was) {
   });
 }
 const fileField = more => `<label>${k(more ? 'files.fileMore' : 'files.file')}<input class="f" style="padding-top:10px" type="file" name="file" accept="application/pdf,image/jpeg,image/png"></label>`;
-const base64 = file => new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = no; r.readAsDataURL(file); });
-/* nuotrauka sumažinama iki skaitomo dydžio ir netenka vietos duomenų, PDF siunčiamas toks, koks yra; grąžina klaidos tekstą arba nieko */
+/* grąžina klaidos tekstą arba nieko */
 async function upload(id, file, f) {
-  let data, name = file.name;
-  if (file.type.startsWith('image/')) {
-    try { data = (await openPicture(file, 2200)).toDataURL('image/jpeg', .85); } catch (e) { console.warn(e); return T('errors.bad_photo'); }
-    data = data.slice(data.indexOf(',') + 1); name = name.replace(/\.\w+$/, '') + '.jpg';
-  } else { if (file.size > 5242880) return T('errors.big_file'); data = await base64(file); }
-  await api.crew.addFile(id, { ...f, name, data });
+  try { await api.crew.addFile(id, { ...f, ...await FAILAS.read(file) }); } catch (e) { if (!['bad_photo', 'big_file'].includes(e.code)) throw e; return errT(e); }
 }
 function addFile() {
   const c = open1();
@@ -322,15 +319,17 @@ function dropFile(b) {
   form(T('kom.files.sure'), `<p>${k('files.sureText', { name: f.title || f.name || kindName(f) })}</p>`, T('kom.files.remove'), async () => { await api.crew.dropFile(f.id); toast(T('saved')); await load(); });
 }
 /* nuotrauka parodoma lange, PDF atidaromas naujame skirtuke; į kompiuterį niekas neišsaugoma */
-async function openFile(b) {
-  const f = files.files.find(x => x.id === b.dataset.id);
+const openFile = b => { const f = files.files.find(x => x.id === b.dataset.id); return showFile(b, f, f.type === 'application/pdf', () => api.crew.file(f.id)); };
+async function showFile(b, f, pdf, get) {
   /* kodo paprašoma prieš atidarant skirtuką, kad langas liktų matomas */
   if (!await api.code.fresh()) try { await window.KODAS(); } catch { return; }
-  const tab = f.type === 'application/pdf' ? window.open('', '_blank') : null; b.disabled = true;
+  const tab = pdf ? window.open('', '_blank') : null, box = $('scan'); b.disabled = true;
   try {
-    const r = await api.crew.file(f.id);
-    if (r.type.startsWith('image/')) {
-      dlg.className = 'wide'; dlg.innerHTML = `<div class="in"><h2>${esc(f.title || kindName(f))}</h2><p class="mut">${k('files.opens')}</p><img class="scan" alt="${esc(f.name)}" src="data:${esc(r.type)};base64,${esc(r.data)}"><div class="ft"><button class="b p" data-do="close">${t('done')}</button></div></div>`;
+    const r = await get(), img = r.type.startsWith('image/') && `<img class="scan" alt="${esc(f.name)}" src="data:${esc(r.type)};base64,${esc(r.data)}">`;
+    /* tikrinant nuotrauka parodoma tame pačiame lange, šalia sprendimo */
+    if (img && box?.isConnected) { box.innerHTML = img; dlg.className = 'wide'; }
+    else if (img) {
+      dlg.className = 'wide'; dlg.innerHTML = `<div class="in"><h2>${esc(f.title || kindName(f))}</h2><p class="mut">${k('files.opens')}</p>${img}<div class="ft"><button class="b p" data-do="close">${t('done')}</button></div></div>`;
       dlg.showModal(); dlg.scrollTop = 0;
     } else {
       const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.data), x => x.charCodeAt(0))], { type: 'application/pdf' }));
@@ -340,6 +339,24 @@ async function openFile(b) {
   } catch (e) { tab?.close(); console.warn(e); toast(errT(e)); }
   b.disabled = false;
 }
+/* nario pateikto dokumento patikra: priėmus įsigalioja ir kopija lieka kortelėje, grąžinus failas ištrinamas */
+const sentName = s => s.title || kindName({ kind: s.kind, name: s.kind_name }), dayOf = at => L.show(at, L.HOME).slice(0, 10);
+const sentRow = (s, who) => `<div class="li"><span class="grow"><b>${esc(who ? s.who : sentName(s))}</b><span class="mut sub">${who ? esc(sentName(s)) + ' · ' : ''}${k('sends.by', { date: dayOf(s.at) })}${s.can ? '' : ` · ${s.kind && canEdit() ? k('sends.health') : ''}`}</span></span>${s.can ? `<button class="b p" data-do="checkSend" data-id="${s.id}" data-key="c${s.id}" aria-label="${k('sends.check')}: ${esc(s.who)}, ${esc(sentName(s))}">${k('sends.check')}</button>` : `<span class="tag soon">${k('sends.waits')}</span>`}</div>`;
+const sentBox = (list, who) => !list.length ? '' : `<section class="box"><h3>${k(who ? 'sends.title' : 'sends.one')}</h3><p class="mut" style="margin:-6px 0 8px">${k('sends.note')}</p>${list.map(s => sentRow(s, who)).join('')}</section>`;
+function checkSend(b) {
+  const s = sends.find(x => x.id === b.dataset.id), d = s.kind && state.crew.find(c => c.id === s.crew)?.docs.find(x => x.kind === s.kind);
+  form(sentName(s), `<p>${k('sends.text', { who: s.who, date: dayOf(s.at) })}</p><div class="row"><button type="button" class="b" data-do="openSent" data-id="${s.id}">${k('sends.open')}</button><span class="mut">${k('sends.logged')}</span></div><div id="scan"></div>
+    <fieldset class="pick"><legend>${k('sends.what')}</legend>${['yes', 'no'].map(x => `<label><input type="radio" name="ok" value="${x}"><span>${k('sends.' + x)}</span></label>`).join('')}</fieldset>
+    ${!d || d.yearly ? '' : `<label data-if="yes" hidden>${k(d.dated ? 'until' : 'untilOpt')}<input class="f" type="date" name="until" value="${esc(s.until)}"></label>`}
+    <label data-if="no" hidden>${k('sends.comment')}<textarea class="f" name="comment" rows="3" maxlength="1000" style="height:auto;padding:12px 14px"></textarea><span class="mut">${k('sends.commentNote')}</span></label>`, T('kom.sends.save'), async data => {
+    const good = data.get('ok') === 'yes', until = data.get('until') || ''; if (!data.get('ok')) return T('kom.sends.pick');
+    if (good && d && !d.yearly && ((d.dated && !until) || $('dform').elements.until.validity.badInput)) return T('kom.needDate');
+    if (!good && !data.get('comment').trim()) return T('errors.need_comment');
+    await api.profile.check(s.id, good, good ? until : '', data.get('comment')); toast(T('kom.sends.done')); await load();
+  });
+  const f = $('dform'); f.addEventListener('change', () => { const x = new FormData(f).get('ok'); for (const e of f.querySelectorAll('[data-if]')) e.hidden = e.dataset.if !== x; });
+}
+const openSent = b => { const s = sends.find(x => x.id === b.dataset.id); return showFile(b, { name: s.file }, s.pdf, () => api.profile.sentFile(s.id)); };
 function editDoc(c, d) {
   const had = filesOf(d.kind);
   form(kindName(d), `${d.yearly ? `<p>${k('yearly')}</p>` : `<label>${k(d.dated ? 'until' : 'untilOpt')}<input class="f" type="date" name="until" value="${esc(d.until)}"></label>`}${had.length ? `<div><b>${k('files.have')}</b>${had.map(f => `<div class="li"><span class="grow">${esc(f.name || kindName(d))}<span class="mut sub">${k('files.info', { date: L.show(f.at, L.HOME), by: f.by })}</span></span><button type="button" class="b" data-do="dropFile" data-id="${esc(f.id)}" aria-label="${k('files.remove')}: ${esc(f.name)}">${k('files.remove')}</button></div>`).join('')}</div>` : ''}${!files || files.unfiled.includes(d.kind) ? '' : fileField(had.length)}`, T('kom.docSave'), async data => {
@@ -352,12 +369,6 @@ function editDoc(c, d) {
 
 /* Nuotrauka apkarpoma čia, į duomenų bazę siunčiamas tik rezultatas: 1000 × 1000 taškų JPG, be originale buvusių vietos ir telefono duomenų */
 const PW = 1000, PH = 1000, MIN = 450; /* 450 taškų – apie 38 mm spausdinant 300 taškų colyje */
-async function openPicture(file, max = 3000) {
-  const b = await createImageBitmap(file), s = Math.min(1, max / Math.max(b.width, b.height)), e = document.createElement('canvas');
-  e.width = Math.max(1, Math.round(b.width * s)); e.height = Math.max(1, Math.round(b.height * s));
-  const g = e.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, e.width, e.height); g.drawImage(b, 0, 0, e.width, e.height); b.close();
-  return e;
-}
 function editPhoto() {
   const c = open1(), { version, data } = photo; let img = null, x = 0, y = 0, turn = 0;
   form(T('kom.photo.title'), `<p class="mut">${k('photo.demo')}</p><p>${k('photo.tips')}</p><label>${k('photo.file')}<input class="f" style="padding-top:10px" type="file" id="pfile" accept="image/jpeg,image/png,image/webp"></label>
@@ -377,7 +388,7 @@ function editPhoto() {
   const move = (dx, dy) => { const s = scale(); x -= dx / s; y -= dy / s; paint(); };
   $('pfile').onchange = async e => {
     const file = e.target.files[0], my = ++turn, err = $('derr'); if (!file) return; err.hidden = true;
-    let next; try { next = await openPicture(file); } catch (w) { console.warn(w); }
+    let next; try { next = await FAILAS.picture(file); } catch (w) { console.warn(w); }
     if (my !== turn || !cut.isConnected) return;
     img = next || null; $('crop').hidden = !img;
     if (!img) { err.textContent = T('errors.bad_photo'); err.hidden = false; return; }
@@ -405,7 +416,7 @@ async function showSheet(b) {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => e.code === 'cancelled' || toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, rule: b => editRule(setup.docs.find(d => d.id === b.dataset.id)), badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, rolePrint: printRoles, printAll, printPick: () => { const n = chosen().length; off.clear(); if (n) for (const b of badges) off.add(b.id); draw(); }, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
+  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => e.code === 'cancelled' || toast(errT(e))), openFile, checkSend, openSent, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, rule: b => editRule(setup.docs.find(d => d.id === b.dataset.id)), badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, rolePrint: printRoles, printAll, printPick: () => { const n = chosen().length; off.clear(); if (n) for (const b of badges) off.add(b.id); draw(); }, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });

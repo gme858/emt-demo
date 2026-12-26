@@ -21,3 +21,5 @@ a.rot{color:inherit;text-decoration:none}a.rot:hover{box-shadow:0 0 0 2.5px var(
 @media(max-width:620px){main>.rots{grid-template-columns:1fr 1fr}main>.rots .rot{padding:12px 14px}.filter{grid-template-columns:minmax(0,1fr)}.head>.grow{flex-basis:100%}}
 .sheet{background:var(--card);border-radius:14px;padding:6px 18px 18px}.sheet h4{margin:18px 0 8px;font-size:19px}.ans{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px 18px;margin:0}.ans dd{margin:0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}.ans dd.mut{font-weight:400}
 @media(max-width:620px){.ans{grid-template-columns:minmax(0,1fr);gap:0}.ans dd{margin-bottom:10px}}
+/* grąžinimo priežastis nario profilyje; #scan – tikrinamo dokumento nuotrauka */
+.li .cm{flex-basis:100%;padding:10px 14px;border-radius:10px;background:var(--badP);color:var(--badT);font-weight:600}#scan:empty{display:none}#scan .scan{max-height:60vh;object-fit:contain}

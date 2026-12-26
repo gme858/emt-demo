@@ -161,6 +161,18 @@ Nario pažymėjimas: `pazymejimas.js` piešia abi puses (SVG, 54 × 85,6 mm) pag
 
 Personalo langai: `personalas.html` – apžvalga (nariai ir, turint teisę „Atranka“, kandidatai), `#nariai` ir `#nariai/<dokumentas>` – sąrašas (tik kam to dokumento trūksta), `#administravimas` – visiems bendri nustatymai (tik modulio administratorius, `crew_setup`, `save_doc_rule`). Komandos dokumentų taisyklės: `doc_kinds` yra bendros visoms komandoms, `doc_rules` – kuo komandos taisyklė skiriasi, komandos pridėtas dokumentas turi `doc_kinds.team_id`. Kode naudoti `private.team_kinds(komanda)`, ne `doc_kinds` tiesiogiai. Iki `from_on` dokumento trūkumas tik primenamas (būsena `laukiama`). Kandidatams tas pats dokumentas pridedamas į `selection_setup` su lauku `from`.
 
+### Mano profilis
+
+`mano.html` (`mano.js`, `mano.tekstai.js`) – paties nario langas: ar gali vykti, dokumentai, kontaktai, artimieji, mokymai, pažymėjimas. Atsidaro iš pradžios lango ir vardo meniu, kai paskyra susieta su nario kortele (`crew.user_id`). Migracija `20270815000000_mano_profilis.sql`.
+
+- Kontaktus ir artimuosius narys keičia pats (`save_my_card`), vardą, pareigas ir licencijos numerį – tik Personalas. Išsaugojus artimuosius, įrašoma, kad jie šiandien patvirtinti.
+- Pateiktas dokumentas (`send_my_crew_doc`) laukia lentelėje `crew_doc_sends`, iki patikros galioja ankstesnis. Narys jo atidaryti nebegali, bet gali pakeisti arba atsiimti (`take_back_doc`).
+- Tikrina galintis atidaryti kopiją (`private.can_open_file`; sveikatos dokumentus – su teise `svk`): `crew_sends`, `crew_sent_file`, `check_crew_send`. Priėmus dokumentas pereina į `crew_docs` ir `crew_files`, grąžinus failas ištrinamas ir lieka tik priežastis. Laukiantys rodomi Personalo apžvalgoje, nario kortelėje ir „Mano darbuose“ (`my_work`, dalis `kom`).
+- Pateikus iš naujo pasikeičia pateikimo numeris, todėl tikrinantis negali priimti failo, kurio nematė.
+- Į misijos serverį lentelė nekeliauja. Įjungiant pirma įdiegti funkciją `saugykla`, tada migraciją, tada langus.
+
+Bandymai: `supabase/tests/profilis.sql`.
+
 ### Jautrių duomenų peržiūra
 
 Dokumentų kopijos, pilnos anketos ir sveikatos duomenys atiduodami tik per 10 min. nuo kodo iš telefono įvedimo. Kiekviena tokia funkcija, patikrinusi teisę, kviečia `private.open_gate(komanda)`: ji tikrina kodo laiką (JWT `amr`), atidarymų ribą (30 per valandą, 100 per parą) ir pasiekus ribą praneša kitiems sistemos administratoriams. `private.crew_file_data` ją kviečia pati, todėl misijos aplankams jos kartoti nereikia, tačiau **teises turi patikrinti kviečianti funkcija**.
