@@ -1,5 +1,5 @@
 -- Išvykos į užduotis: dalis komandos misijos metu išsiunčiama iš bazės ir grįžta. Tai ne komandos kelionė iš Lietuvos (trip_*).
--- Paleidžiama vieną kartą po 20270709000000_aktyvios_misijos.sql.
+-- Paleidžiama vieną kartą po 20270710000000_isvaizda.sql.
 --
 -- Taisyklės:
 --  * registruoja misijos narys (savo grupę), budintis arba galintis keisti misiją; leidžia budintis;

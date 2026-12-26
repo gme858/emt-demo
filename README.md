@@ -60,6 +60,18 @@ Vaizdas „Diena“: artimiausių 14 dienų juosta ir pasirinktos dienos darbai 
 
 Bandymai: `supabase/tests/pradzia.sql`.
 
+### Išvaizda: tema, logotipas, spalvos
+
+Šviesią, tamsią arba įrenginio temą kiekvienas pasirenka sau: vardas viršuje dešinėje → „Šviesi ar tamsi tema“ (`user_look`, `save_theme`). Komandos logotipą ir spalvas nustato sistemos administratorius: „Administravimas“ → „Išvaizda“ (`isvaizda.js`, lentelė `team_look`, `my_look`, `save_look`). Be įrašo galioja neutrali išvaizda, naujai komandai nieko pildyti nereikia.
+
+- `tema.js` įkeliama kiekvieno lango `<head>` dalyje po stilių. Paskutinę išvaizdą ji prisimena naršyklėje, o prisijungus ją atnaujina `backend.js`.
+- Organizacija renkasi dvi spalvas: pagrindinę ir juostos. Kitus atspalvius `TEMA.vars` apskaičiuoja taip, kad teksto kontrastas būtų bent 4,5 : 1 abiejose temose.
+- **Stiliuose spalvų kodų nerašyti**, naudoti kintamuosius iš `lemtis.css` viršaus: `--card` (balta kortelė), `--brand` su `--onBrand` (mygtukas), `--green` (nuoroda, linija), `--pale` (pažymėta), `--dark` su `--onDark` (juosta). Reikšmės spalvos nuo organizacijos nepriklauso: `--ok`, `--okP`, `--warnP`, `--now`, `--crit`, `--badP`.
+- Logotipas naršyklėje perpiešiamas į PNG, bazė kitokio nepriima. Nario pažymėjimo logotipas yra atskiras (`badge_setup.logo`).
+- Spausdinama visada šviesiai. Misijos serveryje komandos spalvos ir logotipas nerodomi: ten jos nekeliauja.
+
+Bandymai: `supabase/tests/isvaizda.sql`.
+
 ### Veiksmų žurnalas
 
 „Administravimas“ → „Veiksmų žurnalas“ (`zurnalas.js`, `zurnalas.tekstai.js`) sistemos administratoriui rodo visų modulių veiksmus vienoje vietoje, su filtrais ir atsisiuntimu (CSV, skirtukas `;`). Moduliai savo žurnalus pildo patys, juos sujungia `private.all_log`, atiduoda `audit_list` ir `audit_export`.
@@ -243,7 +255,7 @@ Bandymai: `supabase/tests/klinika.sql`.
 
 ### Išvykos į užduotis
 
-`isvykos.html#<misija>[/<išvyka>]` – kas misijos metu išsiųstas iš bazės, kas leido ir kada grįš. Komandos kelionė iš Lietuvos yra atskirai („Vykimas ir atvykimas“). Taisyklės ir jų priežastys aprašytos migracijos `20270710000000_isvykos.sql` pradžioje.
+`isvykos.html#<misija>[/<išvyka>]` – kas misijos metu išsiųstas iš bazės, kas leido ir kada grįš. Komandos kelionė iš Lietuvos yra atskirai („Vykimas ir atvykimas“). Taisyklės ir jų priežastys aprašytos migracijos `20270711000000_isvykos.sql` pradžioje.
 
 - Būsenos: `plan` → `asked` → `allowed` → `out` → `done`; dar `refused` ir `cancelled`. Atšaukus jau išvykusius (`recall_at`), išvyka lieka `out`, kol budintis patvirtina grįžimą.
 - Budintis – `mission_duty`: budėjimas galioja jį priėmus, perduodant ankstesnis budi, kol naujas priima.

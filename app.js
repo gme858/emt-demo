@@ -53,7 +53,7 @@ const bar=(pl,det)=>{const m=Math.max(pl,det)||1;return `<div class="tr">${det>p
 function drawYears(){
   const ys=years().map(y=>[y,Y(y)]),mx=Math.max(1,...ys.map(([,r])=>Math.max(r.pl,r.fc,r.alloc||0)))*1.01;
   $('yrs').innerHTML=ys.map(([y,r])=>`<button class="yr" data-y="${y}" aria-pressed="${year===String(y)}"><b>${y}</b><div class="yb"><i style="width:${r.pl/mx*100}%"></i><i class="d" style="width:${r.det/mx*100}%"></i>${r.alloc!=null&&r.fc>r.alloc?`<i class="o" style="left:${r.alloc/mx*100}%;width:${(r.fc-r.alloc)/mx*100}%"></i>`:''}${r.alloc!=null?`<u style="left:calc(${r.alloc/mx*100}% - 1px)"></u>`:''}</div><span class="num"><strong>${eur(r.pl)}</strong>${r.res==null?'skirta suma neįvesta':r.res<-.005?`<span class="ov">viršyta ${eur(-r.res)}</span>`:`rezervas ${eur(r.res)}`}</span></button>`).join('')
-   +`<div class="key"><span><i style="background:#2f587f"></i>suplanuota</span><span><i style="background:var(--sky)"></i>detalizuota</span><span><i style="background:#fff;width:3px"></i>skirta suma</span></div>`;
+   +`<div class="key"><span><i style="background:var(--seaPlan)"></i>suplanuota</span><span><i style="background:var(--sky)"></i>detalizuota</span><span><i style="background:var(--onSea);width:3px"></i>skirta suma</span></div>`;
   $('yf').innerHTML=['all',...years()].map(y=>`<button data-y="${y}" aria-pressed="${year===String(y)}">${y==='all'?'Visi metai':y}</button>`).join('');
   $('xyear').hidden=year==='all';$('xyear').textContent=`Atsisiųsti Excel – tik ${year} m.`;
 }
