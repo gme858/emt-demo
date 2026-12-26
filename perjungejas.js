@@ -8,6 +8,9 @@
   /* teisės be savo lango: jos tik atveria daugiau duomenų kitose aplikacijose */
   const RIGHTS = ['svk', 'kvs'];
 
+  /* ar modulis arba misijos dalis komandai išjungti (Administravimas → Moduliai); duomenų jų bazė vis tiek neatiduotų */
+  window.ISJUNGTA = (team, id) => (team.off || []).includes(id);
+
   /* team – viena my_access() komanda: { sys, levels: {modulis: 0–3}, items: [{module, name, level}] } */
   window.APLIKACIJOS = team => {
     const out = [];

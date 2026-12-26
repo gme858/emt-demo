@@ -7,7 +7,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const t = (key, v = {}) => esc(T(key, v));
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 const when = x => new Date(x).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' });
-const modName = id => T('modules')[id]?.[0] || id, LEVELS = T('levels');
+const modName = id => (T('modules')[id] || T('parts')[id])?.[0] || id, LEVELS = T('levels');
 /* teisė, kuri turi tik du lygius: nemato ir mato */
 const levelsOf = m => ['svk', 'kvs'].includes(m) ? LEVELS.slice(0, 2) : LEVELS;
 
@@ -119,9 +119,9 @@ async function workTick(id, on) {
 /* ---------- langai ---------- */
 const canAdmin = id => team.sys || team.levels[id] === 3;
 const isAdmin = () => team.sys || Object.values(team.levels).includes(3);
-/* serverius tvarko sistemos administratorius ir tik debesyje */
+/* serverius ir modulių jungiklius tvarko sistemos administratorius ir tik debesyje */
 const hasBoxes = () => team.sys && !window.EMT_CONFIG?.base;
-const page = () => { const h = location.hash.slice(1); return h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : 'home'; };
+const page = () => { const h = location.hash.slice(1); return h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : hasBoxes() && h === 'moduliai' ? 'modules' : hasBoxes() && h === 'isvaizda' ? 'look' : 'home'; };
 
 /* wide – juosta per visą lango plotį virš turinio */
 function shell(title, body, wide = '') {
@@ -129,10 +129,10 @@ function shell(title, body, wide = '') {
   const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
   $('app').innerHTML = `<header class="top">
     <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
-      <div hidden><nav aria-label="${t('apps')}">${link('#', T('home'), here === 'home')}${link('#darbai', T('work'), here === 'work')}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log', 'boxes'].includes(here))).join('')}</nav></div></div>
+      <div hidden><nav aria-label="${t('apps')}">${link('#', T('home'), here === 'home')}${link('#darbai', T('work'), here === 'work')}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log', 'boxes', 'modules', 'look'].includes(here))).join('')}</nav></div></div>
     <h1>${esc(title)}</h1>
     <button class="b" data-do="work">${t('work')} <span class="n ${n ? 'on' : ''}">${n}</span></button>
-    <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>
+    <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden><button data-do="theme">${t('isv.theme')}</button><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>
   </header>${wide}<main>${body}</main>`;
 }
 function tiles(list, live) {
@@ -144,7 +144,7 @@ function tiles(list, live) {
 /* „Situacija“: moduliai pavaizduoti savo daiktais (pradzia.js). home: null – dar negauta, false – šioje aplinkoje neįjungta arba nepavyko */
 let home = null;
 /* kelios misijos: pasirinkta prisimenama, kol atidarytas naršyklės skirtukas; bazė pati grįžta prie įprastos, jei pasirinktos nebėra */
-const tripKey = () => 'lemtis-misija:' + team.id, loadHome = () => api.home.load(team.id, sessionStorage.getItem(tripKey()));
+const tripKey = () => 'lemtis-misija:' + team.id, loadHome = async () => { const x = await api.home.load(team.id, sessionStorage.getItem(tripKey())); return x && { ...x, off: team.off || [] }; };
 async function drawHome() {
   if (!home) shell(T('system'), `<p class="mut">${t('loading')}</p>`); else paintHome();
   try { await saving; const [next] = await Promise.all([loadHome(), loadWork()]); home = next && PRADZIA.any(next) ? next : false; }
@@ -204,7 +204,7 @@ function titleOf(p) {
   const mods = Object.keys(T('modules')).filter(m => p.levels[m] === 3).map(modName);
   return [p.sys && T('adminsSystem'), mods.length && T('adminsModule', { list: mods.join(', ') })].filter(Boolean).join('. ') || T('noAdmin');
 }
-const tabs = here => `<nav class="tabs"><a href="#administravimas"${here === 'people' ? ' aria-current="page"' : ''}>${t('tabPeople')}</a><a href="#zurnalas"${here === 'log' ? ' aria-current="page"' : ''}>${t('tabLog')}</a>${hasBoxes() ? `<a href="#dezes"${here === 'boxes' ? ' aria-current="page"' : ''}>${t('tabBoxes')}</a>` : ''}</nav>`;
+const tabs = here => `<nav class="tabs"><a href="#administravimas"${here === 'people' ? ' aria-current="page"' : ''}>${t('tabPeople')}</a><a href="#zurnalas"${here === 'log' ? ' aria-current="page"' : ''}>${t('tabLog')}</a>${hasBoxes() ? `<a href="#moduliai"${here === 'modules' ? ' aria-current="page"' : ''}>${t('tabModules')}</a><a href="#dezes"${here === 'boxes' ? ' aria-current="page"' : ''}>${t('tabBoxes')}</a><a href="#isvaizda"${here === 'look' ? ' aria-current="page"' : ''}>${t('isv.tab')}</a>` : ''}</nav>`;
 
 async function drawPeople(fresh = true) {
   if (fresh) {
@@ -230,11 +230,12 @@ function person(p) {
   return `<div class="row"><div class="grow"><h2 style="font-size:26px">${esc(nameOf(p))}</h2><div class="mut">${esc([p.username, p.org || T('noOrg'), p.must_change && T('tempPw')].filter(Boolean).join(' · '))}</div></div>${team.sys ? `<button class="b" data-do="edit" data-key="edit">${t('edit')}</button>` : ''}</div>
     ${team.sys ? `<div class="acts">${p.active ? act('view') : ''}${self ? '' : act('pw') + act('code') + act('toggle') + act('del', 'bad')}</div>
     <label class="tip"><input type="checkbox" data-do="sys" data-key="sys" ${p.sys ? 'checked' : ''} ${self || (!p.active && !p.sys) ? 'disabled' : ''}><span><b>${t('sys')}</b><span>${t(self ? 'sysSelf' : 'sysNote')}</span></span></label>` : `<p class="tip">${t('moduleOnly')}</p>`}
-    ${Object.keys(T('modules')).filter(canAdmin).map(m => {
+    ${Object.keys(T('modules')).filter(m => canAdmin(m) && !ISJUNGTA(team, m)).map(m => {
       const level = p.levels[m] || 0, mine = items.filter(i => i.module === m);
       return `<div class="mod"><div class="row"><h3>${esc(modName(m))}</h3><div class="lv" role="group" aria-label="${esc(modName(m))}">${levelsOf(m).map((name, l) => `<button data-do="level" data-m="${m}" data-l="${l}" data-key="l${m}${l}" aria-pressed="${l === level}" ${!team.sys && (l === 3 || level === 3) ? 'disabled' : ''}>${esc(name)}</button>`).join('')}</div></div>
         ${mine.length && level < 3 ? `<div class="ex">${mine.map(i => { const v = p.exceptions[i.id]; return `<label>${esc(i.name)}<select class="f ${v === undefined ? '' : 'on'}" data-do="item" data-id="${esc(i.id)}" data-key="i${esc(i.id)}"><option value="">${t('asModule')}</option>${LEVELS.slice(0, 3).map((n, l) => `<option value="${l}" ${l === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}</div>`;
     }).join('')}
+    ${team.sys && Object.keys(T('modules')).some(m => ISJUNGTA(team, m)) ? `<p class="tip">${t('switches.hidden', { list: Object.keys(T('modules')).filter(m => ISJUNGTA(team, m)).map(modName).join(', ') })}</p>` : ''}
     <p class="mut" style="margin-top:14px">${t('instantly')}</p>`;
 }
 /* pakeitimas ir naujausių duomenų parodymas; nepavykus rodoma, kas iš tikrųjų galioja */
@@ -278,7 +279,7 @@ function handOver(name, user, pw) {
   $('copy').onclick = () => navigator.clipboard.writeText(text).then(() => { $('copy').textContent = T('copied'); }, () => { $('copy').textContent = T('copyFail'); });
 }
 const view = p => {
-  const list = p.levels, see = items.map(i => ({ ...i, level: list[i.module] === 3 ? 3 : p.exceptions[i.id] ?? list[i.module] ?? 0 })).filter(i => i.level > 0), apps = APLIKACIJOS({ sys: p.sys, levels: list, items: see });
+  const list = Object.fromEntries(Object.entries(p.levels).filter(([m]) => !ISJUNGTA(team, m))), see = items.filter(i => !ISJUNGTA(team, i.module)).map(i => ({ ...i, level: list[i.module] === 3 ? 3 : p.exceptions[i.id] ?? list[i.module] ?? 0 })).filter(i => i.level > 0), apps = APLIKACIJOS({ sys: p.sys, levels: list, items: see });
   open(`<h2>${t('viewAsTitle', { name: nameOf(p) })}</h2><p class="mut">${t('viewAsText')}</p>${apps.length ? tiles(apps, false) : `<p>${t('noAppsHe')}</p>`}<div class="ft"><button class="b p" data-do="close">${t('done')}</button></div>`, true);
 };
 
@@ -286,7 +287,7 @@ const view = p => {
 function logText(r) {
   const d = r.detail, lv = l => l == null ? T('asModule').toLowerCase() : LEVELS[l], q = x => x || T('empty');
   const change = [d.name_from !== d.name_to && T('logName', { from: q(d.name_from), to: q(d.name_to) }), d.org_from !== d.org_to && T('logOrg', { from: q(d.org_from), to: q(d.org_to) })].filter(Boolean).join(', ');
-  return T('log.' + (['sys', 'active'].includes(r.action) ? r.action + '_' + d.to : r.action), { target: r.target_name, module: modName(r.module), item: d.item, from: lv(d.from), to: lv(d.to), change });
+  return T('log.' + (['sys', 'active', 'module'].includes(r.action) ? r.action + '_' + d.to : r.action), { target: r.target_name, module: modName(r.module), item: d.item, from: lv(d.from), to: lv(d.to), change, parts: (d.parts || []).map(p => T('isv.parts')[p]).join(', ') });
 }
 /* visi veiksmai – sistemos administratoriui; modulio administratorius mato tik savo modulio teisių pakeitimus */
 const journal = () => ({ api: api.admin, team: team.id, here: () => page() === 'log', shell: body => shell(T('admin'), tabs('log') + body), rights: logText, redraw: () => drawLog().catch(e => toast(errT(e))) });
@@ -300,6 +301,38 @@ async function drawLog(more) {
   if (page() !== 'log') return;
   logRows.push(...rows); logMore = rows.length === 100;
   shell(T('admin'), `${tabs('log')}<section class="box"><h2>${t('logTitle')}</h2><p class="mut" style="margin:4px 0 14px">${t('logText')}</p>${logRows.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b>: ${esc(logText(r))}${r.by_user && r.by_user === r.target && ['right', 'item_right'].includes(r.action) ? ` <span class="tag">${t('ownMark')}</span>` : ''}</span></div>`).join('') || `<p class="mut">${t('logNone')}</p>`}${logMore ? `<button class="b" data-do="older">${t('older')}</button>` : ''}</section>`);
+}
+
+/* ---------- modulių jungikliai ---------- */
+let switches = null;
+async function drawModules(fresh = true) {
+  if (fresh) {
+    if (!switches) shell(T('admin'), tabs('modules') + `<p class="mut">${t('loading')}</p>`);
+    switches = await api.admin.modules(team.id); if (page() !== 'modules') return;
+  }
+  const w = (k, v) => t('switches.' + k, v), focus = document.activeElement?.dataset?.key, list = switches?.list || [], names = ids => ids.map(modName).join(', ');
+  const row = x => {
+    const part = T('parts')[x.id], [name, about] = part || T('modules')[x.id], lack = x.needs.filter(id => list.some(y => y.id === id && !y.on)), users = part ? [] : list.filter(y => y.on && y.needs.includes(x.id) && !T('parts')[y.id]).map(y => y.id);
+    const stop = !x.on ? lack.length && w('stopOn', { list: names(lack) }) : lack.length ? w('stopOn', { list: names(lack) }) : users.length ? w('stopOff', { list: names(users) }) : switches.at_base && ['mis', 'kli', 'kom'].includes(x.id) ? w('atBase') : '';
+    const facts = [!part && !APLIKACIJOS({ levels: { [x.id]: 3 }, items: [{ module: x.id, level: 3 }] })[0]?.href && T('building') + '.', x.people !== null && T('switches.people', { n: x.people }), x.use !== null && T('switches.use.' + x.id, { n: x.use })].filter(Boolean).join(' ');
+    return `<div class="li jung${part ? ' part' : ''}${x.on && !lack.length ? '' : ' off'}"><div class="grow"><b>${esc(name)}</b>${x.on ? '' : ` <span class="tag">${w(part ? 'partOff' : 'off')}</span>`}<div>${esc(about)}</div><div class="mut">${esc(facts)}${x.on ? '' : ' ' + w('offBy', { by: x.by, at: when(x.at) })}</div>${stop ? `<div class="mut" id="stop-${x.id}">${stop}</div>` : ''}</div>
+      <button class="b${x.on ? '' : ' p'}" data-do="switch" data-id="${x.id}" data-key="w${x.id}" aria-label="${w(x.on ? 'turnOffOf' : 'turnOnOf', { name })}"${stop ? ` disabled aria-describedby="stop-${x.id}"` : ''}>${w(x.on ? 'turnOff' : 'turnOn')}</button></div>`;
+  };
+  shell(T('admin'), `${tabs('modules')}<section class="box"><h2>${w('title')}</h2><p class="mut" style="margin:4px 0 14px">${w(switches ? 'note' : 'none')}</p>${list.map(row).join('')}</section>`);
+  if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
+}
+function flip(id) {
+  const x = switches.list.find(y => y.id === id), name = modName(id), now = [x.use && T('switches.use.' + id, { n: x.use }), T('switches.with')[id]].filter(Boolean).join(' ');
+  confirmed(x.on ? 'switchOff' : 'switchOn', { name, now }, () => change(() => api.admin.setModule(team.id, id, !x.on)), x.on);
+}
+
+/* ---------- išvaizda ---------- */
+const drawLook = () => ISVAIZDA.draw({ team: team.id, load: () => api.look.load(team.id), save: (version, p) => api.look.save(team.id, version, p), here: () => page() === 'look', shell: body => shell(T('admin'), tabs('look') + body), toast, failed: e => toast(errT(e)), confirm: (key, run) => confirmed(key, {}, run) });
+/* tema pritaikoma iškart; nepavykus įrašyti lieka šiame įrenginyje iki kito prisijungimo */
+function pickTheme() {
+  closeMenus();
+  open(`<h2>${t('isv.theme')}</h2>${ISVAIZDA.themes()}<div class="ft"><button class="b p" data-do="close">${t('done')}</button></div>`);
+  dlg.querySelector('.themes').onchange = async e => { TEMA.setTheme(e.target.value); try { await api.look.theme(e.target.value); } catch (x) { console.warn(x); toast(errT(x)); } };
 }
 
 /* ---------- „Misijos serveriai“ ---------- */
@@ -397,6 +430,7 @@ function confirmed(key, v, run, critical = false) {
 function closeMenus(except) { for (const m of document.querySelectorAll('.menu')) if (m !== except) { m.lastElementChild.hidden = true; m.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const account = (action, done) => { const p = current(); return async () => { await api.team(action, { team_id: team.id, user_id: p.user_id }); if (done) done(); }; };
 const DO = {
+  ...ISVAIZDA.DO, theme: pickTheme,
   homePick: b => { PRADZIA.pick(b.dataset.id); paintHome(); if (innerWidth <= 1000) $('about').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
   homeEdit: () => { PRADZIA.toggle(); paintHome(); },
   homeMove: b => arrange(PRADZIA.move(home, b.dataset.id, +b.dataset.by)),
@@ -406,6 +440,7 @@ const DO = {
   homeTrip: b => chooseTrip(b.dataset.id),
   homeStop: b => { PRADZIA.stopAt(b.dataset.id); paintHome(); },
   start, out: () => api.signOut(), close: () => dlg.close(), work: () => { location.hash = 'darbai'; }, older: () => drawLog(true).catch(e => toast(errT(e))),
+  switch: b => flip(b.dataset.id),
   boxAsk: b => boxAsk(+b.dataset.id, b.dataset.act),
   syncsOlder: b => { b.disabled = true; syncsOlder(+b.dataset.id, +b.dataset.before).catch(e => { b.disabled = false; toast(errT(e)); }); },
   logClear: () => { ZURNALAS.clear(); drawLog().catch(e => toast(errT(e))); },
@@ -437,7 +472,7 @@ addEventListener('change', e => {
   if (x.dataset.do === 'item') { const p = current(); change(() => api.admin.setItem(x.dataset.id, p.user_id, x.value === '' ? null : +x.value)); }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-function route() { Promise.resolve(({ home: drawHome, work: drawWork, people: drawPeople, log: drawLog, boxes: drawBoxes })[page()]()).catch(e => { console.error(e); toast(errT(e)); }); }
+function route() { Promise.resolve(({ home: drawHome, work: drawWork, people: drawPeople, log: drawLog, boxes: drawBoxes, modules: drawModules, look: drawLook })[page()]()).catch(e => { console.error(e); toast(errT(e)); }); }
 addEventListener('hashchange', () => { if (!team) return start(); route(); scrollTo(0, 0); });
 start();
 })();

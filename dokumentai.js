@@ -24,8 +24,8 @@ async function start() {
     if (window.TEKSTAI[team.lang]?.dok) window.TKalba = document.documentElement.lang = team.lang;
     await load();
   } catch (e) {
-    console.error(e); const gone = e.code === 'mission_not_found';
-    $('app').innerHTML = `<main class="login"><div><p>${gone ? t('errors.mission_not_found') : t('errors.other')}</p>${gone ? `<a class="b p go" style="justify-content:center" href="app">${t('home')}</a>` : `<button class="b p" data-do="start">${t('retry')}</button>`}</div></main>`;
+    console.error(e); const gone = ['mission_not_found', 'module_off'].includes(e.code);
+    $('app').innerHTML = `<main class="login"><div><p>${gone ? t('errors.' + e.code) : t('errors.other')}</p>${gone ? `<a class="b p go" style="justify-content:center" href="app">${t('home')}</a>` : `<button class="b p" data-do="start">${t('retry')}</button>`}</div></main>`;
   }
 }
 async function load() {
@@ -45,9 +45,9 @@ const when = x => L.show(x, L.HOME), shown = type => /pdf|image/.test(type);
 /* ko kelti nereikia: tai jau pildoma kituose misijos languose */
 function live(f) {
   const id = encodeURIComponent(route().id), inv = APLIKACIJOS(team).some(a => a.id === 'inv' && a.href), out = [];
-  if (D.mission >= 1 && f.key === 'travel' && T('mis.partList').vykimas) out.push(['travel', `vykimas.html#${id}`]);
+  if (D.mission >= 1 && !ISJUNGTA(team, 'vyk') && f.key === 'travel' && T('mis.partList').vykimas) out.push(['travel', `vykimas.html#${id}`]);
   if (inv && ['logistics', 'pharmacy'].includes(f.key)) out.push(['inv', `inventorius.html#m/${id}`]);
-  if (D.mission >= 1 && f.key === 'sitrep_emtcc') out.push(['klinika', `klinika.html#${id}`]);
+  if (D.mission >= 1 && !ISJUNGTA(team, 'kli') && f.key === 'sitrep_emtcc') out.push(['klinika', `klinika.html#${id}`]);
   return out;
 }
 

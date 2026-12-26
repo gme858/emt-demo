@@ -8,7 +8,7 @@ dl{margin:0}.cols{columns:2 480px;column-gap:20px}.cols>section{break-inside:avo
 .pair{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}.opts{display:grid;gap:16px}
 textarea.f{height:auto;min-height:150px;padding:12px 14px;resize:vertical;font:inherit;color:inherit}
 .view canvas{display:block;max-width:100%;max-height:78vh;margin:0 auto;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
-.qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}.qrs figure{margin:0;background:#fff;border-radius:16px;padding:16px;display:grid;gap:10px;justify-items:center;align-content:space-between}
+.qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}.qrs figure{margin:0;background:var(--card);border-radius:16px;padding:16px;display:grid;gap:10px;justify-items:center;align-content:space-between}
 .qrs canvas{width:100%;max-width:240px;height:auto}
 @media(max-width:820px){.pair{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.val{grid-template-columns:minmax(0,1fr) auto}.val dt{grid-column:1/-1}.tabs a{padding:0 14px}}

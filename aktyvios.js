@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id), api = window.EMT, L = window.LAIKAS;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), V = (key, v) => T('akt.' + key, v), s = (key, v) => t('akt.' + key, v);
-let trips = null, waiting = 0, toastTimer = 0;
+let trips = null, docs = true, waiting = 0, toastTimer = 0;
 function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
 
 async function start() {
@@ -11,7 +11,7 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     const access = await api.access(); if (!access || access.must_change || access.need_code) return location.replace('app');
     const lang = access.teams[0]?.lang; if (window.TEKSTAI[lang]?.akt) window.TKalba = document.documentElement.lang = lang;
-    trips = await api.trip.mine(); draw();
+    docs = !access.teams[0]?.off?.includes('dok'); trips = await api.trip.mine(); draw();
   } catch (e) {
     console.error(e);
     $('app').innerHTML = `<main class="login"><div><p>${t('errors.other')}</p><button class="b p" data-do="start">${t('retry')}</button></div></main>`;
@@ -60,7 +60,7 @@ function draw() {
     <div class="head"><h2>${esc(x.name)}</h2><p class="mut">${esc([x.country, x.place, V('rot', { n: x.no }), x.from && `${x.from} – ${x.to || '…'}`].filter(Boolean).join(' · '))}</p><p>${s('as', { post: post(x.post) })}${x.lead ? `<br>${s('lead', { name: x.lead })}` : ''}</p></div>
     ${x.final ? '' : `<p class="tip" style="margin:0">${s('draft')}</p>`}
     ${first(x)}${lacks(x)}${takes(x)}${x.info ? `<section class="box"><h3>${s('info')}</h3><p class="pre">${esc(x.info)}</p></section>` : ''}${route(x)}
-    <p><a class="b go" href="dokumentai.html#${esc(encodeURIComponent(x.id))}">${s('docs')}</a></p>`}</main>`;
+    ${docs ? `<p><a class="b go" href="dokumentai.html#${esc(encodeURIComponent(x.id))}">${s('docs')}</a></p>` : ''}`}</main>`;
   if (focus) document.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 async function pack(box) {
