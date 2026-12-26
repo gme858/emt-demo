@@ -58,6 +58,12 @@ Laikas: `missions.tz` – misijos vietos laiko juosta (pasirenkama kuriant misij
 
 Nario pažymėjimas: `pazymejimas.js` piešia abi puses (SVG, 54 × 85,6 mm) pagal LEMT gaires 6.6, visi užrašai angliški, tą patį vaizdą naudoja nario kortelė, spausdinimas ir paties nario langas `mano.html`. Lentelės `badge_setup` (komandos tekstai, logotipas `lib/<logo>-en.svg`, grąžinimo adresas; be eilutės komanda pažymėjimų neturi) ir `crew_badges` (numeris, datos). Išduoda `issue_badge`, reikia nuotraukos; narys savo pažymėjimą gauna per `my_badge`, kai jo paskyra susieta (`crew.user_id`: tapus nariu per Atranką savaime, kitiems – `link_crew_account`, tik modulio administratorius, nes susieta paskyra laikoma nario ir misijose). Kandidatas pažymėjimo negauna. Misijos rolių kortelės (`personalas.html#roliu-korteles`): rolė ir kontaktai iš `badge_setup`, be asmens duomenų.
 
+### Jautrių duomenų peržiūra
+
+Dokumentų kopijos, pilnos anketos ir sveikatos duomenys atiduodami tik per 10 min. nuo kodo iš telefono įvedimo. Kiekviena tokia funkcija, patikrinusi teisę, kviečia `private.open_gate(komanda)`: ji tikrina kodo laiką (JWT `amr`), atidarymų ribą (30 per valandą, 100 per parą) ir pasiekus ribą praneša kitiems sistemos administratoriams. `private.crew_file_data` ją kviečia pati, todėl misijos aplankams jos kartoti nereikia, tačiau **teises turi patikrinti kviečianti funkcija**.
+
+Lange: `kodas.js` paprašo kodo, `backend.js` funkcija `sure` po to užklausą pakartoja. Prieš atidarant naują skirtuką kodo laikas patikrinamas su `EMT.code.fresh()`. Pats narys ar kandidatas įkelto failo atidaryti negali, priimtos anketos atsakymų taip pat nebemato.
+
 ### Atranka
 
 `atranka.html` (modulis `atr`) – kandidatų sąrašas, kandidato kortelė ir nustatymai; `kandidatas.html` – paties kandidato puslapis. Teisė: mato (vardai ir etapai), keičia (veda atranką), administruoja (dar ir nustato etapus bei dokumentų sąrašą). Vedančiam atranką privalomas kodas iš telefono (`private.strong`).
@@ -111,7 +117,7 @@ Misijos dalis `dokumentai.html#<misija>[/<aplankas>]`, be misijos rodomas žmogu
 - Lygiai: nemato, mato, papildo (taiso ir trina tik savo), taiso visus, trina visus. Aplankas turi teisę visiems misijos nariams ir atskiras teises žmonėms; poaplankis be savo nustatymo naudoja aukštesnio.
 - Misijos narys yra patvirtinęs dalyvavimą arba esantis pateiktoje sudėtyje. Jam nereikia Misijų modulio teisės. Vien matantys misiją aplankų nemato, galintys ją keisti tvarko viską.
 - Sistemos padedami dokumentai (`private.folder_auto`): pasirašyta komandos sudėtis, narių pasų ir vairuotojo pažymėjimų kopijos iš Personalo. Naujo modulio dokumentai pridedami čia. Sveikatos dokumentų aplankuose nėra.
-- Narių dokumentų aplankai yra griežti (`strict`): numatytai prieinami tik galintiems keisti misiją, failams atidaryti būtinas kodas iš telefono.
+- Narių dokumentų aplankai yra griežti (`strict`): numatytai prieinami tik galintiems keisti misiją, failams atidaryti būtinas ką tik (per 10 minučių) įvestas kodas iš telefono, galioja ta pati atidarymų riba (`private.open_gate`), atidarymas įrašomas į aplankų žurnalą.
 - Failai iki 5 MB, tipas tikrinamas pagal turinį. Nauja versija senosios neištrina, ištrintą dokumentą gali grąžinti galintys keisti misiją.
 - Pacientų duomenų į aplankus nekelti.
 

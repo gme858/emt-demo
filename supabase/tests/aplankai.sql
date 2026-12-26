@@ -12,10 +12,11 @@ begin
   return u;
 end $$;
 create function bandymas.id(vardas text) returns uuid language sql security definer as $$ select user_id from public.members where username = vardas $$;
-create function bandymas.kaip(vardas text, kodas boolean default true) returns void language plpgsql as $$
+create function bandymas.kaip(vardas text, kodas boolean default true, pries integer default 0) returns void language plpgsql as $$
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', bandymas.id(vardas), 'role', 'authenticated', 'aal', case when kodas then 'aal2' else 'aal1' end)::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', bandymas.id(vardas), 'role', 'authenticated', 'aal', case when kodas then 'aal2' else 'aal1' end,
+    'amr', case when kodas then json_build_array(json_build_object('method', 'totp', 'timestamp', floor(extract(epoch from now()))::bigint - pries * 60)) else '[]' end)::text, true);
   set local role authenticated;
 end $$;
 create function bandymas.lygu(gauta anyelement, laukta anyelement, kas text) returns void language plpgsql as $$
@@ -149,7 +150,14 @@ select bandymas.kaip('b.narys');
 select bandymas.lygu(bandymas.f('passports') ->> 'level', '1', 'atskira teise viename poaplankyje');
 select bandymas.lygu(bandymas.f('admin') ->> 'level', '0', 'aukstesnis rodomas tik kaip kelias');
 select bandymas.lygu(bandymas.f('insurance') is null, true, 'gretimo poaplankio nemato');
+select bandymas.kaip('b.narys', true, 11);
+select bandymas.draudziama($$select public.doc_file(bandymas.g('p'), 1)$$, 'fresh_code', 'griezto aplanko failui kodas turi buti ivestas ka tik');
+select bandymas.kaip('b.narys');
 select bandymas.lygu(public.doc_file(bandymas.g('p'), 1) ->> 'name', 'b.pdf', 'matomo aplanko faila atidaro');
+reset role;
+select bandymas.lygu((select count(*)::int from private.views where user_id = bandymas.id('b.narys')), 1, 'griezto aplanko atidarymas skaiciuojamas');
+select bandymas.lygu((select action || ' ' || (detail ->> 'title') from public.folder_log order by id desc limit 1), 'doc_open Pramanytas pasas', 'atidarymas irasomas aplanku zurnale');
+select bandymas.kaip('b.narys');
 select bandymas.draudziama($$select bandymas.prideti('x', 'passports', 'A')$$, 'denied', 'vien matantis neikelia');
 select bandymas.draudziama($$select public.doc_save(bandymas.g('d2'), 1, 'A', '', bandymas.fid('passports'))$$, 'denied', 'savo dokumento nekelia ten, kur tik mato');
 select bandymas.kaip('b.adm');
@@ -236,6 +244,9 @@ select bandymas.lygu((select count(*)::int from jsonb_array_elements(bandymas.s(
 insert into bandymas.k select 'vp', bandymas.f('licences') #>> '{auto,0,ref}';
 select bandymas.kaip('b.kitas.narys', false);
 select bandymas.draudziama($$select public.folder_auto_open(bandymas.g('m'), 'crew', bandymas.g('vp'))$$, 'need_code', 'be kodo asmens dokumentas neatidaromas');
+select bandymas.kaip('b.narys');
+select bandymas.kaip('b.narys', true, 11);
+select bandymas.draudziama($$select public.folder_auto_open(bandymas.g('m'), 'crew', bandymas.f('passports') #>> '{auto,1,ref}')$$, 'fresh_code', 'paso kopijai is Personalo kodas turi buti ivestas ka tik');
 select bandymas.kaip('b.narys');
 insert into bandymas.k select 'pp', bandymas.f('passports') #>> '{auto,1,ref}';
 select bandymas.lygu(public.folder_auto_open(bandymas.g('m'), 'crew', bandymas.g('pp')) ->> 'name', 'pasas.pdf', 'paso kopija atidaroma');
