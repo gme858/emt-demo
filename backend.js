@@ -174,6 +174,21 @@ window.EMT = (() => {
       demoCallout: async (id, channels, message) => ok(await sb.rpc('demo_callout', { p_id: id, p_channels: channels, p_message: message })),
       answer: async (id, no, member, answer) => ok(await sb.rpc('set_answer', { p_id: id, p_no: no, p_member: member, p_answer: answer || null })),
     },
+    /* inventorius: visas matomas sąrašas vienu skaitymu; from – keičiamo įrašo versija */
+    stock: {
+      state: async team => ok(await sb.rpc('inv_state', { p_team: team })),
+      history: async (team, kind, id) => ok(await sb.rpc('inv_history', { p_team: team, p_kind: kind, p_id: id })),
+      product: async (team, id, from, p) => ok(await sb.rpc('inv_save_product', { p_team: team, p_id: id, p_version: from, p })),
+      box: async (team, id, from, p) => ok(await sb.rpc('inv_save_box', { p_team: team, p_id: id, p_version: from, p })),
+      lot: async (team, id, from, p) => ok(await sb.rpc('inv_save_lot', { p_team: team, p_id: id, p_version: from, p })),
+      ship: async (team, id, from, p) => ok(await sb.rpc('inv_save_ship', { p_team: team, p_id: id, p_version: from, p })),
+      move: async (id, from, qty, box, place) => ok(await sb.rpc('inv_move_lot', { p_id: id, p_version: from, p_qty: qty, p_box: box, p_place: place })),
+      norm: async (box, product, qty, pack) => ok(await sb.rpc('inv_set_norm', { p_box: box, p_product: product, p_qty: qty, p_pack: pack })),
+      check: async (id, from, on, seal, gross) => ok(await sb.rpc('inv_check_box', { p_id: id, p_version: from, p_on: on, p_seal: seal, p_gross: gross })),
+      load: async (id, from, boxes, pallet, on, force) => ok(await sb.rpc('inv_ship_boxes', { p_id: id, p_version: from, p_boxes: boxes, p_pallet: pallet, p_in: on, p_force: force })),
+      scan: async (ship, box, action, place) => ok(await sb.rpc('inv_scan', { p_ship: ship, p_box: box, p_action: action, p_place: place })),
+      setup: async (team, from, owners, warn) => ok(await sb.rpc('inv_save_setup', { p_team: team, p_version: from, p_owners: owners, p_warn: warn })),
+    },
     /* komandos sudarymas: parinktieji, jų atsakymai, sudėties tvirtinimas (no – rotacija) */
     roster: {
       state: async id => ok(await sb.rpc('team_state', { p_id: id })),

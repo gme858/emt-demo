@@ -1,12 +1,12 @@
 /* Aplikacijų perjungėjas: kokias aplikacijas mato žmogus. Naudoja pradžios langas ir kiekviena aplikacija. */
 (() => {
   /* aplikacijos, kurios jau veikia; kitos rodomos kaip dar kuriamos */
-  const PAGES = { proj: 'biudzetas.html', kom: 'personalas.html', mis: 'misijos.html', atr: 'atranka.html' };
+  const PAGES = { proj: 'biudzetas.html', kom: 'personalas.html', mis: 'misijos.html', atr: 'atranka.html', inv: 'inventorius.html' };
   /* atidaromos ir tuščios: pirmą įrašą sukuria pats žmogus */
-  const EMPTY = ['mis', 'kom', 'atr'];
+  const EMPTY = ['mis', 'kom', 'atr', 'inv'];
 
   /* teisės be savo lango: jos tik atveria daugiau duomenų kitose aplikacijose */
-  const RIGHTS = ['svk'];
+  const RIGHTS = ['svk', 'kvs'];
 
   /* team – viena my_access() komanda: { sys, levels: {modulis: 0–3}, items: [{module, name, level}] } */
   window.APLIKACIJOS = team => {

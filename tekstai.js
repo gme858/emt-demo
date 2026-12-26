@@ -3,7 +3,7 @@ window.TEKSTAI = {
   lt: {
     system: 'LEMTis', systemAbout: 'Lietuvos EMT komandos informacinė sistema',
     modules: {
-      proj: ['Projektai', 'Biudžetas, pirkimai, vykdymas'], inv: ['Inventorius', 'Sandėliai, išdavimas, normos'],
+      proj: ['Projektai', 'Biudžetas, pirkimai, vykdymas'], inv: ['Inventorius', 'Prekės, dėžės, galiojimas, siuntos'], kvs: ['Kontroliuojami vaistai', 'Jų pavadinimai, kiekiai ir vietos inventoriuje'],
       kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], atr: ['Atranka', 'Kandidatai, jų dokumentai, kelias iki nario'],
       svk: ['Narių sveikata', 'Kraujo grupė, skiepai, vaistai, alergijos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
     },
@@ -102,7 +102,7 @@ window.TEKSTAI = {
         grizimas: ['Grįžimas', 'Kelionė namo, įrangos sutikrinimas, žmonių priežiūra.'],
         po: ['Po misijos', 'Išlaidos, kompensavimas, pamokos, atsargų papildymas.'],
       },
-      parts: 'Misijos dalys', partsNote: 'Kiekviena dalis atidaroma atskirame lange.', partList: { sudarymas: ['Komandos sudarymas', 'Kas vyksta, kokiomis pareigomis, sudėties tvirtinimas'], klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, kortelės laukai'] },
+      cargo: ['Krovinys', 'Dėžės, padėklai, siuntos, krovinio sąrašas'], parts: 'Misijos dalys', partsNote: 'Kiekviena dalis atidaroma atskirame lange.', partList: { sudarymas: ['Komandos sudarymas', 'Kas vyksta, kokiomis pareigomis, sudėties tvirtinimas'], klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, kortelės laukai'] },
       log: 'Misijos žurnalas', logNote: 'Kas ir kada pakeitė, Lietuvos laiku. Įrašų ištrinti negali niekas.',
       roles: { vadovas: 'Komandos vadovas', pavaduotojas: 'Vadovo pavaduotojas', med_vadovas: 'Medicinos vadovas', log_vadovas: 'Logistikos vadovas', rysiai: 'Ryšių karininkas', saugumas: 'Saugumo karininkas', gydytojas: 'Gydytojas', slaugytojas: 'Slaugytojas', paramedikas: 'Paramedikas', logistas: 'Logistas', wash: 'Logistas (WASH)', med_logistas: 'Medicinos logistas' },
       groups: { valdymo: 'Valdymo grupė', klinikine: 'Klinikinė grupė', logistikos: 'Logistikos grupė', kita: 'Kitos pareigos' },

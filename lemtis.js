@@ -9,7 +9,7 @@ const errT = e => T('errors.' + e?.code) || T('errors.other');
 const when = x => new Date(x).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' });
 const modName = id => T('modules')[id]?.[0] || id, LEVELS = T('levels');
 /* teisė, kuri turi tik du lygius: nemato ir mato */
-const levelsOf = m => m === 'svk' ? LEVELS.slice(0, 2) : LEVELS;
+const levelsOf = m => ['svk', 'kvs'].includes(m) ? LEVELS.slice(0, 2) : LEVELS;
 
 let access = null, team = null, notices = [], people = [], items = [], picked = '', logRows = [], logMore = false;
 
