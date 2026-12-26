@@ -118,7 +118,23 @@ savepoint trukumai; select bandymas.kaip('b.saug'); select bandymas.d('a', 'left
 select bandymas.auto('a'); savepoint sena; reset role; alter table public.outing_events disable trigger user; update public.outing_events set at = at - interval '25 hours' where what = 'car'; alter table public.outing_events enable trigger user;
 select bandymas.kaip('b.log'); select bandymas.draudziama('select bandymas.d(''a'', ''left'')', 'car_open', 'vakarykštė patikra nebegalioja'); rollback to savepoint sena;
 select bandymas.d('a', 'left'); select bandymas.lygu((bandymas.o('a')).state, 'out', 'grupė išvyko');
-select bandymas.draudziama('select bandymas.auto(''a'')', 'conflict', 'išvykus automobilis nebetikrinamas');
+select bandymas.auto('a', '{"bad":["fuel"],"note":"Reikia pilti"}'); select bandymas.lygu(jsonb_path_query_first(bandymas.st(), '$.outings[*] ? (@.state == "out").car.bad'), '["fuel"]', 'automobilį galima patikrinti ir prieš grįžtant');
+-- Eismo įvykis iš išvykos: pateikia dalyvis, mato ir papildo visi kartu važiavę
+create function pg_temp.ivykis(p jsonb default '{}') returns text language sql as $$ select public.incident_add(bandymas.g('m'), jsonb_build_object('kind', 'traffic', 'what', 'Bandomasis įvykis', 'hurt', '0', 'damage', 'Durelės', 'outing', bandymas.g('a'), 'crash', '{"vehicle":"ABC 123","type":"object"}'::jsonb) || p) $$;
+create function pg_temp.ivykiai() returns jsonb language sql as $$ select public.event_state(bandymas.g('m')) -> 'incidents' $$;
+savepoint ivykis;
+select bandymas.draudziama('select pg_temp.ivykis(''{"kind":"fire"}'')', 'bad_request', 'prie išvykos siejamas tik eismo įvykis');
+select bandymas.draudziama('select pg_temp.ivykis(''{"outing":"nera"}'')', 'denied', 'nežinoma išvyka');
+insert into bandymas.k select 'iv', pg_temp.ivykis();
+select bandymas.kaip('b.gyd'); select bandymas.lygu(pg_temp.ivykiai() #>> '{0,crash,vehicle}' || (pg_temp.ivykiai() #>> '{0,damage}') || (pg_temp.ivykiai() #>> '{0,mine}'), 'ABC 123Durelėstrue', 'kitas tos išvykos narys eismo įvykį mato');
+select public.incident_act(bandymas.g('iv'), 'note', 'Papildė bendrakeleivis'); select public.incident_form(bandymas.g('iv'), 2, '{"hurt":"0","damage":"Durelės ir veidrodis"}');
+select bandymas.lygu(pg_temp.ivykiai() #>> '{0,crash,vehicle}' || (pg_temp.ivykiai() #>> '{0,damage}'), 'ABC 123Durelės ir veidrodis', 'ir papildo');
+select bandymas.draudziama('select public.incident_act(bandymas.g(''iv''), ''closed'', ''x'')', 'denied', 'bet neuždaro');
+select bandymas.lygu(jsonb_path_query_first(bandymas.st(), '$.outings[*] ? (@.state == "out").crashes'), '1', 'kortelėje matyti, kad įvykis įrašytas');
+reset role; update public.crew set user_id = null where id = bandymas.g('sal'); update public.crew set user_id = bandymas.id('b.sal') where id = bandymas.g('be');
+select bandymas.kaip('b.sal'); select bandymas.lygu(jsonb_array_length(pg_temp.ivykiai()), 0, 'nevažiavęs narys įvykio nemato'); select bandymas.draudziama('select pg_temp.ivykis()', 'denied', 'ir svetimai išvykai jo nepateikia');
+select bandymas.draudziama('select public.incident_act(bandymas.g(''iv''), ''note'', ''x'')', 'denied', 'ir nepapildo');
+rollback to savepoint ivykis; select bandymas.kaip('b.log');
 -- Vietos vertinimas
 create function pg_temp.vieta(v text, extra jsonb default '{}') returns jsonb language sql as $$ select jsonb_build_object('place', 'Ligoninė', 'note', 'Bendra', 'answers', (select jsonb_object_agg(k, jsonb_build_object('v', v, 'note', ' n ')) from unnest(array['safe', 'access', 'space', 'crowd', 'comms', 'evac', 'ipc', 'weather', 'local']) k) || extra) $$;
 select bandymas.draudziama('select bandymas.d(''a'', ''site'')', 'conflict', 'vertinimas be vietos neįrašomas');
@@ -161,7 +177,7 @@ select bandymas.senti('a', 'recall_at', 15); select bandymas.lygu(bandymas.al('a
 select bandymas.kaip('b.gyd'); select bandymas.d('a', 'recalled'); select bandymas.lygu(bandymas.al('a'), 0, 'grupė patvirtino, kad grįžta');
 select bandymas.d('a', 'report'); select bandymas.draudziama('select bandymas.d(''a'', ''returned'')', 'denied', 'grįžimą tvirtina ne pati grupė');
 select bandymas.kaip('b.saug'); select bandymas.d('a', 'returned'); select bandymas.lygu((bandymas.o('a')).state, 'done', 'budintis patvirtino grįžimą');
-select bandymas.lygu((select count(*)::int from jsonb_array_elements(public.outing_events(bandymas.g('a')))), 18, 'istorijoje yra visi žingsniai');
+select bandymas.lygu((select count(*)::int from jsonb_array_elements(public.outing_events(bandymas.g('a')))), 19, 'istorijoje yra visi žingsniai');
 select bandymas.d('b', 'left'); select bandymas.lygu((bandymas.o('b')).state, 'out', 'grįžęs žmogus vėl gali išvykti');
 
 -- Budintis pats išvykoje; vienas žmogus

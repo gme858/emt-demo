@@ -33,6 +33,9 @@ function left(g) {
   const day = x => Date.parse(L.show(x, g.depart_tz).slice(0, 10)), n = Math.round((day(g.depart_at) - day(new Date().toISOString())) / 864e5);
   return n < 1 ? V('today') : n === 1 ? V('tomorrow') : V('inDays', { n });
 }
+/* automobiliu važiuojant kelionėje – patikra ir eismo įvykis; registre jį papildo visi važiavusieji */
+const crashOn = () => tasks && !window.EMT_CONFIG?.base;
+const ride = g => !PATIKRA.ROAD.includes(g.way) ? '' : `${PATIKRA.list(g.checks, g.depart_tz)}<div class="row" style="margin-top:16px">${g.came_at ? '' : `<button class="b" data-do="car" data-id="${esc(g.id)}">${t('isv.car.title')}</button>`}${crashOn() && g.left_at ? `<button class="b bad" data-do="crash" data-id="${esc(g.id)}">${t('isv.crash')}</button>` : ''}${crashOn() && g.crashes ? `<a class="b go" href="registras.html#${esc(encodeURIComponent(current().id))}">${t('isv.crashOpen')}</a>` : ''}</div>`;
 function first(x) {
   const g = x.legs.find(y => !y.came_at);
   if (!x.legs.length) return `<section class="box go1"><h3>${s('next')}</h3><p>${s('noLegs')}</p>${x.from ? `<p>${s('dates', { from: x.from, to: x.to || '…' })}</p>` : ''}</section>`;
@@ -40,7 +43,7 @@ function first(x) {
   const state = legState(g), name = state === 'road' ? 'road' : x.legs[0] === g ? 'next' : 'then';
   return `<section class="box go1"><div class="row"><h3 class="grow">${s(name)}</h3>${state !== 'road' && g.depart_at ? tag(left(g), state === 'late' ? '' : 'soon') : ''}</div>
     ${state === 'road' ? '' : `<strong class="big">${g.depart_at ? esc(L.show(g.depart_at, g.depart_tz)) : s('noTime')}</strong>${g.depart_at && other(g.depart_at, g.depart_tz) ? `<p class="mut">${s('home', { at: L.show(g.depart_at, L.HOME) })}</p>` : ''}`}
-    <p class="way"><b>${esc(g.origin)}</b> → ${esc(g.target)}</p><p class="mut">${esc([T('akt.ways')[g.way], g.carrier].filter(Boolean).join(' · '))}</p>${g.arrive_at ? `<p>${s('arrive', { at: local(g.arrive_at, g.arrive_tz) })}</p>` : ''}${g.note ? `<p class="pre">${esc(g.note)}</p>` : ''}</section>`;
+    <p class="way"><b>${esc(g.origin)}</b> → ${esc(g.target)}</p><p class="mut">${esc([T('akt.ways')[g.way], g.carrier].filter(Boolean).join(' · '))}</p>${g.arrive_at ? `<p>${s('arrive', { at: local(g.arrive_at, g.arrive_tz) })}</p>` : ''}${g.note ? `<p class="pre">${esc(g.note)}</p>` : ''}${ride(g)}</section>`;
 }
 const route = x => x.legs.length < 2 ? '' : `<section class="box"><h3>${s('route')}</h3>${x.legs.map(g => { const st = legState(g); return `<div class="li"><span class="grow"><b>${esc(g.origin)} → ${esc(g.target)}</b><span class="mut">${esc([g.depart_at ? local(g.depart_at, g.depart_tz) : V('noTime'), T('akt.ways')[g.way]].join(' · '))}</span></span>${tag(V('leg')[st], { done: 'good', road: 'soon', plan: 'none' }[st] || '')}</div>`; }).join('')}</section>`;
 function lacks(x) {
@@ -70,9 +73,13 @@ async function pack(box) {
   try { await api.trip.myPack(i.id, i.has); } catch (e) { console.warn(e); toast(T('errors.' + e?.code) || T('errors.other')); }
   waiting--; quiet();
 }
-const DO = { start, out: () => api.signOut() };
-addEventListener('click', e => { const b = e.target.closest('button[data-do]'); if (b) DO[b.dataset.do](); });
-addEventListener('change', e => { if (e.target.dataset.id) pack(e.target); });
+const leg = b => current().legs.find(g => g.id === b.dataset.id), renew = async say => { trips = await api.trip.mine(); draw(); toast(say); };
+const DO = { start, out: () => api.signOut(),
+  car: b => { const g = leg(b); PATIKRA.legCheck(g, async p => { await api.trip.check(g.id, p); await renew(T('saved')); }); },
+  crash: b => { const g = leg(b), id = current().id; PATIKRA.crash({ tz: g.depart_tz, vehicle: g.checks.length === 1 ? g.checks[0].vehicle : '' }, async p => { await api.event.incident(id, { ...p, leg: g.id }); await renew(T('reg.crash.sent')); }); },
+};
+addEventListener('click', e => { const b = e.target.closest('button[data-do]'); if (b) DO[b.dataset.do](b); });
+addEventListener('change', e => { if (e.target.matches('.tick [data-id]')) pack(e.target); });
 addEventListener('hashchange', () => { if (trips) { draw(); scrollTo(0, 0); } });
 addEventListener('focus', quiet); addEventListener('online', quiet);
 start();

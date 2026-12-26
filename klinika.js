@@ -1,5 +1,5 @@
 /* Klinika – viena iš misijos dalių: pacientų registracija, eilė, rūšiavimas, baigtis, dienos ataskaita ir kortelės laukai.
-   Adresas: klinika.html#misija, #misija/p/apsilankymas, #misija/ataskaita/diena, #misija/laukai, #misija/eilutes, #misija/komanda, #misija/zurnalas.
+   Adresas: klinika.html#misija, #misija/p/apsilankymas, #misija/ataskaita/diena, #misija/vaistai, #misija/laukai, #misija/eilutes, #misija/komanda, #misija/zurnalas.
    Ką kas mato, sprendžia duomenų bazė; šis langas tik parodo, ką ji atidavė. */
 (() => {
 const $ = id => document.getElementById(id), api = window.EMT, dlg = $('dlg');
@@ -11,7 +11,7 @@ const lead = () => st.role === 'vadovas', medic = () => ['medikas', 'vadovas'].i
 const newKey = () => crypto.randomUUID(), SECS = ['reg', 'tri', 'doc', 'proc', 'ref'], FILLED = ['reg', 'tri', 'doc'];
 
 /* st – klinikos būsena, card – atidaryta kortelė, draft – dar neišsaugoti kortelės laukų nustatymai */
-let access = null, team = null, st = null, card = null, hist = null, rep = null, zeros = false, draft = null, sec = 'reg', skew = 0;
+let access = null, team = null, st = null, card = null, hist = null, rep = null, meds = null, zeros = false, draft = null, sec = 'reg', skew = 0;
 const route = () => { const [id, view = '', visit = ''] = location.hash.slice(1).split('/'); return { id, view, visit }; };
 
 let toastTimer = 0;
@@ -60,9 +60,9 @@ async function load() {
   const r = route(), here = location.hash;
   const [state, c] = await Promise.all([api.clinic.state(r.id), r.view === 'p' ? api.clinic.card(r.visit) : null]);
   const h = r.view === 'zurnalas' && state.open ? await api.clinic.history(r.id) : null;
-  const d = r.view === 'ataskaita' && ['vadovas', 'valdymas'].includes(state.role) ? await api.clinic.report(r.id, r.visit) : null;
+  const day = r.view === 'ataskaita' && ['vadovas', 'valdymas'].includes(state.role), [d, drugs] = await Promise.all([day ? api.clinic.report(r.id, r.visit) : null, day || (r.view === 'vaistai' && ['vadovas', 'valdymas', 'medikas'].includes(state.role)) ? api.clinic.meds(r.id) : null]);
   if (location.hash !== here) return;
-  st = state; card = c; hist = h; rep = d; if (st.now) skew = new Date(st.now) - Date.now(); draw();
+  st = state; card = c; hist = h; rep = d; meds = drugs; if (st.now) skew = new Date(st.now) - Date.now(); draw();
 }
 /* kitų žmonių pakeitimai; atidarytas dialogas ir neišsaugoti laukai netrikdomi */
 const quiet = () => { if (st && !dlg.open && !document.hidden && !(draft && route().view === 'laukai')) load().catch(e => console.warn(e)); };
@@ -83,6 +83,7 @@ function draw() {
   const focus = document.activeElement?.dataset?.key, { id, view } = route();
   if (view === 'p') drawCard();
   else if (view === 'ataskaita' && rep) drawReport();
+  else if (view === 'vaistai' && meds) drawMeds();
   else if (['laukai', 'eilutes', 'komanda', 'zurnalas'].includes(view) && st.open && st.people) drawSettings(view);
   else drawQueue(id);
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
@@ -106,7 +107,7 @@ function drawQueue(id) {
   const top = `${back('misijos.html#' + id, st.mission.name)}${drill()}`;
   const gear = st.people && st.open ? `<a class="b" style="display:flex;align-items:center;color:inherit;text-decoration:none" href="#${esc(id)}/${lead() ? 'laukai' : 'komanda'}">${k('settings')}</a>` : '';
   const head = `<div class="row head"><h2 class="grow">${k('title')}</h2>${gear}</div>`;
-  const tabs = reads() ? reportTabs(false) : '';
+  const tabs = reads() || medic() ? pageTabs('') : '';
   if (!st.open) return shell(`${top}${head}<section class="box"><h3>${k('closed')}</h3><p>${st.admin ? k('closedAdmin') : k('closedNote')}</p>${st.admin ? `<p style="margin-top:16px"><button class="b p" data-do="open">${k('open')}</button></p>` : ''}</section>`);
   const counts = `<div class="cnt">${Object.keys(K('counts')).map(c => `<div><b>${st.counts[c]}</b>${k('counts.' + c)}</div>`).join('')}</div>`;
   if (!st.role) return shell(`${top}${head}${counts}<p class="box">${k('numbersOnly')}</p>`);
@@ -221,7 +222,8 @@ function linkUnknown(no) {
 }
 
 /* ---------- gydytojo dalis: apžiūra, matavimai, tyrimai, žaizdos ---------- */
-const LISTS = { vital: 'vitals', test: 'tests', wound: 'wounds' };
+const LISTS = { vital: 'vitals', test: 'tests', wound: 'wounds', rx: 'rx', given: 'given', vax: 'vax' }, HEAD = { wound: 'z_vieta', vax: 'v_skiepas' };
+const partTexts = what => what === 'vax' ? 'med.vax' : 'part.' + what;
 const partText = (f, v) => f.type === 'many' ? (v || []).map(x => optOf(f, x)).join(', ') : valueText(f, v);
 const docFields = c => fillable(c.fields, 'doc');
 function docBox(c, edit) {
@@ -240,13 +242,13 @@ const voidNote = x => x.void ? `<span class="mut">${k('part.voided', { by: x.voi
 const voidBtn = (what, x, on) => on && !x.void ? `<button class="b t" data-do="voidEntry" data-what="${what}" data-id="${esc(x.id)}">${k('part.void')}</button>` : '';
 function listBox(c, what, edit) {
   const list = [...(c.data[LISTS[what]] || [])].sort((a, b) => new Date(b.at) - new Date(a.at)), P = c.parts[what], entry = x => P.filter(f => x.v[f.id] !== undefined).map(f => [nameOf(f), partText(f, x.v[f.id])]);
-  let body = `<p class="mut" style="margin-top:8px">${k(`part.${what}.none`)}</p>`;
+  let body = `<p class="mut" style="margin-top:8px">${k(partTexts(what) + '.none')}</p>`;
   if (what === 'vital') {
     /* pirmą kartą matuota rūšiuojant: tie laukai yra kortelėje, todėl lentelėje rodomi apatine eilute */
     const first = Object.fromEntries(P.filter(f => c.fields.some(y => y.id === f.id && y.on) && c.data[f.id] !== undefined).map(f => [f.id, c.data[f.id]])), rows = [...list, ...(Object.keys(first).length ? [{ v: first }] : [])], cols = P.filter(f => f.id !== 'pastaba' && rows.some(x => x.v[f.id] !== undefined));
     if (list.length) body = `<div class="tw"><table class="rt vit"><thead><tr><th scope="col">${k('part.time')}</th>${cols.map(f => `<th scope="col">${esc(K('part.cols')[f.id])}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr${x.void ? ' class="void"' : ''}><th scope="row">${x.at ? esc(when(x.at)) : k('part.triage')}</th>${cols.map(f => `<td>${esc(f.id === 'gks' ? valueText(f, x.v[f.id]).split(' ')[0] : partText(f, x.v[f.id])) || '–'}</td>`).join('')}</tr>${x.at ? `<tr class="sub"><td colspan="${cols.length + 1}"><span class="mut">${esc([x.by, x.v.pastaba].filter(Boolean).join(': '))}</span>${x.void ? '<br>' : ''}${voidNote(x)}${voidBtn(what, x, edit)}</td></tr>` : ''}`).join('')}</tbody></table></div>`;
-  } else if (list.length) body = list.map(x => `<div class="ent${x.void ? ' void' : ''}"><div class="row"><b class="grow">${esc(what === 'wound' ? x.v.z_vieta : when(x.at))}</b>${voidBtn(what, x, edit)}</div><p class="mut">${esc(what === 'wound' ? when(x.at) + ' · ' + x.by : x.by)}</p><dl>${entry(x).filter(([n]) => n !== K('fields').z_vieta).map(([n, v]) => `<dt>${esc(n)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${voidNote(x)}</div>`).join('');
-  return `<section class="box"><div class="row"><h3 class="grow">${k(`part.${what}.title`)}</h3>${edit ? `<button class="b" data-do="addEntry" data-what="${what}">${k(`part.${what}.add`)}</button>` : ''}</div>${body}</section>`;
+  } else if (list.length) body = list.map(x => `<div class="ent${x.void ? ' void' : ''}"><div class="row"><b class="grow">${esc(HEAD[what] ? x.v[HEAD[what]] : when(x.at))}</b>${voidBtn(what, x, edit)}</div><p class="mut">${esc(HEAD[what] ? when(x.at) + ' · ' + x.by : x.by)}</p><dl>${entry(x).filter(([n]) => n !== K('fields')[HEAD[what]]).map(([n, v]) => `<dt>${esc(n)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${voidNote(x)}</div>`).join('');
+  return `<section class="box"><div class="row"><h3 class="grow">${k(partTexts(what) + '.title')}</h3>${edit ? `<button class="b" data-do="${what === 'vax' ? 'addVax' : 'addEntry'}" data-what="${what}">${k(partTexts(what) + '.add')}</button>` : ''}</div>${body}</section>`;
 }
 function partInput(f) {
   return f.type === 'many' ? `<fieldset class="set all"><legend>${esc(nameOf(f))}</legend>${f.opts.map(o => `<label><input type="checkbox" name="x_${f.id}" value="${esc(o)}"><span>${esc(optOf(f, o))}</span></label>`).join('')}</fieldset>` : fieldInput(f);
@@ -265,9 +267,92 @@ function addEntry(b) {
 }
 function voidEntry(b) {
   const c = card, { what, id } = b.dataset;
-  form(K('part.voidSure'), `<p>${k('part.voidText')}</p><label>${esc(labelOf('void_reason'))}${must(true)}<input class="f" name="reason" maxlength="300" autocomplete="off"></label>`, K('part.voidYes'), async d => {
+  const stop = what === 'rx';
+  form(K(stop ? 'med.stopSure' : 'part.voidSure'), `<p>${k(stop ? 'med.stopText' : 'part.voidText')}</p><label>${esc(labelOf('void_reason'))}${must(true)}<input class="f" name="reason" maxlength="300" autocomplete="off"></label>`, K(stop ? 'med.stopYes' : 'part.voidYes'), async d => {
     try { await api.clinic.void(c.id, c.version, what, id, d.get('reason')); } catch (e) { return errText(e); }
-    toast(K('part.voidDone')); await load();
+    toast(K(stop ? 'med.stopDone' : 'part.voidDone')); await load();
+  });
+}
+
+/* ---------- vaistai ir skiepai ---------- */
+const tagCd = v => v.v_kontr === 'taip' ? ` <span class="tag">${k('med.cd')}</span>` : '';
+const secondText = v => v.v_antras ? K('med.second', { name: v.v_antras }) : v.v_be_antro ? K('med.alone', { why: v.v_be_antro }) : '';
+const qty = v => v.v_kiekis ? `${v.v_kiekis.replace('.', ',')} ${K('opts').v_vienetas[v.v_vienetas] || ''}`.trim() : '';
+const low = (id, v) => optOf({ id }, v).toLowerCase();
+function medBox(c, edit) {
+  const all = c.data.given || [], rx = [...(c.data.rx || [])].sort((a, b) => !!a.void - !!b.void || new Date(b.at) - new Date(a.at)), loose = all.filter(g => !g.v.v_rx);
+  const gave = (g, name) => `<div class="gv${g.void ? ' void' : ''}"><div class="grow"><b>${esc(when(g.at))}</b> ${name ? `${esc(g.v.v_vaistas)}${tagCd(g.v)}, ` : ''}${k(g.v.v_kur === 'namo' ? 'med.gaveOut' : 'med.gave').toLowerCase()} ${esc(g.v.v_doze)}${name ? `, ${esc(low('v_kelias', g.v.v_kelias))}` : ''}<span class="mut" style="display:block">${esc([g.by, secondText(g.v), qty(g.v), g.v.v_partija && K('med.lot', { x: g.v.v_partija }), g.v.v_alergija && `${labelOf('v_alergija').toLowerCase()}: ${g.v.v_alergija}`, g.v.pastaba].filter(Boolean).join(' · '))}</span>${voidNote(g)}</div>${voidBtn('given', g, edit)}</div>`;
+  const byTime = list => [...list].sort((a, b) => new Date(b.at) - new Date(a.at));
+  const one = r => { const v = r.v, mine = byTime(all.filter(g => g.v.v_rx === r.id)), home = v.v_kur === 'namo';
+    return `<div class="ent"><div class="row"><div class="grow${r.void ? ' void' : ''}"><b style="font-size:18px">${esc(v.v_vaistas)}</b>${tagCd(v)}<div>${esc(K('med.order', { dose: v.v_doze, route: low('v_kelias', v.v_kelias), freq: v.v_daznis }))}${v.v_trukme ? ', ' + esc(v.v_trukme) : ''}${home ? `. ${k('med.namo', { n: v.v_dienos })}` : ''}</div></div>${edit && !r.void ? `<button class="b" data-do="voidEntry" data-what="rx" data-id="${esc(r.id)}">${k('med.stop')}</button><button class="b p" data-do="give" data-id="${esc(r.id)}">${k(home ? 'med.out' : 'med.give')}</button>` : ''}</div>
+      <p class="mut">${esc([K('med.by', { by: r.by, at: when(r.at) }), v.v_alergija && `${labelOf('v_alergija').toLowerCase()}: ${v.v_alergija}`, v.pastaba].filter(Boolean).join(' · '))}</p>${r.void ? `<p class="mut">${k('med.stopped', { by: r.void.by, reason: r.void.reason })}</p>` : ''}${mine.map(g => gave(g)).join('') || (r.void ? '' : `<p>${k('med.notYet')}</p>`)}</div>`; };
+  return `<section class="box"><div class="row"><h3 class="grow">${k('med.title')}</h3>${edit ? `<button class="b" data-do="addRx">${k('med.rx')}</button>` : ''}</div>${rx.map(one).join('')}${loose.length ? `<div class="ent"><b>${k('med.loose')}</b>${byTime(loose).map(g => gave(g, true)).join('')}</div>` : ''}${rx.length || loose.length ? '' : `<p class="mut" style="margin-top:8px">${k('med.none')}</p>`}${edit ? `<p style="margin-top:12px"><button class="b t" data-do="give">${k('med.giveLoose')}</button></p>` : ''}</section>`;
+}
+/* ką tikrina duomenų bazė (private.clinic_med), čia parodoma iš anksto */
+const allergic = (d, drug) => d.allergy === 'yra' && String(d.allergy_text || '').toLowerCase().split(/[^\p{L}]+/u).some(w => w.length >= 5 && drug.toLowerCase().includes(w.slice(0, 5)));
+function medForm(what, rxId) {
+  const c = card, d = c.data, P = c.parts[what], f = id => P.find(x => x.id === id), key = newKey(), tz = st.mission.tz, now = LAIKAS.toField(Date.now() + skew, tz), rx = rxId && (d.rx || []).find(r => r.id === rxId), R = rx?.v, vax = what === 'vax', give = what !== 'rx', home = R?.v_kur === 'namo';
+  const auto = new RegExp(c.parts.rx.find(x => x.auto).auto, 'i'), last = rx && (d.given || []).filter(g => g.v.v_rx === rxId && !g.void).map(g => g.at).sort().pop();
+  const inp = (id, v, req) => f(id) ? fieldInput({ ...f(id), req: req || f(id).req }, v) : '', wrap = (id, body) => `<div id="m_${id}" class="mdsg" hidden>${body}</div>`;
+  const allergy = d.allergy === 'yra' ? K('med.allergyIs', { text: d.allergy_text }) : d.allergy === 'nera' ? '' : K('med.allergyUnknown');
+  const team = `<label>${esc(labelOf('v_antras'))}${must(true)}<select class="f" name="x_v_antras"><option value="">${k('pickNone')}</option>${c.team.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="-">${k('med.none2')}</option></select></label>`;
+  const title = vax ? K('med.vax.add') : !give ? K('med.rx') : K(rx ? (home ? 'med.outTitle' : 'med.giveTitle') : 'med.giveLoose');
+  const body = `${allergy ? `<p class="tip warn" style="margin:0">${esc(allergy)}</p>` : ''}${last ? `<p class="tip warn" style="margin:0">${k('med.last', { at: when(last) })}</p>` : ''}
+    ${rx ? `<p class="tip" style="margin:0"><b>${esc(R.v_vaistas)}</b>${tagCd(R)}<br>${esc(K('med.order', { dose: R.v_doze, route: low('v_kelias', R.v_kelias), freq: R.v_daznis }))}</p>` : ''}
+    ${vax ? `<div class="two">${inp('v_skiepas')}${inp('v_partija')}${inp('v_dozes_nr')}${inp('v_vieta')}</div>` : `${rx ? '' : `<div class="two">${inp('v_vaistas')}${inp('v_doze')}${inp('v_kelias')}${give ? '' : inp('v_daznis')}</div>${inp('v_kontr', 'ne')}${inp('v_kur', give ? 'klinikoje' : '')}`}`}
+    ${wrap('allergy', `<p class="tip warn" style="margin:0">${k('med.allergy', { text: d.allergy_text })}</p>${inp('v_alergija', '', true)}`)}
+    ${wrap('home', `<div class="two">${inp('v_dienos', R?.v_dienos, true)}</div><p class="mut">${k('med.home')}</p>`)}
+    ${give && !vax ? `<div class="two">${rx ? inp('v_doze', R.v_doze) : ''}${inp('v_partija')}</div>` : ''}
+    ${give ? `<div class="two"><label>${esc(labelOf('kada'))}<input class="f" type="datetime-local" name="kada" value="${now}" max="${now}"></label></div>` : `<div class="two">${inp('v_trukme')}</div>`}
+    ${give && !vax ? wrap('cd', `<p class="tip warn" style="margin:0">${k('med.cdNote')}</p><div class="two">${inp('v_kiekis', '', true)}<label>${esc(labelOf('v_vienetas'))}${must(true)}<select class="f" name="x_v_vienetas"><option value="">${k('pickNone')}</option>${f('v_vienetas').opts.map(o => `<option value="${esc(o)}">${esc(optOf(f('v_vienetas'), o))}</option>`).join('')}</select></label>${inp('v_likutis')}</div>${inp('v_registre', '', true)}`) + inp('v_skaiciuota', 'ne') : ''}
+    ${give ? `<div class="mdsg"><h3>${k('med.rights')}</h3><ul class="six">${K('med.rightsList').map(x => `<li>${esc(x)}</li>`).join('')}</ul><label class="tick"><input type="checkbox" name="x_v_patikra" value="taip"><span>${esc(labelOf('v_patikra'))}${must(true)}</span></label></div>${wrap('two', `<p class="mut" style="margin:0">${k('med.two')}</p>${team}`)}${wrap('alone', inp('v_be_antro', '', true))}` : ''}
+    <div class="two">${inp('pastaba')}</div><p class="mut">${k('part.lock')}</p>`;
+  const val = id => { const e = $('dform').elements['x_' + id]; return e ? e.value : ''; }, drug = () => R?.v_vaistas || val(vax ? 'v_skiepas' : 'v_vaistas');
+  const isCd = () => !vax && (R?.v_kontr === 'taip' || val('v_kontr') === 'taip' || auto.test(drug())), isHome = () => (R?.v_kur || val('v_kur')) === 'namo';
+  const need2 = () => vax || isCd() || !(d.age >= 12) || ['iv', 'im', 'sc'].includes(R?.v_kelias || val('v_kelias')) || val('v_skaiciuota') === 'taip';
+  const sync = () => {
+    const show = (id, on) => { const e = $('m_' + id); if (e) e.hidden = !on; };
+    if (!rx && !vax && auto.test(drug())) $('dform').elements.x_v_kontr.value = 'taip';
+    show('allergy', allergic(d, drug())); show('home', !vax && isHome()); show('cd', isCd()); show('two', need2()); show('alone', need2() && val('v_antras') === '-');
+  };
+  form(`${title}: ${titleOf(d.name, c.unknown_no)}`, body, T('save'), async x => {
+    /* paslėptų laukų reikšmės nesiunčiamos */
+    const p = Object.fromEntries(P.map(y => [y.id, $('dform').querySelector(`[name="x_${y.id}"]`)?.closest('[hidden]') ? '' : String(x.get('x_' + y.id) || '').trim()]).filter(([, v]) => v && v !== '-'));
+    if (rx) Object.assign(p, { v_rx: rxId, v_vaistas: R.v_vaistas, v_kelias: R.v_kelias, v_kur: R.v_kur });
+    if (val('v_antras') === '-' && need2() && give && !p.v_be_antro) return K('missing', { name: labelOf('v_be_antro').toLowerCase() });
+    const at = give && x.get('kada') && x.get('kada') !== now ? LAIKAS.fromField(x.get('kada'), tz) : new Date(Date.now() + skew).toISOString();
+    try { await api.clinic.add(c.id, c.version, what, key, at, p); } catch (e) { return errText(e, P); }
+    toast(K(vax ? 'med.vax.done' : give ? 'med.given' : 'med.rxDone')); await load();
+  }, { wide: true });
+  $('dform').addEventListener('input', sync); $('dform').addEventListener('change', sync); sync();
+}
+/* visos misijos sąrašai: kontroliuojami vaistai ir skiepai */
+const cdOpen = x => !x.rev || (x.void && new Date(x.void.at) > new Date(x.rev.at));
+function drugSums(list) {
+  const res = {}; for (const x of list) if (!x.void) { const key = `${x.v.v_vaistas.trim().toLowerCase()}|${x.v.v_vienetas}`, r = res[key] ||= { name: x.v.v_vaistas, unit: x.v.v_vienetas, n: 0, sum: 0 }; r.n++; r.sum += +x.v.v_kiekis; }
+  return Object.values(res).sort((a, b) => a.name.localeCompare(b.name)).map(r => `<dt style="color:inherit">${esc(r.name)}</dt><dd>${esc(qty({ v_kiekis: String(+r.sum.toFixed(3)), v_vienetas: r.unit }))}, ${k('med.times', { n: r.n })}</dd>`).join('');
+}
+const patient = x => `<a href="#${esc(st.mission.id)}/p/${esc(x.visit)}">${esc(titleOf(x.name, x.unknown_no))}</a> <span class="mut">${esc(x.no)}</span>`;
+const cdState = list => { const wait = list.filter(cdOpen).length, ask = list.filter(x => !cdOpen(x) && !x.rev.ok).length; return `${wait ? `<span class="tag soon">${k('med.cdWait', { n: wait })}</span> ` : ''}${ask ? `<span class="tag">${k('med.cdAskN', { n: ask })}</span>` : ''}${wait || ask ? '' : k('med.cdAll')}`; };
+function drugDay() {
+  const list = (meds?.cd || []).filter(x => LAIKAS.toField(new Date(x.at), st.mission.tz).slice(0, 10) === rep.day);
+  return `<section class="box"><div class="row"><h3 class="grow">${k('med.cdDay')}</h3>${list.length ? `<a href="#${esc(st.mission.id)}/vaistai">${k('med.check')}</a>` : ''}</div>${list.length ? `<p style="margin:10px 0">${cdState(list)}</p><dl>${drugSums(list)}</dl>` : `<p style="margin-top:8px">${k('med.cdNone')}</p>`}<p class="mut" style="margin-top:10px">${k('med.cdDayNote')}</p></section>`;
+}
+function drawMeds() {
+  const id = st.mission.id, cd = meds.cd && [...meds.cd].sort((a, b) => cdOpen(b) - cdOpen(a));
+  const use = x => `<div class="ent"><div class="row"><div class="grow${x.void ? ' void' : ''}"><b>${esc(x.v.v_vaistas)}, ${esc(qty(x.v))}</b><div>${patient(x)}</div></div>${lead() ? `<button class="b${cdOpen(x) ? ' p' : ''}" data-do="checkDrug" data-id="${esc(x.id)}">${k(cdOpen(x) ? 'med.check' : 'med.checkAgain')}</button>` : ''}</div>
+    <p class="mut">${esc([when(x.at), x.by, `${x.v.v_doze}, ${low('v_kelias', x.v.v_kelias)}`, secondText(x.v), K(x.v.v_registre === 'taip' ? 'med.inReg' : 'med.notReg'), x.v.v_likutis && K('med.left', { x: x.v.v_likutis }), x.v.pastaba].filter(Boolean).join(' · '))}</p>${voidNote(x)}
+    ${x.rev ? `<p${x.rev.ok ? '' : ' style="font-weight:600"'}>${k(x.rev.ok ? 'med.okBy' : 'med.askBy', { by: x.rev.by, at: when(x.rev.at), note: x.rev.note })}${x.rev.ok && x.rev.note ? `: ${esc(x.rev.note)}` : ''}${x.rev.by === x.by ? ` <span class="mut">${k('med.self')}</span>` : ''}</p>` : ''}</div>`;
+  shell(`${back('misijos.html#' + id, st.mission.name)}${drill()}<div class="row head"><h2 class="grow">${k('title')}</h2></div>${pageTabs('vaistai')}
+    ${cd ? `<section class="box"><h3>${k('med.cdTitle')}</h3><p class="mut" style="margin:-6px 0 10px">${k('med.cdAbout')}</p>${cd.length ? `<p style="margin-bottom:12px">${cdState(cd)}</p>${cd.some(x => !x.void) ? `<h4 style="margin:0 0 8px">${k('med.cdSum')}</h4><dl style="margin-bottom:14px">${drugSums(cd)}</dl>` : ''}${cd.map(use).join('')}` : `<p>${k('med.cdNone')}</p>`}</section>` : ''}
+    <section class="box"><h3>${k('med.vaxAll')} <span class="mut">${meds.vax.filter(x => !x.void).length}</span></h3>${meds.vax.map(x => `<div class="ent"><div class="${x.void ? 'void' : ''}"><b>${esc(x.v.v_skiepas)}</b><div>${patient(x)}</div></div><p class="mut">${esc([when(x.at), x.by, K('med.lot', { x: x.v.v_partija }), x.v.v_dozes_nr && `${labelOf('v_dozes_nr').toLowerCase()}: ${x.v.v_dozes_nr}`, secondText(x.v), x.v.pastaba].filter(Boolean).join(' · '))}</p>${voidNote(x)}</div>`).join('') || `<p>${k('med.vaxNone')}</p>`}</section>`);
+}
+function checkDrug(b) {
+  const x = meds.cd.find(y => y.id === b.dataset.id);
+  form(K('med.checkTitle'), `<p><b>${esc(x.v.v_vaistas)}, ${esc(qty(x.v))}</b><br>${esc(titleOf(x.name, x.unknown_no))}, ${esc(when(x.at))}</p>${choice('ok', K('med.checkOk'), K('med.checkOpts'), '', true)}<label>${k('med.checkNote')}<input class="f" name="note" maxlength="300" autocomplete="off"></label>`, T('save'), async d => {
+    if (!d.get('ok')) return K('missing', { name: labelOf('cd_ok').toLowerCase() });
+    try { await api.clinic.checkDrug(x.visit, x.version, x.id, d.get('ok') === 'ok', d.get('note')); } catch (e) { return errText(e); }
+    toast(T('saved')); await load();
   });
 }
 
@@ -287,6 +372,7 @@ function drawCard() {
     ${c.medic && d.mds ? mdsBox(c, s === 'baigtas') : ''}
     ${c.medic && (['vyksta', 'baigtas'].includes(s) || d.exam) ? docBox(c, c.edit && ['vyksta', 'baigtas'].includes(s)) : ''}
     ${c.medic ? ['vital', 'test', 'wound'].filter(x => s !== 'rusiavimas' || d[LISTS[x]]).map(x => listBox(c, x, c.edit && s !== 'isejo')).join('') : ''}
+    ${c.medic && (s !== 'rusiavimas' || d.rx || d.given) ? medBox(c, c.edit && s !== 'isejo') : ''}${c.medic && (s !== 'rusiavimas' || d.vax) ? listBox(c, 'vax', c.edit && s !== 'isejo') : ''}
     <section class="box"><div class="row"><h3 class="grow">${k('scr.title')}</h3>${c.edit && !['isejo', 'baigtas'].includes(s) ? `<button class="b" data-do="screen" aria-label="${k('edit', { what: K('scr.title') })}">${t('edit')}</button>` : ''}</div><p style="margin-top:8px"${d.scr ? '' : ' class="mut"'}>${esc(scrText(d.scr) || K('empty'))}</p>${d.scr ? `<p class="mut">${esc(when(d.scr.at))} · ${esc(d.scr.by)}</p>` : ''}</section>
     ${c.medic ? box('tri', c.edit && !['rusiavimas', 'isejo', 'baigtas'].includes(s) ? 'triage' : '', sorted || c.triage ? fixed(['triage', 'allergy']) + (d.allergy === 'yra' ? fixed(['allergy_text']) : '') + rows('tri') : `<dd class="mut" style="grid-column:1/-1">${k('noTriage')}</dd>`) : ''}
     ${box('reg', c.edit ? 'editReg' : '', fixed(['name', 'age', 'sex', 'why']) + rows('reg') + fixed(['informed']))}
@@ -330,7 +416,7 @@ function finish() {
 }
 
 /* ---------- dienos ataskaita ---------- */
-const reportTabs = on => `<nav class="tabs"><a href="#${esc(st.mission.id)}"${on ? '' : ' aria-current="page"'}>${k('report.now')}</a><a href="#${esc(st.mission.id)}/ataskaita"${on ? ' aria-current="page"' : ''}>${k('report.tab')}</a></nav>`;
+const pageTabs = on => `<nav class="tabs">${[['', 'report.now'], reads() && ['ataskaita', 'report.tab'], ['vaistai', 'med.tab']].filter(Boolean).map(([v, name]) => `<a href="#${esc(st.mission.id)}${v && '/' + v}"${v === on ? ' aria-current="page"' : ''}>${k(name)}</a>`).join('')}</nav>`;
 /* nelaukiant dienos pabaigos pranešama apie įtariamus tymus, meningitą, stabligę, paralyžių, hemoraginę karštligę ir mirtis */
 const TELL = set => [13, 14, 15, 16, ...(set.kind === 'std' ? [17] : []), 41, 42];
 const sum = a => a.reduce((x, y) => x + y, 0);
@@ -341,7 +427,7 @@ function drawReport() {
   const three = a => `<td>${a[0]}</td><td>${a[1]}</td>${noAge || rep.event.all[2] ? `<td>${a[2]}</td>` : ''}<td><b>${sum(a)}</b></td>`, dayAll = [0, 1, 2].map(i => sum(Object.values(y.sex).map(a => i === 0 ? a[0] + a[1] : i === 1 ? a[2] + a[3] + a[4] : a[5]))), heads = `<th scope="col">${k('report.under')}</th><th scope="col">${k('report.over')}</th>${noAge || rep.event.all[2] ? `<th scope="col">${k('report.none')}</th>` : ''}<th scope="col">${k('report.sum')}</th>`;
   const tell = TELL(rep.mds).filter(n => y.rows[n]).map(n => `${mdsName(n, rep.mds).toLowerCase()} – ${sum(y.rows[n])}`);
   const act = lead() && (!last || stale) ? `<button class="b p" data-do="approve" ${rep.lack.length ? 'disabled' : ''}>${R(last ? 'again' : 'approve')}</button>` : '';
-  shell(`${back('misijos.html#' + id, st.mission.name)}${drill()}<div class="row head"><h2 class="grow">${k('title')}</h2></div>${reportTabs(true)}
+  shell(`${back('misijos.html#' + id, st.mission.name)}${drill()}<div class="row head"><h2 class="grow">${k('title')}</h2></div>${pageTabs('ataskaita')}
     <p class="tip warn" style="margin:0">${R('draft')}</p>
     <section class="box"><div class="row"><div class="grow"><h3 style="margin:0">${R('title', { date: rep.day })}</h3><p>${last ? R('ok', { by: last.by, at: when(last.at) }) : R('live')}</p></div>${act}</div>
       ${stale ? `<p class="tip warn">${R('changed')}</p>` : ''}
@@ -354,6 +440,7 @@ function drawReport() {
     <section class="box"><div class="row"><h3 class="grow">${R('rowsTitle')}</h3><button class="b t" data-do="zeros" data-key="zeros">${R(zeros ? 'filled' : 'all')}</button></div>
       ${lines.length ? `<table class="rt"><thead><tr><th scope="col">${R('row')}</th><th scope="col">${R('under')}</th><th scope="col">${R('over')}</th>${noAge ? `<th scope="col">${R('none')}</th>` : ''}<th scope="col">${R('sum')}</th></tr></thead><tbody>${lines.map(n => { const a = y.rows[n] || [0, 0, 0]; return `<tr><th scope="row"><span class="mut">${n}</span> ${esc(mdsName(n, rep.mds) || K('mdsSet.row', { n }))}</th><td>${a[0]}</td><td>${a[1]}</td>${noAge ? `<td>${a[2]}</td>` : ''}<td><b>${sum(a)}</b></td></tr>`; }).join('')}</tbody></table>` : `<p>${R('empty')}</p>`}<p class="mut" style="margin-top:12px">${R('rowsNote', { set: K('mdsSet.kinds')[rep.mds.kind].toLowerCase().replace('lemt', 'LEMT').replace('pso', 'PSO') })}</p></section>
     <section class="box"><h3>${R('event')}</h3><p class="mut" style="margin:-6px 0 10px">${R('eventNote')}</p>${[['dayCol', x => x === 'all' ? dayAll : y.rows[x] || [0, 0, 0]], ['eventCol', x => rep.event[x]]].map(([name, get]) => `<table class="rt" style="margin-top:14px"><thead><tr><th scope="col">${R(name)}</th>${heads}</tr></thead><tbody>${['all', '41', '42'].map(x => `<tr><th scope="row">${R('eventRows.' + x)}</th>${three(get(x))}</tr>`).join('')}</tbody></table>`).join('')}</section>
+    ${drugDay()}
     ${rep.approved.length ? `<section class="box"><h3>${R('history')}</h3>${rep.approved.map(x => `<div class="li"><span class="mut when">${esc(when(x.at))}</span><span class="grow"><b>${esc(x.by)}</b> ${R('histRow', { n: x.n })}${[[K('report.reason'), x.reason], [K('report.need'), x.note]].filter(([, v]) => v).map(([a, v]) => `<span class="mut" style="display:block;white-space:pre-line">${esc(a)}: ${esc(v)}</span>`).join('')}</span></div>`).join('')}</section>` : ''}`);
 }
 /* 15 formos punktų laikomi vienu tekstu, po eilutę kiekvienam: „1. Netikėta mirtis: paaiškinimas“ */
@@ -476,7 +563,7 @@ const DO = {
   start, out: () => api.signOut(), close: () => dlg.close(), open: openClinic, register: () => register(), urgent, editReg, triage: () => editTriage(),
   take: () => move('vyksta', 'takeDone'), putBack: () => move('gydytojas', 'putBackDone'), cameBack: () => move('grizo', 'cameBackDone'),
   leave: () => form(K('leaveSure'), `<p>${k('leaveText', { no: card.no })}</p>`, K('leaveYes'), () => move('isejo', 'leaveDone')),
-  screen, editDoc, addEntry, voidEntry, finish, approve, mdsSet, zeros: () => { zeros = !zeros; draw(); }, reopen: () => form(K('reopenSure'), `<p>${k('reopenText', { no: card.no })}</p>`, K('reopenYes'), () => move('vyksta', 'reopenDone')),
+  screen, editDoc, addEntry, voidEntry, addRx: () => medForm('rx'), addVax: () => medForm('vax'), give: b => medForm('given', b.dataset.id), checkDrug, finish, approve, mdsSet, zeros: () => { zeros = !zeros; draw(); }, reopen: () => form(K('reopenSure'), `<p>${k('reopenText', { no: card.no })}</p>`, K('reopenYes'), () => move('vyksta', 'reopenDone')),
   field: b => editField(b.dataset.id), unfield: b => { dlg.close(); change(list => list.filter(f => !same(f, b.dataset.id))); },
   up: b => shift(b.dataset.id, -1), down: b => shift(b.dataset.id, 1), undo: () => { draft = null; draw(); }, saveFields,
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },

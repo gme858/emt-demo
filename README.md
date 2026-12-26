@@ -94,6 +94,8 @@ Kandidatai, kurie kartu eina į įvadinius mokymus (vėliau ir į pratybas). Vie
 - Sudaro ir rezultatus žymi turintys teisę „Atranka“ arba „Mokymai“ (2), į kitą etapą perkelia tik vedantys atranką.
 - Kandidatas vienu metu gali būti vienoje nebaigtoje grupėje. Savo puslapyje mato laiką, vietą ir savo rezultatą, bet ne kitus dalyvius ir ne pastabas.
 
+- Jei grupės kursas turi praktinę dalį („meet“), rezultatas „Baigė“ per `private.training_give` įrašomas į `training_passes`, o pataisius atšaukiamas (`private.training_untake`). Migracija `20270729000000_grupiu_baigimas.sql`.
+
 Bandymai: `supabase/tests/grupes.sql`.
 
 ### Modulių jungikliai
@@ -324,6 +326,7 @@ Bandymai: `supabase/tests/uzdarymas.sql`.
 - Baigdamas apsilankymą medikas pažymi MDS eilutes (`clinic_finish`): bent vieną būklę, ryšį su įvykiu ir vieną baigtį. Žymos yra kortelės duomenyse (`clinic_visits.data`, raktas `mds`), todėl su kortele keliauja ir iš misijos serverio.
 - Užkrečiamųjų ligų atranka (`scr`) privaloma registruojant, skubiam pacientui įrašoma vėliau (`clinic_screen`), ją gali pildyti ir registracija. Bent vienas požymis – eilėje žyma „galimai užkrečiamas“, kol medikas nurodo, ar izoliuoti.
 - Gydytojo dalis: apžiūra (`clinic_save_doc`) ir įrašų sąrašai – matavimai, tyrimai, žaizdos (`clinic_add`). Laukų sąrašas tik vienas, `private.clinic_parts()`, iš jo sudaromas ir langas. Įrašas nekeičiamas ir netrinamas: klaidingas pažymimas su priežastimi (`clinic_void`). Viskas laikoma `clinic_visits.data`, registracija šios dalies nemato.
+- Vaistai ir skiepai: sąrašai `rx`, `given`, `vax` rašomi ta pačia `clinic_add`, taisykles (namo iki 3 dienų, antras žmogus, alergija, kontroliuojamas vaistas) tikrina `private.clinic_med`. Langas `klinika.html#<misija>/vaistai` (`clinic_meds`): skiepus mato medikai, kontroliuojamų vaistų panaudojimus – klinikos vadovas ir valdymo grandis, patikrą žymi klinikos vadovas (`clinic_cd_check`). Popierinio registro tai nepakeičia. Kontroliuojamų vaistų žodžiai – `private.clinic_med_parts()`, raktas `auto`.
 - Dienos ataskaita `klinika.html#<misija>/ataskaita/<diena>` (`clinic_report`) kaskart suskaičiuojama iš tą dieną misijos vietos laiku baigtų apsilankymų, vardų joje nėra. Mato klinikos vadovas ir valdymo grandis, tvirtina klinikos vadovas (`clinic_report_approve`); patvirtinti skaičiai lieka žurnale (`clinic_log`, `report`), pataisymas – naujas patvirtinimas su priežastimi. Eilutės sutikrintos su PSO apibrėžimais (SOP 16 priedas) ir LEMT dienos ataskaitos forma (13 priedas), vertimas darbinis.
 - 17 ir 19–22 eilutės priklauso nuo misijos rinkinio (`set_clinic_mds`, žurnalo įrašas `mds_set` su diena, nuo kurios galioja): `ukr` – kaip LEMT kortelėje, `std` – bendra PSO forma, kur 17 yra hemoraginė karštligė, o 19–22 parenka EMTCC.
 - Jei iš misijos serverio kortelės į debesį nesiunčiamos, debesyje ataskaita būtų nepilna: tada ją rodyti tik serveryje.
@@ -340,6 +343,7 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Laikai ir privalomų daiktų sąrašas – `outing_rules`, atskirai kiekvienai misijai. Kol neišsaugota, galioja reikšmės iš `private.outing_rule`; daiktų sąrašas jose yra pavyzdys.
 - Vietas ir vardus mato budintis, galintys keisti misiją ir patys vykstantieji; kiti misijos nariai – tik suplanuotų išvykų vietą, laiką ir skaičių; stebėtojai – tik skaičius. Todėl į misijos žurnalą vieta ir priežastis nerašoma.
 - Automobilio patikra (SOP ANNEX87) – `outing_events` įrašas `car`: galioja parą ir tik tam pačiam automobiliui; be jos išvykti neleidžia `outing_rules.car_check`, o radus trūkumų išvykimą pažymi budintis arba vadovas. Vietos vertinimas (ANNEX74) – įrašas `site`, neprivalomas. Punktų kodai: `private.car_items` ir `isvykos.tekstai.js`. Migracija `20270724000000_isvyku_patikros.sql`.
+- Patikrą ir eismo įvykį pateikia bet kuris kelionės dalyvis: iš išvykos, iš komandos kelionės atkarpos (`vykimas.html`) ir iš nario lango (`aktyvios.html`). Dialogai bendri – `patikra.js`. Atkarpų patikros – `leg_checks`, įvykis siejamas per `mission_incidents.outing_id` arba `leg_id`, jį mato ir papildo visi kartu važiavę (`private.incident_on`). Migracija `20270726000000_patikros_kelioneje.sql`.
 - Trumpi išėjimai („Išeinu trumpam“) ir darbas klinikoje – `away`, vietos ir laikai `away_rules` (migracija `20270715000000_trumpi_isejimai.sql`): be leidimo ir be grįžimo patvirtinimo, vienu metu žmogus yra vienoje vietoje, o išvykus į užduotį trumpas išėjimas užbaigiamas trigeriu. Įrašai netrinami, bet budintis mato tik pastarosios paros, narys – tik savo. Dalių tvarką kiekvienas keičia sau (`localStorage`).
 - Į misijos serverį išvykos dar nekeliauja, todėl jame šis langas ir nuorodos į jį nerodomi (`EMT_CONFIG.base`).
 - Bandymai: `supabase/tests/isvykos.sql`.

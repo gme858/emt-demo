@@ -37,6 +37,8 @@ q debesis -c "insert into rights select 'lt-emt', user_id, 'mis', case username 
 nauja() { M=$(v debesis vadovas "select create_mission('lt-emt', 'pratybos', '$1', 'Šalis', '', '2026-12-20', '', 'America/Caracas')"); v debesis vadovas "select clinic_open('$M', '$2', (select auth.uid()))" >/dev/null
   for u in med:medikas reg:registracija; do v debesis vadovas "select set_clinic_staff('$M', '$(q debesis -c "select user_id from members where username = '${u%%:*}'")', null, '${u##*:}')" >/dev/null; done; }
 nauja 'Dėžės bandymas' BAZ; P=true
+# eismo įvykis kelionėje: pačios atkarpos į dėžę nekeliauja, bet incidentas su nuoroda į ją turi keliauti abiem kryptimis
+q debesis -c "insert into trip_legs (id, mission_id, no, what, way, origin, target, depart_tz, arrive_tz) values ('atk-1', '$M', 1, 'people', 'car', 'Vilnius', 'Bazė', 'UTC', 'UTC')" -c "insert into mission_incidents (id, mission_id, at, kind, what, leg_id, made_name) values ('eismo-1', '$M', now(), 'traffic', 'Pramanytas eismo įvykis', 'atk-1', 'Pramanytas')"
 URL="http://$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}'):8000"; KEY=$(sed -n 's/^ANON_KEY=//p' "$W/debesis/deze/.env")
 paimti() { local n=$1; printf '%s\n' "$2" | i "$n" ./lemtis.sh paimti "$URL" "$KEY" 2>&1; }
 
@@ -169,8 +171,9 @@ for c in b-1 b-3; do veiksmas vadovas kit "'{\"crew\":\"$c\"}'" >/dev/null; done
 v deze1 vadovas "select job_save('$M', null, null, '{\"name\":\"Patikrinti generatorių\",\"daily\":true,\"at\":\"08:00\",\"at_time\":\"08:00\",\"crew\":\"b-3\"}')" >/dev/null
 laiskas() { v "$1" vadovas "select event_save('$M', null, null, '{\"kind\":\"mail\",\"dir\":\"in\",\"party\":\"Ministerija\",\"subject\":\"$2\"}')"; }
 laiskas deze1 Pirmas >/dev/null; v deze1 vadovas "select event_save('$M', id, 1, '{\"kind\":\"mail\",\"dir\":\"in\",\"party\":\"Ministerija\",\"subject\":\"Pirmas, pataisytas\"}') from (select x ->> 'id' id from jsonb_array_elements(event_state('$M') -> 'events') x limit 1) e" >/dev/null
-v deze1 eilinis "select incident_add('$M', '{\"kind\":\"gear\",\"what\":\"Sugedo generatorius\"}')" >/dev/null; issiusta deze1
-ok "$(q debesis -c "select (select state||left_at is not null from outings), (select count(*) from outing_people where kit_at is not null), (select count(*) from outing_events) > 3, (select ended_how from away), (select count(*) from mission_duty), (select count(*) from mission_jobs), (select subject from mission_events), (select count(*) from mission_event_old), (select what from mission_incidents)")" 't|2|t|outing|1|1|Pirmas, pataisytas|1|Sugedo generatorius' 'išvyka, trumpas išėjimas, budėjimas, užduotis, laiškas ir incidentas pasiekė debesį'
+v deze1 eilinis "select incident_add('$M', '{\"kind\":\"gear\",\"what\":\"Sugedo generatorius\"}')" >/dev/null; v deze1 vadovas "select incident_act('eismo-1', 'closed', 'Sutvarkyta')" >/dev/null; issiusta deze1
+ok "$(q debesis -c "select (select state||left_at is not null from outings), (select count(*) from outing_people where kit_at is not null), (select count(*) from outing_events) > 3, (select ended_how from away), (select count(*) from mission_duty), (select count(*) from mission_jobs), (select subject from mission_events), (select count(*) from mission_event_old), (select what from mission_incidents where kind = 'gear')")" 't|2|t|outing|1|1|Pirmas, pataisytas|1|Sugedo generatorius' 'išvyka, trumpas išėjimas, budėjimas, užduotis, laiškas ir incidentas pasiekė debesį'
+ok "$(q debesis -c "select state, leg_id from mission_incidents where id = 'eismo-1'")" 'closed|atk-1' 'kelionės eismo įvykis užbaigtas serveryje, nuoroda į atkarpą liko'
 vienodi deze1 'po misijos veiklos abi pusės vienodos'
 ok "$(v debesis vadovas "select outing_brief('$M') ->> 'out'")" 1 'Lietuva mato, kad grupė išvykusi'
 yra "$(v debesis vadovas "select away_start('$M', 'b-1', 'clinic', '', '', 60)")$(laiskas debesis Kitas)" mission_at_base 'kol misija serveryje, debesyje veiklos keisti negalima'

@@ -99,6 +99,26 @@ select bandymas.lygu((select i ->> 'has' from jsonb_array_elements(bandymas.t() 
 select bandymas.kaip('b.adm');
 select bandymas.lygu((select p -> 'packed' ? bandymas.g('i:Visiems') from jsonb_array_elements(public.trip_state(bandymas.g('m')) #> '{rotations,0,people}') p where p ->> 'id' = bandymas.g('g1')), true, 'vadovas mato ta pacia zyma');
 
+-- Transporto patikra ir eismo įvykis kelionėje
+reset role; insert into bandymas.k select 'g:' || way, id from public.trip_legs where mission_id = bandymas.g('m');
+create function pg_temp.patikra(g text, auto text default 'AAA 111', bad text[] default '{}', note text default '') returns void language sql as $$ select public.leg_check(bandymas.g('g:' || g), auto, bad, note) $$;
+create function pg_temp.ivykis(g text) returns text language sql as $$ select public.incident_add(bandymas.g('m'), jsonb_build_object('kind', 'traffic', 'what', 'Bandomasis', 'leg', bandymas.g('g:' || g), 'crash', '{"vehicle":"AAA 111"}'::jsonb)) $$;
+select bandymas.kaip('b.narys');
+select bandymas.draudziama('select pg_temp.patikra(''car'')', 'mission_not_found', 'atkarpos, kuria nevažiuoja, netikrina');
+select bandymas.draudziama('select pg_temp.patikra(''bus'', '' '')', 'need_vehicle', 'reikia nurodyti automobilį');
+select bandymas.draudziama('select pg_temp.patikra(''bus'', ''A'', array[''brakes''])', 'need_reason', 'trūkumui reikia paaiškinimo');
+select bandymas.draudziama('select pg_temp.patikra(''bus'', ''A'', array[''time''], ''x'')', 'conflict', 'budinčiojo punkto kelionėje nėra');
+select pg_temp.patikra('bus', 'AAA 111', array['fuel'], 'Pilsime pakeliui'); select pg_temp.patikra('bus', 'aaa 111'); select pg_temp.patikra('bus', 'BBB 222');
+select bandymas.lygu((select jsonb_agg((x ->> 'vehicle') || jsonb_array_length(x -> 'bad')) from jsonb_array_elements(bandymas.t() #> '{0,legs}') g, jsonb_array_elements(g -> 'checks') x), '["aaa 1110", "BBB 2220"]', 'rodoma naujausia kiekvieno automobilio patikra');
+select bandymas.draudziama('select pg_temp.ivykis(''car'')', 'denied', 'svetimai atkarpai įvykio nepateikia');
+select pg_temp.ivykis('bus');
+select bandymas.kaip('b.kitasnarys'); select bandymas.lygu(public.event_state(bandymas.g('m')) #>> '{incidents,0,crash,vehicle}', 'AAA 111', 'kartu keliaujantis įvykį mato'); select pg_temp.patikra('car');
+select bandymas.kaip('b.svetimas'); select bandymas.draudziama('select pg_temp.patikra(''bus'')', 'mission_not_found', 'svetimas netikrina');
+select bandymas.kaip('b.mato'); select bandymas.draudziama('select pg_temp.patikra(''bus'')', 'denied', 'stebėtojas netikrina'); select bandymas.lygu(jsonb_path_exists(public.trip_state(bandymas.g('m')), '$.rotations[*].legs[*].checks'), false, 'stebėtojas patikrų nemato');
+select bandymas.kaip('b.keicia'); select pg_temp.patikra('truck'); select bandymas.lygu(jsonb_path_query_array(public.trip_state(bandymas.g('m')), '$.rotations[*].legs[*].crashes'), '[0, 1, 0]', 'keičiantis misiją mato įvykių skaičių');
+select bandymas.draudziama('select count(*) from public.leg_checks', 'permission denied', 'patikrų lentelė tiesiogiai neprieinama');
+reset role; select bandymas.draudziama('delete from public.leg_checks', 'log_locked', 'patikros neištrinamos');
+
 -- 4. Atsisakęs, pasibaigusi, uždaryta
 reset role; update public.team_picks set state = 'declined' where mission_id = bandymas.g('m') and crew_id = bandymas.g('l1');
 select bandymas.kaip('b.kitasnarys'); select bandymas.lygu(bandymas.t(), '[]'::jsonb, 'atsisakes nebemato');
