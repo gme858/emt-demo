@@ -1,0 +1,33 @@
+/* Paprasto žmogaus langai (kandidatas, vėliau ir narys): vienas darbas viršuje, eilutės be mygtukų, meniu telefone apačioje. Papildo lemtis.css */
+.z{padding-bottom:calc(96px + env(safe-area-inset-bottom));max-width:1120px;gap:16px}.z h2:focus,.z h3:focus{outline:none}.z .head h2{font-size:30px}.z .head p+p{margin-top:6px}
+.z.one{max-width:680px}.z .bar{max-width:none}.z .bar .now{background:var(--now)}.zlead{margin-top:6px;font-weight:700}
+.zcols,.zcol{display:grid;gap:16px;align-content:start}
+.znow{display:grid;gap:10px;padding:22px;border-radius:18px;background:var(--deep);color:var(--onBrand)}.znow h3{font-size:27px}.znow .k{font-weight:700}
+.znow .b{margin-top:6px;min-height:54px;border-color:var(--onBrand);background:var(--onBrand);color:var(--deep);font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}.znow .b:hover:not(:disabled){opacity:.92}
+.znow.calm{background:var(--okP);color:var(--ink)}
+.zrow{display:flex;align-items:center;gap:14px;min-height:66px;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}.zrow:hover b{text-decoration:underline}.zrow b{display:block;line-height:1.25;overflow-wrap:anywhere}.zrow .grow{flex:1 1 0}
+.zrow .s{display:block;font-size:15px;color:var(--mut);overflow-wrap:anywhere}.zrow .s::first-letter{text-transform:uppercase}.zrow .s.bad{color:var(--crit);font-weight:600}.zrow>svg{flex:none;color:var(--mut)}
+.zi{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--fill);color:var(--ink)}.zi.k-need{background:none;box-shadow:inset 0 0 0 2px var(--edge)}.zi.k-fix{background:var(--badP);color:var(--badT)}.zi.k-wait{background:var(--warnP)}.zi.k-ok{background:var(--okP);color:var(--ok)}.zi.k-now{background:var(--now);color:var(--onNow)}.zi.k-was{background:var(--okF);color:var(--onBrand)}
+.zway{list-style:none;margin:0;padding:0;display:grid;gap:18px}.zway li{display:flex;gap:14px}.zway b{display:block;font-size:18px}.zway li>.grow{flex:1 1 0}
+.zinfo{display:grid;gap:14px}.zinfo dt{color:var(--mut);font-size:15px;font-weight:600}.zinfo dd{margin:0;overflow-wrap:anywhere}.box .zinfo{display:block}.zinfo dd+dt{margin-top:14px}
+.zfix{padding:16px 18px;border-radius:16px;background:var(--badP);color:var(--badT)}.zfix b{display:block}
+.z .big{width:100%;min-height:54px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;text-decoration:none}.zdo{display:grid;gap:12px}.zdo label{font-weight:600}
+.zpick{display:flex;gap:14px;align-items:center}.zpick img,.zpick>span:first-child{flex:none;width:96px;height:120px;border-radius:10px;border:1px solid var(--line);object-fit:cover;background:var(--pale);color:var(--green);display:grid;place-items:center;font-weight:800}.zpick .grow{overflow-wrap:anywhere}
+.z a.b:not(.p){color:var(--ink)}
+button.zrow{width:100%;border-width:1px 0 0;border-style:solid;background:none;font:inherit;text-align:left;cursor:pointer}.zrow[aria-current]{background:var(--pale);border-radius:12px;padding-inline:10px;margin-inline:-10px}.zi.k-part{background:var(--fill)}
+.zdrop{display:grid;gap:10px;justify-items:center;padding:34px 24px;border:2px dashed var(--edge);border-radius:16px;background:var(--card);text-align:center;color:var(--green)}.zdrop b{color:var(--ink);font-size:20px}.zdrop.on{background:var(--pale)}.zdrop .big{max-width:280px}
+.zdoc{display:grid;gap:16px}.zl{display:contents}.zfacts{order:1}.zact{order:2}
+.zpart{display:grid;gap:18px}.zpart label{font-weight:600}.zpart .tick{font-weight:400}.zpart .f{margin-top:6px}.zpart .err{display:block;margin-top:6px}.zpart [hidden]{display:none}.zpart .tip{margin:0}.zpart .head h3{margin:0;font-size:24px}.zpart .sub{display:block;font-size:15px}
+.zyn>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px;max-width:400px}.zyn .tick{position:relative;justify-content:center;min-height:52px;padding:0 12px;border:1.5px solid var(--edge);border-radius:12px;font-weight:700;cursor:pointer}.zyn .tick:has(:checked){border-color:var(--brand);background:var(--brand);color:var(--onBrand)}.zyn .tick:focus-within{outline:3px solid var(--focus);outline-offset:2px}.zyn .tick input{position:absolute;opacity:0;pointer-events:none}
+.zdone{min-height:55vh;display:grid;align-content:center;justify-items:center;gap:14px;text-align:center}.zdone>span{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:var(--okF);color:var(--onBrand)}.zdone h2{font-size:32px}
+.zhelp p+p{margin-top:10px}.zhelp a{color:var(--green)}
+.znav{position:fixed;z-index:6;left:0;right:0;bottom:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.znav a{display:grid;justify-items:center;align-content:center;gap:2px;min-height:56px;border-radius:12px;color:var(--mut);font-size:14px;font-weight:700;text-align:center;text-decoration:none}.znav a[aria-current]{color:var(--green)}
+body:has(.znav) #toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+@media(min-width:821px){
+  .z{padding-bottom:48px}.zcols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}.zcol{gap:20px}.zask{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.znow .b,.zpart>.big,.zdo>.big{justify-self:start;width:auto;min-width:260px;padding-inline:24px}.zdo>.b.t{justify-self:start}.zdone+.zdo{justify-items:center}.zdone+.zdo>.big{justify-self:center}.zdone{min-height:44vh}
+  .zdoc{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}.zdoc>.zl:only-child{grid-column:1/-1}.zl{display:grid;gap:20px}
+  .znav{position:static;grid-auto-columns:max-content;gap:6px;padding:8px clamp(16px,3vw,32px)}.znav a{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;font-size:17px}.znav a[aria-current]{background:var(--pale)}
+  body:has(.znav) #toast{bottom:20px}
+}
+@media(max-width:620px){.top.zt{flex-wrap:nowrap}.top.zt h1{flex:1 1 0;order:0;font-size:22px}}
