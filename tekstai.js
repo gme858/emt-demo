@@ -27,6 +27,7 @@ window.TEKSTAI = {
 
     /* bendra */
     apps: 'Aplikacijos', home: 'Pradžia', work: 'Mano darbai', admin: 'Administravimas', changePw: 'Keisti slaptažodį', save: 'Išsaugoti', cancel: 'Atšaukti', done: 'Baigta', loading: 'Kraunama…', retry: 'Bandyti dar kartą',
+    trips: { title: 'Aktyvios misijos', leave: '{name}: išvykimas {at}', soon: '{name}: išvykimo laikas dar nenurodytas', going: '{name}', lack: 'trūksta dokumentų: {n}' },
     mine: { title: 'Mano pažymėjimas', none: 'Pažymėjimas dar neišduotas', noneText: 'Kai komandos administratorius jį išduos, čia matysite abi puses.', soon: 'dar neišduotas', valid: 'Galioja iki {date}', over: 'Nebegalioja, galiojo iki {date}', front: 'Priekinė pusė', back: 'Nugarinė pusė' },
     yourApps: 'Jūsų aplikacijos', yourMissions: 'Mano misijos', missionDocs: 'Atidaryti dokumentus', onlyYours: 'Rodomos tik tos aplikacijos, kuriomis Jums leista naudotis.', building: 'Dar kuriama',
     noApps: 'Jums dar nesuteikta prieiga prie jokios aplikacijos. Kreipkitės į sistemos administratorių.',
