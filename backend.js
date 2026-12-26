@@ -91,7 +91,14 @@ window.EMT = (() => {
     b.innerHTML = '<strong></strong> <span></span>'; b.firstChild.textContent = T('frozenBand.' + state); b.lastChild.textContent = T('frozenNote');
     if (!old) { const demo = document.querySelector('body>.demo'); demo ? demo.after(b) : document.body.prepend(b); }
   };
-  const refreshLook = a => { frozenBand(a); const team = a?.teams?.[0]?.id; if (team && window.TEMA) look(team, TEMA.look?.team === team ? TEMA.look.version : null).then(r => TEMA.take(r, team)).catch(e => console.warn(e)); };
+  /* naudojimo skaičiai: kuris modulis atidarytas, vieną kartą per dieną šiame skirtuke; nepavykus tylima */
+  const MODULE = { biudzetas: 'proj', personalas: 'kom', misijos: 'mis', dokumentai: 'mis', isvykos: 'mis', sudarymas: 'mis', vykimas: 'mis', uzduotys: 'mis', registras: 'mis', klinika: 'mis', atranka: 'atr', inventorius: 'inv', bendri: 'bib', mokymai: 'mok' };
+  const useNote = a => {
+    const team = a?.teams?.[0]?.id, module = MODULE[location.pathname.split('/').pop().replace('.html', '')] || null, mark = `lemtis-naudota:${team}:${module || ''}`, day = new Date().toDateString();
+    if (!team || a.must_change || a.need_code || window.EMT_CONFIG.base || sessionStorage.getItem(mark) === day) return;
+    sessionStorage.setItem(mark, day); sb.rpc('use_note', { p_team: team, p_module: module }).then(() => {}, () => {});
+  };
+  const refreshLook = a => { frozenBand(a); useNote(a); const team = a?.teams?.[0]?.id; if (team && window.TEMA) look(team, TEMA.look?.team === team ? TEMA.look.version : null).then(r => TEMA.take(r, team)).catch(e => console.warn(e)); };
   function live() {
     chan = sb.channel('emt').on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, () => { clearTimeout(timer); timer = setTimeout(quiet, 250); })
       .subscribe(s => { if (s === 'SUBSCRIBED') quiet(); });
@@ -224,6 +231,21 @@ window.EMT = (() => {
       bulkOff: (team, keepAdmins) => sure(() => sb.rpc('bulk_off', { p_team: team, p_keep_admins: keepAdmins })),
       bulkUndo: id => sure(() => sb.rpc('bulk_undo', { p_id: id })),
     },
+    /* sistemos lenta, klausimai ir pasiūlymai; team null – platformos administratoriui. null atsakymas – šioje aplinkoje dar neįjungta */
+    lenta: (() => {
+      const maybe = async (fn, args) => { const r = await sb.rpc(fn, args); return r.error?.code === 'PGRST202' ? null : ok(r); }, call = async (fn, args) => ok(await sb.rpc(fn, args));
+      return {
+        board: () => maybe('platform_board'), asks: team => maybe('support_list', { p_team: team }), ideas: team => maybe('idea_list', { p_team: team }), due: () => maybe('support_due'),
+        ask: (team, module, title, text) => call('support_ask', { p_team: team, p_module: module, p_title: title, p_text: text }),
+        reply: (id, platform, text) => call('support_reply', { p_id: id, p_platform: platform, p_text: text }),
+        done: (id, platform, on) => call('support_done', { p_id: id, p_platform: platform, p_done: on }),
+        seen: team => call('support_seen', { p_team: team }),
+        toIdea: (id, title, text) => call('support_to_idea', { p_id: id, p_title: title, p_text: text }),
+        add: (team, module, title, text) => call('idea_add', { p_team: team, p_module: module, p_title: title, p_text: text }),
+        vote: (team, id, on) => call('idea_vote', { p_team: team, p_id: id, p_on: on }),
+        save: (id, ver, title, text, state, open, note) => call('idea_save', { p_id: id, p_ver: ver, p_title: title, p_text: text, p_state: state, p_public: open, p_note: note }),
+      };
+    })(),
     look: {
       load: team => look(team),
       save: async (team, version, p) => ok(await sb.rpc('save_look', { p_team: team, p_version: version, p })),
