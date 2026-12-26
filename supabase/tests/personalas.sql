@@ -81,6 +81,31 @@ insert into bandymas.k select 'kiek', jsonb_array_length(public.crew_card(bandym
 select public.save_crew('lt-emt', bandymas.g('n'), public.crew_card(bandymas.g('n')) -> 'data', public.crew_card(bandymas.g('n')) -> 'data');
 select bandymas.lygu(jsonb_array_length(public.crew_card(bandymas.g('n')) -> 'log')::text, bandymas.g('kiek'), 'nieko nepakeitus zurnalas nepildomas');
 
+-- Nuotrauka
+create function bandymas.jpg(n integer default 200) returns text language sql as $$ select encode('\xffd8ff'::bytea || decode(repeat('ab', n), 'hex'), 'base64') $$;
+select bandymas.lygu(public.crew_photo(bandymas.g('n'), 0), '{"version": 0, "has": false, "data": null}'::jsonb, 'nuotraukos dar nera');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 0, encode('<svg onload=x>'::bytea || decode(repeat('ab', 200), 'hex'), 'base64'))$$, 'bad_photo', 'ne JPG nepriimamas');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 0, '***')$$, 'bad_photo', 'sugadintas tekstas nepriimamas');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 0, bandymas.jpg(1048576))$$, 'big_photo', 'per didele nuotrauka');
+select public.save_crew_photo(bandymas.g('n'), 0, bandymas.jpg());
+select bandymas.lygu(public.crew_photo(bandymas.g('n'), 0) ->> 'data', translate(bandymas.jpg(), E'\n', ''), 'nuotrauka grazinama tokia pati');
+select bandymas.lygu(public.crew_photo(bandymas.g('n'), 1), '{"version": 1, "has": true, "data": null}'::jsonb, 'turima nuotrauka is naujo nesiunciama');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 0, bandymas.jpg())$$, 'conflict', 'pasenes langas nuotraukos neperraso');
+select bandymas.lygu(public.crew_card(bandymas.g('n')) #> '{log,0,detail}', '{"photo": true}'::jsonb, 'zurnale tik faktas');
+select bandymas.kaip('b.mato', false);
+select bandymas.lygu(public.crew_photo(bandymas.g('n'), 0) ->> 'has', 'true', 'matantis nuotrauka mato');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 1, null)$$, 'denied', 'matantis nuotraukos nesalina');
+select bandymas.draudziama('select * from public.crew_photos', 'permission denied', 'nuotrauku lentele neskaitoma');
+select bandymas.kaip('b.mis', false);
+select bandymas.draudziama($$select public.crew_photo(bandymas.g('n'), 0)$$, 'denied', 'be Personalo teises nuotraukos nemato');
+select bandymas.kaip('b.kitas');
+select bandymas.draudziama($$select public.crew_photo(bandymas.g('n'), 0)$$, 'denied', 'kita komanda nuotraukos nemato');
+select bandymas.draudziama($$select public.save_crew_photo(bandymas.g('n'), 1, bandymas.jpg())$$, 'denied', 'kita komanda nuotraukos nekeicia');
+select bandymas.kaip('b.kom', false);
+select public.save_crew_photo(bandymas.g('n'), 1, null);
+select bandymas.lygu(public.crew_photo(bandymas.g('n'), 1), '{"version": 2, "has": false, "data": null}'::jsonb, 'pasalinta');
+select bandymas.lygu(public.crew_card(bandymas.g('n')) #> '{log,0,detail}', '{"photo": false}'::jsonb, 'pasalinimas zurnale');
+
 -- 3. Dokumentai: vykti trukdo tik būtini
 select bandymas.lygu(bandymas.gali(), 'false', 'be dokumentu vykti negali');
 select public.check_doc(bandymas.g('n'), x, '2099-01-01') from unnest(array['pasas', 'skiepai', 'licencija']) x;
