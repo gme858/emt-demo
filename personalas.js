@@ -7,7 +7,7 @@ const t = (key, v = {}) => esc(T(key, v)), k = (key, v) => t('kom.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, roleName = r => T('mis.roles')[r] || r, kindName = d => d.name || T('kom.kinds')[d.kind] || state?.kind_names?.[d.kind] || d.kind;
 
-let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, train = null, cards = null, badges = null, picks = null, setup = null, cardOf = '', find = '', role = '';
+let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, train = null, progs = null, cards = null, badges = null, picks = null, setup = null, cardOf = '', find = '', role = '';
 const open1 = () => state?.crew.find(c => c.id === location.hash.slice(1)), canEdit = () => state.level >= 2;
 
 let toastTimer = 0;
@@ -29,11 +29,11 @@ async function start() {
 async function load() {
   const next = await api.crew.list(team.id), id = location.hash.slice(1), c = next.level >= 2 && next.crew.some(c => c.id === id) ? await api.crew.card(id) : null;
   const has = next.crew.some(c => c.id === id), old = photo?.id === id ? photo : null;
-  const [f, ph, fs, bg, tr] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id), api.crew.badge(id), api.training.member(id).catch(e => (console.warn(e), null))]) : [];
+  const [f, ph, fs, bg, tr, pg] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id), api.crew.badge(id), api.training.member(id).catch(e => (console.warn(e), null)), api.training.memberPrograms(id).catch(e => (console.warn(e), null))]) : [];
   const cs = await api.crew.badgeCards(team.id), bs = id === PRINT && cs && next.level >= 2 ? await api.crew.badges(team.id) : null; await PAZYMEJIMAS.ready();
   const sl = !id && team.levels.atr >= 1 ? await api.selection.list(team.id).catch(e => { console.warn(e); return null; }) : null, su = id === ADMIN && next.level >= 3 ? await api.crew.setup(team.id) : null;
   state = next; cards = cs; badges = bs; if (location.hash.slice(1) !== id) return; picks = sl; setup = su;
-  sheet = f || null; files = fs || null; badge = bg || null; train = tr || null; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
+  sheet = f || null; files = fs || null; badge = bg || null; train = tr || null; progs = pg || null; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
 const quiet = () => { if (team && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
@@ -165,7 +165,9 @@ function otherFiles(edit) {
 /* mokymai: baigti kursai ir privalomi, kurių dar trūksta */
 function trainBox() {
   const now = new Date().toLocaleDateString('sv', { timeZone: 'Europe/Vilnius' }), dead = x => x.until && x.until < now;
-  return !train?.length ? '' : `<section class="box"><h3>${esc(T('modules').mok[0])}</h3>${train.map(x => `<div class="li"><span class="grow"><b>${esc(x.title)}</b>${x.must ? ` <span class="mut">${k('train.must')}</span>` : ''}${x.at ? `<span class="mut sub">${k('train.at', { date: x.at })}</span>` : ''}</span><span class="tag ${!x.at || dead(x) ? x.at || x.due < now ? '' : 'soon' : 'good'}">${!x.at ? k('train.due', { date: x.due }) : dead(x) ? k('train.over', { date: x.until }) : x.until ? k('train.until', { date: x.until }) : k('train.forever')}</span></div>`).join('')}</section>`;
+  if (!train?.length && !progs?.list.length) return '';
+  const prog = x => `<div class="li"><span class="grow"><b>${esc(x.title)}</b>${x.must ? ` <span class="mut">${k('train.must')}</span>` : ''}<span class="mut sub">${k('train.prog', { n: x.n, all: x.all })}</span></span>${x.n >= x.all ? `<span class="tag good">${k('train.progDone')}</span>` : x.due ? `<span class="tag ${x.due < now ? '' : 'soon'}">${k('train.due', { date: x.due })}</span>` : ''}</div>`;
+  return `<section class="box"><h3>${esc(T('modules').mok[0])}</h3>${progs?.hours ? `<p class="mut">${k('train.year', { n: progs.hours })}</p>` : ''}${(progs?.list || []).map(prog).join('')}${(train || []).map(x => `<div class="li"><span class="grow"><b>${esc(x.title)}</b>${x.must ? ` <span class="mut">${k('train.must')}</span>` : ''}${x.at ? `<span class="mut sub">${esc([T('kom.train.at', { date: x.at }), x.hours && T('kom.train.hours', { n: x.hours }), x.by && T('kom.train.by', { name: x.by })].filter(Boolean).join(' · '))}</span>` : ''}</span><span class="tag ${!x.at || dead(x) ? x.at || x.due < now ? '' : 'soon' : 'good'}">${!x.at ? k('train.due', { date: x.due }) : dead(x) ? k('train.over', { date: x.until }) : x.until ? k('train.until', { date: x.until }) : k('train.forever')}</span></div>`).join('')}</section>`;
 }
 function badgeBox(c, edit) {
   if (!badge || !c.active) return '';
