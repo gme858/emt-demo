@@ -1,7 +1,7 @@
 /* Komandos sudarymas: papildo lemtis.css ir misijos.css */
 .st.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .post{padding:14px 0;border-top:1px solid var(--line)}.post>.row b{font-size:18px}
-.man{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--bg);margin-top:8px}.man.ok{background:var(--pale)}.man.bad{background:#fbe9df}
+.man{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--bg);margin-top:8px}.man.ok{background:var(--okP)}.man.bad{background:var(--badP)}
 .man .grow{flex:1 1 220px}.man .f{width:auto;flex:0 1 230px;height:44px;margin:0;padding:0 8px}.man .b{min-height:44px;padding:0 14px}
 .man.free{background:none;border:1.5px dashed var(--edge);color:var(--mut)}
 .pick label .grow{display:block;flex:1 1 auto}.pick label .grow .mut{display:block;margin:0}
