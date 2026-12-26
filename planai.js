@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id), api = window.EMT, L = window.LAIKAS
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), V = (key, v) => T('plan.' + key, v), s = (key, v) => esc(V(key, v));
 const errT = e => T('errors.' + e?.code) || T('errors.other');
-const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; }, dec = (n, d = 1) => String(Math.round(n * 10 ** d) / 10 ** d).replace('.', ','), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), half = v => Math.round(v * 2) / 2;
+const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; }, dec = (n, d = 1) => KALBA.dec(Math.round(n * 10 ** d) / 10 ** d), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), half = v => Math.round(v * 2) / 2;
 /* kitose kalbose dvi formos: 1 ir daugiau */
 const plural = (n, key) => V(key).length < 3 ? V(key)[n === 1 ? 0 : 1] : V(key)[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 === 0 || n % 100 > 10 && n % 100 < 20 ? 2 : 1];
 let access = null, team = null, hasMis = false;
