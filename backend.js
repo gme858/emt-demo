@@ -20,6 +20,8 @@ window.EMT = (() => {
     const { data, error } = await sb.functions.invoke('saugykla', { body: { fn, args } });
     return error ? { error: { message: error.message } } : data.error ? { error: { code: 'P0001', message: data.error } } : { data: data.data };
   });
+  /* vartotojo vardai yra be lietuviškų raidžių, todėl „meškauskas“ ir „meskauskas“ laikomi tuo pačiu */
+  const plain = s => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const emit = c => { for (const s of subs) if (!c || s.c === c) s.fn(snap(s.c)); };
   const snap = c => { const docs = [...rows.values()].filter(r => r.coll === c).map(r => ({ id: r.id, data: () => structuredClone(r.data) })); return { docs, size: docs.length, metadata: { fromCache: false } }; };
 
@@ -89,8 +91,10 @@ window.EMT = (() => {
   return {
     db, live,
     session: async () => (await sb.auth.getSession()).data.session,
-    /* vartotojo vardai yra be lietuviškų raidžių, todėl „meškauskas“ ir „meskauskas“ laikomi tuo pačiu */
-    signIn: async (username, password) => { const { error } = await sb.auth.signInWithPassword({ email: username.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + '@emt.invalid', password }); if (error) throw authErr(error, 'invalid_credentials'); },
+    signIn: async (username, password) => { const { error } = await sb.auth.signInWithPassword({ email: plain(username) + '@emt.invalid', password }); if (!error) return; const e = authErr(error, 'invalid_credentials');
+      /* bandymas įrašomas į žurnalą; „Supabase“ pati neteisingų slaptažodžių duomenų bazei neperduoda */
+      if (e.code === 'invalid_credentials') sb.rpc('login_failed', { p_username: plain(username) }).then(() => {}, () => {});
+      throw e; },
     /* paskyras kuria serverio funkcija: setup, create, reset, code_reset, delete */
     team: async (action, body) => {
       const { data, error } = await sb.functions.invoke('team', { body: { action, ...body } });
@@ -150,6 +154,9 @@ window.EMT = (() => {
       boxSyncsOlder: async (team, box, before) => ok(await sb.rpc('base_syncs_older', { p_team: team, p_box: box, p_before: before })),
       boxPrepare: async (mission, name) => ok(await sb.rpc('base_prepare', { p_id: mission, p_name: name })),
       boxLost: async mission => ok(await sb.rpc('base_lost', { p_id: mission })),
+      /* visų modulių veiksmai; before – paskutinis jau rodomas įrašas. null – šioje aplinkoje dar neįjungta */
+      audit: async (team, area, who, from, to, before) => { const r = await sb.rpc('audit_list', { p_team: team, p_area: area, p_who: who, p_from: from, p_to: to, p_before: before }); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      auditExport: async (team, area, who, from, to, before) => ok(await sb.rpc('audit_export', { p_team: team, p_area: area, p_who: who, p_from: from, p_to: to, p_before: before })),
       log: async (team, before) => { let q = sb.from('audit_log').select('*').eq('team_id', team).order('id', { ascending: false }).limit(100); if (before) q = q.lt('id', before); return ok(await q); },
       setRight: async (team, user, module, level) => ok(await sb.rpc('set_right', { p_team: team, p_user: user, p_module: module, p_level: level })),
       setItem: async (item, user, level) => ok(await sb.rpc('set_item_right', { p_item: item, p_user: user, p_level: level })),
@@ -159,7 +166,7 @@ window.EMT = (() => {
     },
     /* pradžios langas: modulių skaičiai pagal teises ir žmogaus išdėstymas; null – šioje aplinkoje dar neįjungta */
     home: {
-      load: async team => { const r = await sb.rpc('home_state', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      load: async (team, mission) => { const r = await sb.rpc('home_state', { p_team: team, ...(mission ? { p_mission: mission } : {}) }); return r.error?.code === 'PGRST202' ? null : ok(r); },
       tick: async (id, ver, done) => ok(await sb.rpc('home_tick', { p_task: id, p_version: ver, p_done: done })),
       save: async (team, l) => ok(await sb.rpc('save_home', { p_team: team, p_order: l.order, p_hidden: l.hidden, p_first: l.first || 'sit' })),
     },

@@ -34,11 +34,11 @@ window.TEKSTAI = {
     canAdmin: 'Administruojate', canSee: 'Matote', canEdit: 'Matote ir keičiate', canSome: 'Matote: {see}', canSeeAllEdit: 'Matote viską, keičiate: {edit}', canOnlyEdit: 'Matote ir keičiate: {edit}', canSeeEdit: 'Matote: {see}. Keičiate: {edit}',
     waiting: 'Laukia Jūsų', waitingCount: 'Pranešimų: {n}', waitingChecks: 'Reikia patikrinti: {n}',
     workTitle: 'Kas laukia Jūsų', workText: 'Čia susirenka patvirtinimai, užduotys ir pranešimai iš visų aplikacijų.',
-    approvals: 'Laukia mano sprendimo', approvalsNone: 'Šiuo metu niekas nelaukia.', workCheck: 'Patikrinkite: {list}', workForm: 'pilna nario anketa', workSince: 'laukia nuo {date}', workOpen: 'Tikrinti', workOpenOf: 'Tikrinti: {name}', workFailed: 'Nepavyko sužinoti, kas laukia. Atnaujinkite puslapį.', tasks: 'Mano užduotys', tasksNone: 'Užduočių nėra.',
+    approvals: 'Laukia mano sprendimo', approvalsNone: 'Šiuo metu niekas nelaukia.', workCheck: 'Patikrinkite: {list}', workForm: 'pilna nario anketa', workSince: 'laukia nuo {date}', workOpen: 'Tikrinti', workOpenOf: 'Tikrinti: {name}', workFailed: 'Nepavyko sužinoti, kas laukia. Atnaujinkite puslapį.', tasks: 'Mano užduotys', tasksNone: 'Jums paskirtų misijos darbų nėra.', taskDue: 'Atlikti iki {date}', taskLate: 'Vėluoja, iki {date}', taskOpen: 'Misija', taskOpenOf: 'Atidaryti misiją: {name}', waitingTasks: 'Užduočių: {n}',
     notices: 'Pranešimai', noticesNone: 'Naujų pranešimų nėra.', ownChange: '{who} pakeitė savo paties teises', viewLimit: 'Neįprastai daug atidarytų dokumentų: {who}', ok: 'Susipažinau',
 
     /* administravimas */
-    tabPeople: 'Žmonės ir teisės', tabLog: 'Pakeitimų žurnalas', tabBoxes: 'LEMTis dėžės', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
+    tabPeople: 'Žmonės ir teisės', tabLog: 'Veiksmų žurnalas', tabBoxes: 'LEMTis dėžės', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
     edit: 'Redaguoti', org: 'Organizacija, kuriai atstovauja', noOrg: 'organizacija nenurodyta', viewAs: 'Žiūrėti šio žmogaus akimis', viewAsTitle: 'Ką mato {name}', viewAsText: 'Taip atrodo šio žmogaus pradžios langas. Pats žmogus apie tai nesužino, nieko pakeisti čia negalima.', noAppsHe: 'Šis žmogus nemato jokios aplikacijos.',
     resetPw: 'Naujas slaptažodis', resetCode: 'Atstatyti telefono kodą', turnOff: 'Išjungti prieigą', turnOn: 'Įjungti prieigą', remove: 'Ištrinti paskyrą',
     isOff: 'Prieiga išjungta', tempPw: 'Dar nesusikūrė savo slaptažodžio', adminsSystem: 'Administruoja sistemą', adminsModule: 'Administruoja: {list}', noAdmin: 'Be administratoriaus teisių',

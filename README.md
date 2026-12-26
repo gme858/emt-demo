@@ -42,6 +42,8 @@ Pradžios langas (`app.html`, adresas `/app`) – prisijungimas, aplikacijų per
 
 `app.html#darbai`: „Laukia mano sprendimo“ surenka tai, ką prisijungęs žmogus gali atlikti pats (funkcija `my_work`, vaizdas `WORK` faile `lemtis.js`). Kol kas tai kandidatų dokumentai ir anketos: juos mato turintys Atrankos teisę „Keičia“ arba „Administruoja“. Niekas nesaugoma atskirai, todėl patikrintas dokumentas dingsta iš visų sąrašų. Skaičius mygtuke „Mano darbai“ – laukiantys dokumentai, anketos ir pranešimai. Naujas modulis prideda savo dalį abiejose vietose.
 
+„Mano užduotys“ – kelionės ir atvykimo darbai, kurių atsakingas yra pats žmogus. Juos jis mato ir pažymi padarytais (`home_tick`) net neturėdamas teisės į misiją, bet turinio nekeičia. Išbraukus iš rotacijos, užduotys dingsta.
+
 ### Pradžios langas „Situacija“
 
 Prisijungus rodoma, kas trukdo išvykti ir ko laukia kiekvienas modulis. Personalas pavaizduotas žmonėmis, Inventorius dėžėmis, Misijos sunkvežimiu ir t. t., punktyru pažymėta, ko dar trūksta. Failai `pradzia.js`, `pradzia.css`, `pradzia.tekstai.js`, funkcijos `home_state` ir `save_home`, lentelė `home_layouts`.
@@ -52,11 +54,25 @@ Prisijungus rodoma, kas trukdo išvykti ir ko laukia kiekvienas modulis. Persona
 - Naujam moduliui: dalis funkcijoje `home_state`, jo kodas funkcijoje `save_home`, `READ` ir `ART` faile `pradzia.js`, tekstai.
 - Kol migracija nepaleista, rodomos ankstesnės aplikacijų plytelės.
 
-Vaizdas „Misija“ (skirtukas šalia): etapų kelias ir kas svarbu kiekviename etape (`PATH` faile `pradzia.js`). Skaičiai rodomi tik tie, kurie sistemoje jau yra, kitur – trumpas paaiškinimas. Kuris vaizdas atsidaro pirmas, kiekvienas pasirenka „Redaguoti“ (`home_layouts.first`). Rodoma viena misija: tikra prieš pratybas, naujausia, dar ne etape „Po misijos“.
+Vaizdas „Misija“ (skirtukas šalia): etapų kelias ir kas svarbu kiekviename etape (`PATH` faile `pradzia.js`). Skaičiai rodomi tik tie, kurie sistemoje jau yra, kitur – trumpas paaiškinimas. Kuris vaizdas atsidaro pirmas, kiekvienas pasirenka „Redaguoti“ (`home_layouts.first`). Kai vyksta kelios misijos ar pratybos, jos išvardytos viršuje ir pasirenkama, kurios skaičiai rodomi; nepasirinkus – tikra prieš pratybas, naujausia, dar ne etape „Po misijos“. „Diena“ rodo visų terminus kartu.
 
 Vaizdas „Diena“: artimiausių 14 dienų juosta ir pasirinktos dienos darbai (`home_days`, `drawDay`). Rodomi kelionės ir atvykimo darbai su terminu „Atlikti iki“ (`trip_tasks.due`, įrašomas Vykimo lange), išvykimas, rotacijų datos, 72 valandų terminas, prekių ir dokumentų galiojimas. Narių ir prekių vardų nėra, tik skaičiai; savo dokumentus narys mato pavadinimais. Neatliktas praėjusios dienos darbas perkeliamas į šiandieną ir pažymimas vėluojančiu. Varnelę (`home_tick`) gali uždėti tas, kas gali keisti misiją. Įvykiai (išvykimas, rotacija, 72 val.) darbais neskaičiuojami. Pirmas vaizdas laikomas `home_layouts.opens`; senesnis `first` skaitomas tik kol `opens` tuščias.
 
 Bandymai: `supabase/tests/pradzia.sql`.
+
+### Veiksmų žurnalas
+
+„Administravimas“ → „Veiksmų žurnalas“ (`zurnalas.js`, `zurnalas.tekstai.js`) sistemos administratoriui rodo visų modulių veiksmus vienoje vietoje, su filtrais ir atsisiuntimu (CSV, skirtukas `;`). Moduliai savo žurnalus pildo patys, juos sujungia `private.all_log`, atiduoda `audit_list` ir `audit_export`.
+
+- `action_log` laiko tai, ko modulių žurnaluose nėra: prisijungimus, atsijungimus, telefono kodus, slaptažodžio keitimą (trigeriai ant `auth` lentelių, jų klaida prisijungti netrukdo) ir modulių veiksmus per bendrą trigerį `private.trace('<veiksmas>', '<modulis>')`. Įrašomi pakeistų laukų vardai, ne reikšmės.
+- Neteisingą slaptažodį praneša prisijungimo langas (`login_failed`, iki 20 per valandą vienam žmogui, 60 nežinomiems vardams). „Supabase“ šių bandymų duomenų bazei neperduoda (tam skirta funkcija yra tik „Team“ plane), todėl **bandymai, aplenkiantys langą, neįrašomi**. Įvestas nežinomas vardas nesaugomas.
+- Administratorius mato kas, kada ir ką darė, o misijos ar žmogaus pavadinimą – tik turėdamas to modulio teisę.
+- Visi žurnalai užrakinti `private.log_locked`. Jei užraktas dingsta, langas tai parodo (`private.logs_unlocked`). **Duomenų bazės savininkas užraktą gali išjungti**, nuo to apsaugotų tik nepriklausoma kopija kitur; jos dar nėra.
+- Automatinio trynimo nėra. Saugojimo terminą asmens duomenims turi nustatyti įstaiga. Vienas įrašas užima apie 320 baitų.
+- Naujas modulis: žurnalui uždėti abu užrakto trigerius, įrašyti jį į `private.logs_unlocked` ir `private.all_log`, veiksmų pavadinimus – į `zurnalas.tekstai.js`.
+- „LEMTis dėžėje“ užregistruoti prisijungimai lieka dėžėje.
+
+Bandymai: `supabase/tests/zurnalas.sql`.
 
 ### Teisių bandymai
 

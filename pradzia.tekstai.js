@@ -3,7 +3,7 @@ Object.assign(window.TEKSTAI.lt, {
   sit: {
     edit: 'Redaguoti', done: 'Baigti', editTitle: 'Kas rodoma ir kokia tvarka', editNote: 'Keičiate tik savo langą. Kitiems niekas nepasikeis.', up: 'Aukščiau: {name}', down: 'Žemiau: {name}', reset: 'Grąžinti pradinę tvarką',
     open: 'Atidaryti modulį', openMission: 'Atidaryti misiją', openBadge: 'Atidaryti pažymėjimą', others: 'Kitos aplikacijos', allHidden: 'Visi moduliai paslėpti. Juos įjungsite mygtuku „Redaguoti“.',
-    views: { sit: 'Situacija', mis: 'Misija', day: 'Diena' }, viewsAria: 'Pradžios lango vaizdas', firstQ: 'Kas atsidaro prisijungus',
+    views: { sit: 'Situacija', mis: 'Misija', day: 'Diena' }, viewsAria: 'Pradžios lango vaizdas', tripsAria: 'Kurios misijos ar pratybų duomenys rodomi', tripsQ: 'Vyksta {n}. Rodoma:', firstQ: 'Kas atsidaro prisijungus',
     mine: 'Mano informacija', old: 'Naujausių duomenų gauti nepavyko, rodomi ankstesni.',
     /* antraštė */
     cannot: 'Šiandien išvykti dar negalėtume', can: 'Šiandien galėtume išvykti', canWhy: 'Pagal sistemos duomenis žmonių pakanka, dėžės patikrintos.', partly: 'Jūsų matomuose moduliuose kliūčių nėra', away: '{stage}', awayWhy: '„{name}“ jau vyksta.', today: 'Kas šiandien svarbu',
