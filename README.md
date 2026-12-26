@@ -126,6 +126,17 @@ Kiekviena komanda dirba savo aplinkoje (`teams`). „Administravimas“ → „A
 
 Bandymai: `supabase/tests/aplinkos.sql`.
 
+## Sistemos lenta, klausimai ir pasiūlymai
+
+„Administravimas“ → „Sistemos lenta“ (`#lenta`, `#lenta-klausimai`, `#lenta-pasiulymai`) mato tik platformos administratorius, „Pagalba“ (`#pagalba`) – komandos sistemos administratorius. Failai `lenta.js`, `lenta.css`, `lenta.tekstai.js`, migracija `20270810000000_platformos_lenta.sql`.
+
+- **Naudojimas.** Kiekvienas langas atsidarydamas kviečia `use_note` (`backend.js`, vieną kartą per dieną skirtuke). Saugoma, kas naudojosi per savaitę (`use_people`, 26 savaitės), kiek kartų atidarytas modulis (`use_modules`, be žmogaus) ir didžiausias mėnesio paskyrų skaičius (`use_months`). Lenta (`platform_board`) atiduoda tik skaičius, be vardų. Naujas modulio puslapis įrašomas `backend.js` sąraše `MODULE`.
+- **Klausimai** (`support_questions`, `support_msgs`): mato tik klausianti komanda ir platformos administratorius. Klausti galima ir užšaldytoje aplinkoje.
+- **Pasiūlymai** (`ideas`, `idea_votes`): kitos komandos mato tik paviešintus ir niekada nemato, kas pasiūlė ar pritarė. Viena komanda – vienas balsas.
+- Laukiantys klausimai ir atsakymai rodomi „Mano darbuose“ (`support_due`). Į misijos serverį tai nekeliauja.
+
+Bandymai: `supabase/tests/lenta.sql`.
+
 ### Teisių bandymai
 
 Teises tikrina duomenų bazė, ne tik puslapis. Taisyklių bandymai: `supabase/tests/teises.sql`. Keitus taisykles, juos būtina paleisti bandomojoje duomenų bazėje.
