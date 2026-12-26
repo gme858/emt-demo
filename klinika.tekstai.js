@@ -1,6 +1,6 @@
 /* Klinikos lango tekstai. Kita kalba pridedama kaip dar vienas toks pat rinkinys, žr. tekstai.js. */
 window.TEKSTAI.lt.klin = {
-  title: 'Klinika', demo: 'Kol kas čia tik pramanyti pacientai. Tikrų pacientų duomenų nerašykite.', settings: 'Nustatymai', toQueue: 'Klinikos eilė',
+  title: 'Klinika', clock: 'Vietos laikas: {date}. {zone}. Pagal jį skaičiuojama klinikos diena.', demo: 'Kol kas čia tik pramanyti pacientai. Tikrų pacientų duomenų nerašykite.', settings: 'Nustatymai', toQueue: 'Klinikos eilė',
   closed: 'Klinika dar neatidaryta', closedAdmin: 'Atidarydami nurodysite pacientų numerio raides ir klinikos vadovą.', closedNote: 'Ją atidaro Misijų modulio administratorius.', open: 'Atidaryti kliniką', opened: 'Klinika atidaryta',
   code: 'Trys misijos raidės paciento numeriui', codeNote: 'Pvz., LTP. Numeris atrodys taip: {no}. Vėliau raidžių pakeisti negalėsite.', lead: 'Klinikos vadovas (medicinos vadovas)', leadNote: 'Matys visas korteles, skirs klinikos komandą ir nustatys kortelės laukus.',
   numbersOnly: 'Matote tik skaičius. Pacientus ir jų korteles mato tik klinikos komanda ir valdymo grandis.', viewOnly: 'Pacientus ir korteles matote, bet nekeičiate. Kiekvienas kortelės atidarymas įrašomas.',

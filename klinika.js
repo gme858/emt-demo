@@ -5,7 +5,8 @@
 const $ = id => document.getElementById(id), api = window.EMT, dlg = $('dlg');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), K = (key, v) => T('klin.' + key, v), k = (key, v) => t('klin.' + key, v);
-const when = x => new Date(x).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' });
+/* klinikoje viskas rodoma misijos vietos laiku */
+const when = x => LAIKAS.show(x, st.mission.tz);
 const lead = () => st.role === 'vadovas', medic = () => ['medikas', 'vadovas'].includes(st.role), works = () => st.role !== 'valdymas';
 const newKey = () => crypto.randomUUID(), SECS = ['reg', 'tri', 'doc', 'proc', 'ref'], FILLED = ['reg', 'tri'];
 
@@ -109,7 +110,7 @@ function drawQueue(id) {
   const list = s => st.queue.filter(v => v.status === s).sort((a, b) => (s === 'gydytojas' ? RANK[a.triage] - RANK[b.triage] : 0) || new Date(a.since) - new Date(b.since));
   const block = (s, note = '') => { const rows = list(s); return `<section class="box"><h3>${k('status.' + s)} <span class="mut">${rows.length}</span></h3>${note && rows.length > 1 ? `<p class="mut" style="margin:-6px 0 10px">${note}</p>` : ''}${rows.map(rowOf).join('') || `<p class="mut">${k('none.' + s)}</p>`}</section>`; };
   const gone = list('isejo');
-  shell(`${top}${head}<p class="tip warn" style="margin:0">${k('demo')}</p>
+  shell(`${top}${head}<p class="tip warn" style="margin:0">${k('demo')}</p><p class="mut">${k('clock', { date: when(Date.now() + skew), zone: LAIKAS.label(st.mission.tz) })}</p>
     ${works() ? `<div class="act"><button class="b p" data-do="register" data-key="reg">${k('register')}</button><button class="b c" data-do="urgent" data-key="urg">${k('urgent')}</button></div>` : `<p class="mut">${k('viewOnly')}</p>`}
     ${block('gydytojas', k('order'))}${block('rusiavimas')}${block('vyksta')}
     ${gone.length ? `<section class="box"><h3>${k('counts.isejo')} <span class="mut">${gone.length}</span></h3>${gone.map(rowOf).join('')}</section>` : ''}${counts}`);
@@ -119,7 +120,7 @@ function drawQueue(id) {
 /* gimimo data visada rodoma šalia amžiaus; ją įrašius, amžius apskaičiuojamas pats */
 const BORN = 'gimimo_data';
 function ageOf(born) {
-  const [y, m, d] = born.split('-').map(Number), now = new Date(Date.now() + skew), n = now.getFullYear() - y - (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d) ? 1 : 0);
+  const [y, m, d] = born.split('-').map(Number), [ny, nm, nd] = LAIKAS.toField(Date.now() + skew, st.mission.tz).slice(0, 10).split('-').map(Number), n = ny - y - (nm < m || (nm === m && nd < d) ? 1 : 0);
   return y > 1889 && n >= 0 && n <= 130 ? n : null;
 }
 function linkAge() {
