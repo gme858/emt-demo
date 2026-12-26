@@ -65,7 +65,7 @@ X
   laukti db auth
   sakyti 'Kuriama duomenų bazė...'
   local f
-  for f in ../setup.sql ../supabase/migrations/*.sql ../demo/zyma.sql sql/bendra.sql sql/baze.sql; do sql <"$f" >/dev/null || stop "nepavyko: $f. Prieš kartodami paleiskite ./lemtis.sh pasalinti"; done
+  for f in ../setup.sql ../supabase/migrations/*.sql ../demo/zyma.sql sql/bendra.sql sql/bendra-dalys.sql sql/baze.sql; do sql <"$f" >/dev/null || stop "nepavyko: $f. Prieš kartodami paleiskite ./lemtis.sh pasalinti"; done
   laukti
   sakyti "Įdiegta. Adresas: $(adresas)"
   sakyti "Atsarginių kopijų slaptažodis (užsirašykite ant popieriaus): $(reiksme KOPIJOS_SLAPTAZODIS)"
@@ -102,7 +102,10 @@ paimti() {
   case "$(sql -c 'select state from deze.me')" in '' | ruosiama) ;; *) stop 'šiame serveryje jau yra misija' ;; esac
   local kodas; read -rsp 'Serverio kodas (parodytas ruošiant misiją): ' kodas; echo
   [[ $kodas =~ ^[0-9a-f]{64}$ ]] || stop 'kodas netinkamas'
+  dc stop siuntejas >/dev/null 2>&1
+  sql -c "update deze.me set have = '{}', fresh_check = null, gen = 0, missed_after = null"   # naujas kodas: viskas imama iš naujo
   printf '%s\n%s\n%s\n' "${1%/}" "$2" "$kodas" >raktai/debesis
+  laukti siuntejas
   sakyti 'Imama misija iš debesies...'
   dc exec -T siuntejas bash /siusti.sh atnaujinti || stop 'misijos paimti nepavyko'
   paskyros
@@ -118,7 +121,7 @@ perimti() {
 
 busena() {
   yra; dc ps --format '{{.Service}}: {{.Status}}'
-  sql -c "select concat_ws(E'\n', 'Misija: '||coalesce((select name from public.module_items where id = mission_id), '?')||' ('||state||')', 'Paskutinį kartą išsiųsta: '||coalesce(to_char(sent_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI')||' UTC', 'dar ne'), 'Naujausi debesies duomenys turėti: '||to_char(fresh_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI')||' UTC', 'Neišdalinti laikini slaptažodžiai (./lemtis.sh paskyros): '||(select nullif(count(*), 0) from deze.passwords), 'Laukia siuntimo: '||(select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl where o.sent_at is null and (m.patients or not t.patient)), case when not patients then 'Pacientų kortelių, esančių tik serveryje: '||(select count(*) from public.clinic_visits) end, 'Klaida: '||error) from deze.me m"
+  sql -c "select concat_ws(E'\n', 'Misija: '||coalesce((select name from public.module_items where id = mission_id), '?')||' ('||state||')', 'Serveryje keičiama: '||coalesce(nullif(array_to_string(parts, ', '), ''), 'nieko'), 'Pradėta be ryšio: '||(select string_agg(part, ', ') from deze.claims), 'Paskutinį kartą išsiųsta: '||coalesce(to_char(sent_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI')||' UTC', 'dar ne'), 'Naujausi debesies duomenys turėti: '||to_char(fresh_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI')||' UTC', 'Neišdalinti laikini slaptažodžiai (./lemtis.sh paskyros): '||(select nullif(count(*), 0) from deze.passwords), 'Laukia siuntimo: '||(select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl where o.sent_at is null and (m.patients or not t.patient)), case when not patients then 'Pacientų kortelių, esančių tik serveryje: '||(select count(*) from public.clinic_visits) end, 'Klaida: '||error) from deze.me m"
 }
 siusti() { yra; dc exec -T siuntejas bash /siusti.sh karta && sakyti 'Išsiųsta.' || stop "neišsiųsta: $(sql -c 'select error from deze.me')"; }
 

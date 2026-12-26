@@ -202,7 +202,8 @@ window.EMT = (() => {
     /* Misijos serveris: kurio laiko duomenis žmogus mato; null – serverio nėra arba jie čia neįjungti */
     base: async id => { const r = await sb.rpc('base_state', { p_id: id }); return r.error?.code === 'PGRST202' ? undefined : ok(r); },
     /* prašymas perduoti misiją misijos serveriui („perimti“), grąžinti („grazinti“) arba atšaukti (null) */
-    baseAsk: async (id, want) => ok(await sb.rpc('base_ask', { p_id: id, p_want: want })),
+    baseAsk: async (id, want, parts) => ok(await sb.rpc('base_ask', { p_id: id, p_want: want, p_parts: parts })),
+    baseAlone: async (id, parts) => ok(await sb.rpc('base_alone', { p_id: id, p_parts: parts })),
     /* misijos: mission_stages laiko etapų eilę, keičiama tik duomenų bazės funkcijomis */
     missions: {
       stages: async () => ok(await sb.from('mission_stages').select('id').order('sort')).map(s => s.id),
