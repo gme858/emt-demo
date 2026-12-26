@@ -38,8 +38,19 @@ window.TEKSTAI = {
     approvals: 'Laukia mano sprendimo', approvalsNone: 'Šiuo metu niekas nelaukia.', workCheck: 'Patikrinkite: {list}', workForm: 'pilna nario anketa', workSince: 'laukia nuo {date}', workOpen: 'Tikrinti', workOpenOf: 'Tikrinti: {name}', workFailed: 'Nepavyko sužinoti, kas laukia. Atnaujinkite puslapį.', talks: 'Pokalbiai su kandidatais', talkPlan: 'Nuspręskite, ar pokalbis bus, ir suplanuokite jo laiką.', talkMissed: 'Pokalbis neįvyko. Suplanuokite kitą laiką.', talkDue: 'Įrašykite pokalbio rezultatą.', talkAt: 'Pokalbis {at}', talkRemote: 'nuotoliu', talkOpen: 'Atidaryti', waitingTalks: 'Pokalbių: {n}', tasks: 'Mano užduotys', tasksNone: 'Jums paskirtų misijos darbų nėra.', taskDue: 'Atlikti iki {date}', taskLate: 'Vėluoja, iki {date}', taskOpen: 'Misija', taskOpenOf: 'Atidaryti misiją: {name}', waitingTasks: 'Užduočių: {n}',
     notices: 'Pranešimai', noticesNone: 'Naujų pranešimų nėra.', ownChange: '{who} pakeitė savo paties teises', viewLimit: 'Neįprastai daug atidarytų dokumentų: {who}', ok: 'Susipažinau',
 
+    /* modulių jungikliai; parts – misijos dalys, kurias galima išjungti atskirai */
+    parts: { kli: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas'], vyk: ['Vykimas ir atvykimas', 'Kelionė, krepšiai, darbai atvykus'], dok: ['Misijos dokumentai', 'Misijos aplankai ir failai'] },
+    switches: {
+      title: 'Moduliai', note: 'Išjungto modulio komandoje nemato niekas, taip pat ir administratoriai. Duomenys ir teisės neištrinami: įjungus viskas grįžta, kaip buvo.', none: 'Šioje aplinkoje modulių jungti dar negalima.',
+      off: 'Išjungtas', partOff: 'Išjungta', offBy: 'Išjungė {by}, {at}.', turnOff: 'Išjungti', turnOn: 'Įjungti', turnOffOf: 'Išjungti: {name}', turnOnOf: 'Įjungti: {name}',
+      stopOff: 'Pirmiausia išjunkite: {list}. Be šio modulio jie neveikia.', stopOn: 'Pirmiausia įjunkite: {list}.', atBase: 'Misija susieta su misijos serveriu. Išjungti bus galima, kai ji bus grąžinta arba serveris pažymėtas prarastu.',
+      with: { mis: 'Kartu išsijungia Klinika, Vykimas ir atvykimas bei Misijos dokumentai.', kom: 'Kartu išsijungia nario pažymėjimai ir narių sveikatos duomenys.', inv: 'Kartu išsijungia kontroliuojamų vaistų sąrašas.', atr: 'Kandidatai nebegalės atidaryti savo puslapio, neveiks ir išsiųstos nuorodos.' },
+      people: 'Teisę turi žmonių: {n}.', use: { mis: 'Nebaigtų misijų ir pratybų: {n}.', kli: 'Neišvykusių pacientų: {n}.', vyk: 'Neatliktų užduočių: {n}.', dok: 'Įkeltų dokumentų: {n}.', kom: 'Aktyvių narių: {n}.', atr: 'Vykstančių atrankų: {n}.', inv: 'Neužbaigtų siuntų: {n}.' },
+      hidden: 'Išjungti moduliai čia nerodomi: {list}. Jų teisės išsaugotos.',
+    },
+
     /* administravimas */
-    tabPeople: 'Žmonės ir teisės', tabLog: 'Veiksmų žurnalas', tabBoxes: 'Misijos serveriai', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
+    tabPeople: 'Žmonės ir teisės', tabLog: 'Veiksmų žurnalas', tabModules: 'Moduliai', tabBoxes: 'Misijos serveriai', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
     edit: 'Redaguoti', org: 'Organizacija, kuriai atstovauja', noOrg: 'organizacija nenurodyta', viewAs: 'Žiūrėti šio žmogaus akimis', viewAsTitle: 'Ką mato {name}', viewAsText: 'Taip atrodo šio žmogaus pradžios langas. Pats žmogus apie tai nesužino, nieko pakeisti čia negalima.', noAppsHe: 'Šis žmogus nemato jokios aplikacijos.',
     resetPw: 'Naujas slaptažodis', resetCode: 'Atstatyti telefono kodą', turnOff: 'Išjungti prieigą', turnOn: 'Įjungti prieigą', remove: 'Ištrinti paskyrą',
     isOff: 'Prieiga išjungta', tempPw: 'Dar nesusikūrė savo slaptažodžio', adminsSystem: 'Administruoja sistemą', adminsModule: 'Administruoja: {list}', noAdmin: 'Be administratoriaus teisių',
@@ -50,7 +61,7 @@ window.TEKSTAI = {
     logTitle: 'Kas, kada ir kam pakeitė teises', logText: 'Įrašų ištrinti negali niekas, net sistemos administratorius.', logNone: 'Pakeitimų dar nebuvo.', older: 'Rodyti senesnius', ownMark: 'savo teisės',
     log: {
       right: '{target}, {module}: {from} → {to}', item_right: '{target}, {item}: {from} → {to}', sys_true: '{target}: paskirtas sistemos administratoriumi', sys_false: '{target}: nebe sistemos administratorius',
-      active_true: '{target}: prieiga įjungta', active_false: '{target}: prieiga išjungta', person: '{target}: pakeisti duomenys ({change})', account_created: '{target}: sukurta paskyra', account_deleted: '{target}: ištrinta paskyra',
+      active_true: '{target}: prieiga įjungta', active_false: '{target}: prieiga išjungta', person: '{target}: pakeisti duomenys ({change})', account_created: '{target}: sukurta paskyra', module_true: 'įjungta: {module}', module_false: 'išjungta: {module}', account_deleted: '{target}: ištrinta paskyra',
       password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas', view_limit: '{target} pasiekė asmens dokumentų peržiūros ribą. Įsitikinkite, kad tai tikrai šis žmogus, o jei ne, išjunkite jo prieigą', crew_setup: 'pakeisti Personalo dokumentų reikalavimai', selection_setup: 'pakeisti atrankos etapai arba dokumentų sąrašas',
     },
     boxes: {
@@ -84,6 +95,8 @@ window.TEKSTAI = {
     /* patvirtinimai */
     critical: 'Kritinis veiksmas, {n} patvirtinimas iš 2', again: 'Patvirtinkite dar kartą', typeWord: 'Kad patvirtintumėte antrą kartą, įrašykite', word: 'TIKRAI', go: 'Tęsti',
     ask: {
+      switchOff: ['Ar tikrai išjungti „{name}“?', 'To iškart nebematys niekas komandoje. {now} Duomenys ir teisės liks, įjungus viskas grįš.', 'Taip, išjungti'],
+      switchOn: ['Ar tikrai įjungti „{name}“?', 'Tai vėl matys visi, kuriems suteikta teisė, su ankstesniais duomenimis.', 'Taip, įjungti'],
       sysOn: ['Ar tikrai skirti sistemos administratoriumi?', '{name} galės kviesti žmones ir keisti teises visuose moduliuose, taip pat ir Jūsų. Prisijungiant reikės kodo iš telefono.', 'Taip, skirti'],
       boxLost: ['Ar tikrai pažymėti serverį prarastu?', '„{name}“, misija „{mission}“. Serverio kodas nustos galioti ir jis nieko nebeatsiųs. Dar neišsiųsti įrašai liks tik jame ir jo kopijose. Misiją vėl bus galima keisti čia.', 'Taip, serveris prarastas'],
       boxTake: ['Ar tikrai perduoti misiją misijos serveriui?', 'Misiją „{mission}“ nuo tada keis tik serveris „{name}“, ir be interneto. Čia ją bus galima tik peržiūrėti, kol negrąžinsite.', 'Taip, perduoti'],
@@ -164,6 +177,7 @@ window.TEKSTAI = {
     },
 
     errors: {
+      module_off: 'Ši dalis komandai išjungta. Įjungti gali sistemos administratorius.', module_needs: 'Pirmiausia įjunkite modulį, be kurio ši dalis neveikia.', module_needed: 'Pirmiausia išjunkite Misijas ir Atranką: be Personalo jos neveikia.', module_at_base: 'Misija susieta su misijos serveriu. Išjungti bus galima, kai ji bus grąžinta arba serveris pažymėtas prarastu.',
       box_state: 'Serverio būsena ką tik pasikeitė. Atnaujinkite puslapį.', box_old: 'Serveris įdiegtas su ankstesne versija. Pirma jį reikia atnaujinti.',
       lead_rights: 'Misijos vadovu gali būti tik tas, kas gali keisti šią misiją.',
       bad_zone: 'Pasirinkite misijos vietos laiko juostą.', bad_dates: 'Pabaiga negali būti ankstesnė už pradžią.', bad_comp: 'Įrašykite pareigų pavadinimus ir žmonių skaičius nuo 0 iki 999.', bad_stock: 'Įrašykite, kas turi būti paruošta.', member_not_found: 'Šio nario nebėra.', stock_not_found: 'Šio įrašo nebėra.',

@@ -86,6 +86,19 @@ Bandymai: `supabase/tests/isvaizda.sql`.
 
 Bandymai: `supabase/tests/zurnalas.sql`.
 
+### Modulių jungikliai
+
+„Administravimas“ → „Moduliai“ (`app#moduliai`, tik sistemos administratoriui): modulį arba misijos dalį (Klinika, Vykimas ir atvykimas, Misijos dokumentai) galima išjungti visai komandai. Migracija `20270712000000_moduliu_jungikliai.sql`, lentelės `module_switches` (kas jungiama ir nuo ko priklauso) ir `team_modules_off`, funkcijos `module_state`, `set_module`.
+
+- Išjungus niekas netrinama. Prieigą uždaro duomenų bazė: `private.module_on(komanda, modulis)` tikrinama `private.my_level` ir `private.item_level` viduje, todėl moduliui papildomai nieko daryti nereikia.
+- **Funkcija, kuri duomenis duoda be modulio teisės** (pavyzdžiui, pačiam nariui ar kandidatui) **arba priklauso misijos daliai, jungiklį turi patikrinti pati**: `private.need_part(<misija>, 'kli' | 'vyk' | 'dok')` arba `private.module_on`. Misijos dalių funkcijas tikrina bandymas.
+- Lange: `ISJUNGTA(team, '<id>')` (`my_access` grąžina `off`).
+- Personalo negalima išjungti, kol įjungtos Misijos arba Atranka. Misijų, Klinikos ir Personalo – kol misijos serveris jai ruošiamas arba misija jame. Narių sveikata ir kontroliuojami vaistai atskirai nejungiami, jie išsijungia kartu su savo moduliu.
+- Naujas modulis be eilutės `module_switches` veikia, bet jo jungiklio nebus.
+- Į misijos serverį jungikliai nekeliauja: ten veikia visos misijos dalys.
+
+Bandymai: `supabase/tests/moduliai.sql`.
+
 ### Teisių bandymai
 
 Teises tikrina duomenų bazė, ne tik puslapis. Taisyklių bandymai: `supabase/tests/teises.sql`. Keitus taisykles, juos būtina paleisti bandomojoje duomenų bazėje.

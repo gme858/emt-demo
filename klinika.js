@@ -53,7 +53,7 @@ async function start() {
 }
 function failed(e) {
   console.error(e);
-  const gone = e.code === 'mission_not_found' || e.code === 'visit_not_found';
+  const gone = ['mission_not_found', 'visit_not_found', 'module_off'].includes(e.code);
   $('app').innerHTML = `<main class="login"><div><p>${esc(errText(e))}</p>${gone ? `<a class="b p" style="display:grid;place-items:center" href="misijos.html">${t('mis.all')}</a>` : `<button class="b p" data-do="start">${t('retry')}</button>`}<button class="b t" data-do="out">${t('signOut')}</button></div></main>`;
 }
 async function load() {

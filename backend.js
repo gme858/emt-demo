@@ -152,6 +152,9 @@ window.EMT = (() => {
           })),
         };
       },
+      /* modulių jungikliai; null – šioje aplinkoje dar neįjungti */
+      modules: async team => { const r = await sb.rpc('module_state', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      setModule: async (team, id, on) => ok(await sb.rpc('set_module', { p_team: team, p_module: id, p_on: on })),
       /* „Misijos serveriai“; null – šioje aplinkoje dar neįjungti */
       boxes: async team => { const r = await sb.rpc('base_boxes', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
       boxSyncs: async team => { const r = await sb.rpc('base_syncs', { p_team: team }); return r.error?.code === 'PGRST202' ? {} : ok(r); },
