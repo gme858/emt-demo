@@ -224,7 +224,7 @@ select bandymas.draudziama($$select public.set_right('lt-emt', bandymas.id('b.ma
 reset role;
 select bandymas.zmogus('b.sys', '{}', true);
 select bandymas.kaip('b.sys');
-select bandymas.draudziama($$select public.set_right('lt-emt', bandymas.id('b.mato'), 'svk', 2)$$, 'bad_request', 'sveikatos teise tik nemato arba mato');
+select bandymas.draudziama($$select public.set_right('lt-emt', bandymas.id('b.mato'), 'svk', 2)$$, 'svk_tik_mato', 'sveikatos teise tik nemato arba mato');
 select public.set_right('lt-emt', bandymas.id('b.mato'), 'svk', 1);
 select bandymas.kaip('b.veda');
 select bandymas.lygu(jsonb_path_exists(public.candidate_card(bandymas.g('k')) -> 'log', '$[*] ? (@.action == "health_viewed" && @.by == "b.svk")'), true, 'sveikatos atidarymas zurnale');

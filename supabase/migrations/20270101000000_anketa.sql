@@ -11,26 +11,7 @@ create or replace function private.strong(u uuid) returns boolean language sql s
       or exists (select 1 from public.rights r join public.team_people p using (team_id, user_id) where r.user_id = u and p.active and (r.level = 3 or (r.module = 'atr' and r.level = 2) or r.module = 'svk'))
 $$;
 -- „svk“ turi tik du lygius: nemato ir mato
-create or replace function public.set_right(p_team text, p_user uuid, p_module text, p_level integer) returns void
-language plpgsql security definer set search_path = '' as $$
-declare old integer;
-begin
-  perform private.need(private.can_grant(p_team, p_module), 'denied');
-  perform private.need(p_level between 0 and case when p_module = 'svk' then 1 else 3 end and exists (select 1 from public.modules where id = p_module), 'bad_request');
-  perform private.person(p_team, p_user);
-  select level into old from public.rights where team_id = p_team and user_id = p_user and module = p_module;
-  old := coalesce(old, 0);
-  if old = p_level then return; end if;
-  -- Modulio administratorių skiria ir atšaukia tik sistemos administratorius
-  perform private.need(private.is_sys(p_team) or (old < 3 and p_level < 3), 'denied');
-  if p_level = 0 then
-    delete from public.rights where team_id = p_team and user_id = p_user and module = p_module;
-  else
-    insert into public.rights values (p_team, p_user, p_module, p_level)
-    on conflict (team_id, user_id, module) do update set level = excluded.level;
-  end if;
-  perform private.log(p_team, auth.uid(), p_user, 'right', p_module, jsonb_build_object('from', old, 'to', p_level));
-end $$;
+alter table public.rights add constraint svk_tik_mato check (module <> 'svk' or level <= 1);
 
 create table public.member_forms (
   id uuid primary key default gen_random_uuid(),
