@@ -107,6 +107,7 @@ select bandymas.kaip('b.kandidatas', false);
 select bandymas.lygu(public.my_selection() ->> 'stage', 'prasymas', 'kandidatas mato savo etapa');
 select bandymas.lygu(jsonb_array_length(public.my_selection() -> 'docs'), 0, 'veliau reikesianciu dokumentu dar neprasoma');
 select bandymas.lygu(public.my_selection()::text ~ 'Slapta', false, 'vidine pastaba kandidatui nerodoma');
+select bandymas.lygu(jsonb_typeof(public.my_selection() -> 'start') = 'object' and not public.my_selection() -> 'start' ? 'note', true, 'prasymui siulomi savo kontaktai, be vidines pastabos');
 select bandymas.draudziama($$select public.selection_list('lt-emt')$$, 'denied', 'kandidatas atrankos nemato');
 select bandymas.draudziama($$select public.crew_list('lt-emt')$$, 'denied', 'kandidatas nariu nemato');
 select bandymas.draudziama($$select public.send_my_doc('cv', 0, '', null, 'cv.pdf', bandymas.pdf())$$, 'bad_request', 'pirma laiko dokumento nepateikia');
@@ -150,6 +151,14 @@ select bandymas.draudziama($$select public.save_selection('lt-emt', bandymas.g('
 select bandymas.draudziama($$select public.save_selection('lt-emt', bandymas.g('s')::jsonb, jsonb_set(bandymas.g('s')::jsonb #- '{stages,1}', '{docs}', '[]'))$$, 'stage_used', 'etapo su kandidatais nepasalina');
 select bandymas.draudziama($$select public.save_selection('lt-emt', bandymas.g('s')::jsonb, jsonb_set(bandymas.g('s')::jsonb, '{docs,0,kind}', '"pasas"'))$$, 'bad_kind', 'du dokumentai negali pildyti to paties korteles iraso');
 select bandymas.draudziama($$select public.save_selection('lt-emt', '{}', bandymas.g('s')::jsonb)$$, 'conflict', 'neperraso kito pakeitimo');
+-- Pildomas prašymas: forma saugoma prie dokumento, kandidatas ją gauna, netvarkinga neįrašoma. Viskas atšaukiama, kad tolesni bandymai vyktų be formos
+savepoint forma;
+insert into bandymas.k values ('p', '{"to": "Kam", "title": "Prašymas", "date": "(data)", "place": "(vieta)", "ask": "Prašau.", "mine": "Mano:", "fields": [{"id": "name", "label": "Vardas"}], "text": "Tekstas", "sign": "(parašas)"}');
+select bandymas.draudziama($$select public.save_selection('lt-emt', bandymas.g('s')::jsonb, jsonb_set(bandymas.g('s')::jsonb, '{docs,0,paper}', bandymas.g('p')::jsonb - 'title'))$$, 'bad_paper', 'forma be pavadinimo neirasoma');
+select bandymas.draudziama($$select public.save_selection('lt-emt', bandymas.g('s')::jsonb, jsonb_set(bandymas.g('s')::jsonb, '{docs,0,paper}', jsonb_set(bandymas.g('p')::jsonb, '{fields}', '"x"')))$$, 'bad_paper', 'forma be laukeliu neirasoma');
+select public.save_selection('lt-emt', bandymas.g('s')::jsonb, jsonb_set(bandymas.g('s')::jsonb, '{docs,0,paper}', bandymas.g('p')::jsonb));
+select bandymas.lygu(public.selection_list('lt-emt') #> '{setup,docs,0,paper}', bandymas.g('p')::jsonb, 'forma irasyta');
+rollback to savepoint forma;
 select public.save_selection('lt-emt', bandymas.g('s')::jsonb, jsonb_set(bandymas.g('s')::jsonb, '{stages,0,name}', '"Anketa gauta"'));
 select bandymas.lygu(public.selection_list('lt-emt') #>> '{setup,stages,0,name}', 'Anketa gauta', 'etapas pervadintas');
 select public.save_selection('lt-emt', public.selection_list('lt-emt') -> 'setup', jsonb_set(public.selection_list('lt-emt') -> 'setup', '{keep}', 'false'));
