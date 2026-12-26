@@ -85,7 +85,7 @@ async function start() {
     badge = await api.crew.myBadge(false).catch(e => (console.warn(e), null));
     /* kandidatas teisių dar neturi, jo vieta – savo atrankos puslapis */
     if (!APLIKACIJOS(team).length && !badge && await api.selection.mine()) return location.replace('kandidatas.html');
-    notices = await api.notices();
+    [notices] = await Promise.all([api.notices(), loadWork()]);
     /* misijos, kuriose žmogus dalyvauja; jei jų sužinoti nepavyksta, pradžios langas vis tiek atsidaro */
     missions = (await api.folders.mine().catch(e => { console.warn(e); return []; })).filter(m => m.member || !APLIKACIJOS(team).some(a => a.id === 'mis'));
     route();
@@ -94,6 +94,15 @@ async function start() {
     $('app').innerHTML = `<main class="login"><div><p>${t('errors.other')}</p><button class="b p" data-do="start">${t('retry')}</button><button class="b t" data-do="out">${t('signOut')}</button></div></main>`;
   }
 }
+
+/* kas laukia sprendimo: null – šioje aplinkoje dar neįjungta, false – sužinoti nepavyko */
+let work = null;
+const loadWork = async () => { try { work = await api.work(team.id); } catch (e) { console.warn(e); work = false; } };
+/* darbai pagal modulį: kiek jų, kas laukia ir kur atidaryti */
+const WORK = {
+  atr: x => ({ n: x.docs.length + x.form, name: x.name, what: [...x.docs, ...(x.form ? [t('workForm')] : [])], since: x.since, href: 'atranka.html#' + encodeURIComponent(x.id) }),
+};
+const toApprove = () => Object.entries(WORK).flatMap(([id, read]) => (work?.[id] || []).map(x => ({ module: id, ...read(x) })));
 
 /* ---------- langai ---------- */
 const canAdmin = id => team.sys || team.levels[id] === 3;
@@ -104,7 +113,7 @@ const page = () => { const h = location.hash.slice(1); return h === 'darbai' ? '
 
 /* wide – juosta per visą lango plotį virš turinio */
 function shell(title, body, wide = '') {
-  const here = page(), n = notices.length, cur = on => on ? ' aria-current="page"' : '';
+  const here = page(), n = notices.length + toApprove().reduce((n, x) => n + x.n, 0), cur = on => on ? ' aria-current="page"' : '';
   const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
   $('app').innerHTML = `<header class="top">
     <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
@@ -124,14 +133,15 @@ function tiles(list, live) {
 let home = null;
 async function drawHome() {
   if (!home) shell(T('system'), `<p class="mut">${t('loading')}</p>`); else paintHome();
-  try { await saving; const next = await api.home.load(team.id); home = next && PRADZIA.any(next) ? next : false; }
+  try { await saving; const [next] = await Promise.all([api.home.load(team.id), loadWork()]); home = next && PRADZIA.any(next) ? next : false; }
   catch (e) { console.warn(e); if (home) toast(T('sit.old')); else home = false; }
   if (page() === 'home') paintHome();
 }
 function paintHome() {
   const list = APLIKACIJOS(team), links = { ...Object.fromEntries(list.map(a => [a.id, a.href])), man: badge ? 'mano' : null }, key = document.activeElement?.dataset?.key;
   const scene = home ? PRADZIA.draw(home, links) : null, rest = scene ? list.filter(a => !scene.shown.includes(a.id)) : list;
-  const wait = notices.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${t('waitingCount', { n: notices.length })}</span></a>` : '';
+  const checks = toApprove().reduce((n, x) => n + x.n, 0), waits = [checks && t('waitingChecks', { n: checks }), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
+  const wait = waits.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${waits.join(', ')}</span></a>` : '';
   const mine = badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : '';
   const own = missions.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${missions.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : '';
   const slid = document.querySelector('.path,.strip')?.scrollLeft;
@@ -153,11 +163,14 @@ function arrange(layout) {
   home.layout = layout; paintHome();
   saving = saving.then(() => api.home.save(team.id, layout)).catch(e => { toast(errT(e)); return api.home.load(team.id).then(next => { home = next; if (page() === 'home') paintHome(); }, () => {}); });
 }
-function drawWork() {
+async function drawWork() { paintWork(); await loadWork(); if (page() === 'work') paintWork(); }
+function paintWork() {
+  const list = toApprove(), key = document.activeElement?.dataset?.key;
   shell(T('work'), `<div><h2>${t('workTitle')}</h2><p class="mut">${t('workText')}</p></div>
-    <section class="box"><h3>${t('approvals')}</h3><p class="mut">${t('approvalsNone')}</p></section>
+    <section class="box"><h3>${t('approvals')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : list.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t('workCheck', { list: x.what.join(', ') })}</div><div class="mut">${esc([T('modules')[x.module][0], x.since && T('workSince', { date: when(x.since) })].filter(Boolean).join(', '))}</div></div><a class="b p lone" href="${esc(x.href)}" data-key="w${esc(x.href)}" aria-label="${t('workOpenOf', { name: x.name })}">${t('workOpen')}</a></div>`).join('') || `<p class="mut">${t('approvalsNone')}</p>`}</section>
     <section class="box"><h3>${t('tasks')}</h3><p class="mut">${t('tasksNone')}</p></section>
     <section class="box"><h3>${t('notices')}</h3>${notices.map(n => `<div class="li"><div class="grow"><b>${t(n.audit_log.action === 'view_limit' ? 'viewLimit' : 'ownChange', { who: n.audit_log.by_name })}</b><div class="mut">${esc(logText(n.audit_log))}, ${esc(when(n.audit_log.at))}</div></div><button class="b" data-do="read" data-id="${n.id}">${t('ok')}</button></div>`).join('') || `<p class="mut">${t('noticesNone')}</p>`}</section>`);
+  if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 }
 
 /* ---------- administravimas ---------- */
@@ -355,7 +368,7 @@ const DO = {
   boxAdd: addBox, boxLost: b => { const x = boxes.boxes.find(y => y.id === +b.dataset.id); confirmed('boxLost', { name: x.name, mission: x.mission_name }, async () => { try { await api.admin.boxLost(x.mission); toast(T('saved')); } catch (e) { toast(errT(e)); } await drawBoxes().catch(e => toast(errT(e))); }, true); },
   menu: b => { const m = b.parentElement, on = m.lastElementChild.hidden; closeMenus(m); m.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
   password: () => form(T('changePw'), field('pw', T('newPassword'), 'password', 'autocomplete="new-password"') + field('pw2', T('repeat'), 'password', 'autocomplete="new-password"'), T('save'), async () => { const bad = badPassword(); if (bad) return bad; await api.password($('pw').value); toast(T('pwDone')); }),
-  read: async b => { b.disabled = true; try { await api.noticeRead(+b.dataset.id); notices = await api.notices(); drawWork(); } catch (e) { b.disabled = false; toast(errT(e)); } },
+  read: async b => { b.disabled = true; try { await api.noticeRead(+b.dataset.id); notices = await api.notices(); paintWork(); } catch (e) { b.disabled = false; toast(errT(e)); } },
   pick: b => { picked = b.dataset.id; drawPeople(false); }, invite: () => editPerson(), edit: () => editPerson(current()), view: () => view(current()),
   level: b => setLevel(b.dataset.m, +b.dataset.l),
   toggle: () => { const p = current(); confirmed(p.active ? 'off' : 'on', { name: nameOf(p) }, () => change(() => api.admin.setActive(team.id, p.user_id, !p.active)), p.active); },
