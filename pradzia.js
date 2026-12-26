@@ -182,9 +182,9 @@ const LINE = {
   docs: x => [N(x.late ? 'day.docsLate' : 'day.docs', x.n), []], lots: x => [N(x.late ? 'day.lotsLate' : 'day.lots', x.n), []],
   own: x => [Y(x.late ? 'ownLate' : 'own', { name: x.text || T('sit.man.kinds')[x.kind] || x.kind }), []], need: x => [Y('need', { name: x.text || T('sit.man.kinds')[x.kind] || x.kind }), []],
 };
-const goTo = (x, links) => ['task', 'go'].includes(x.k) ? `vykimas.html#${encodeURIComponent(x.ref)}/${x.no}/${x.k === 'go' ? 'kelias' : 'darbai'}` : x.mod === 'mis' ? 'misijos.html#' + encodeURIComponent(x.ref) : links[x.mod];
+const goTo = (x, links) => x.mod === 'mis' && !x.ref ? '' : ['task', 'go'].includes(x.k) ? `vykimas.html#${encodeURIComponent(x.ref)}/${x.no}/${x.k === 'go' ? 'kelias' : 'darbai'}` : x.mod === 'mis' ? 'misijos.html#' + encodeURIComponent(x.ref) : links[x.mod];
 function drawDay(d, links, see) {
-  const { today, undated } = d.days, all = d.days.items.filter(x => see.includes(x.mod)), of = iso => all.filter(x => x.d === iso), days = Array.from({ length: 14 }, (_, i) => next(today, i));
+  const { today, undated } = d.days, all = d.days.items.filter(x => see.includes(x.mod) || x.me), of = iso => all.filter(x => x.d === iso), days = Array.from({ length: 14 }, (_, i) => next(today, i));
   if (!days.includes(chosen)) chosen = today;
   const now = of(today), n = now.filter(open).length, late = now.filter(x => x.late).length;
   const head = [n ? N('day.wait', n) : Y(now.some(work) ? 'allDone' : 'nothing'), Y('note'), late ? N('day.lateN', late) : ''];
