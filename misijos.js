@@ -9,7 +9,7 @@ const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, when = x => L.show(x, L.HOME);
 const stageName = s => T('mis.stages')[s]?.[0] || s;
 
-let access = null, team = null, stages = [], list = [], log = [], poll = null, brief = null, logOf = '', ready = null, closing = null;
+let access = null, team = null, stages = [], list = [], log = [], poll = null, brief = null, outs = null, logOf = '', ready = null, closing = null;
 const isAdmin = () => team.levels[M] === 3, open1 = () => list.find(x => x.id === location.hash.slice(1).split('/')[0]);
 /* misijos rotacijų langas: #<misija>/rotacijos */
 const onRots = () => location.hash.endsWith('/rotacijos');
@@ -39,9 +39,9 @@ async function load() {
   /* uždaryta misija tik skaitoma, todėl keitimo mygtukų nerodoma */
   list = all.map(x => closings[x.id] ? { ...x, level: Math.min(x.level, 1), closing: closings[x.id] } : x);
   const x = open1(), here = location.hash;
-  const [rows, answers, state, short, end] = await Promise.all([x ? api.missions.log(x.id) : [], x ? api.ready.poll(x.id) : null, onReady() ? api.ready.load(team.id) : null, x ? api.missions.brief(x.id) : null, x && (x.stage === 'po' || x.closing) ? api.missions.closing(x.id) : null]);
+  const [rows, answers, state, short, end, away] = await Promise.all([x ? api.missions.log(x.id) : [], x ? api.ready.poll(x.id) : null, onReady() ? api.ready.load(team.id) : null, x ? api.missions.brief(x.id) : null, x && (x.stage === 'po' || x.closing) ? api.missions.closing(x.id) : null, x && !window.EMT_CONFIG?.base ? api.outing.brief(x.id).catch(e => { console.warn(e); return null; }) : null]);
   if (location.hash !== here) return;
-  log = rows; poll = answers; brief = short; closing = end; logOf = x?.id || ''; ready = state; draw();
+  log = rows; poll = answers; brief = short; closing = end; outs = away; logOf = x?.id || ''; ready = state; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
 const quiet = () => { if (team && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
@@ -114,13 +114,14 @@ function reopenMission(x) {
     await api.missions.reopen(x.id, data.get('reason')); toast(T('mis.close.reopened')); await load();
   });
 }
-/* misijos dalys pagal grupes */
-const PARTS = { administravimas: ['rotacijos', 'dokumentai'], klinika: ['klinika'], logistika: ['inventorius', 'vykimas'] };
+/* misijos dalys pagal grupes; išvykos į misijos serverį dar nekeliauja, todėl jame nerodomos */
+const PARTS = { administravimas: ['rotacijos', 'dokumentai'], veikla: ['isvykos'], klinika: ['klinika'], logistika: ['inventorius', 'vykimas'] };
 function parts(x) {
-  const id = esc(x.id), href = { rotacijos: `#${id}/rotacijos`, inventorius: `inventorius.html#m/${id}` }, can = k => k === 'inventorius' ? APLIKACIJOS(team).some(a => a.id === 'inv' && a.href) : !ISJUNGTA(team, { klinika: 'kli', vykimas: 'vyk', dokumentai: 'dok' }[k]);
+  const id = esc(x.id), href = { rotacijos: `#${id}/rotacijos`, inventorius: `inventorius.html#m/${id}` }, can = k => k === 'isvykos' ? !window.EMT_CONFIG?.base : k === 'inventorius' ? APLIKACIJOS(team).some(a => a.id === 'inv' && a.href) : !ISJUNGTA(team, { klinika: 'kli', vykimas: 'vyk', dokumentai: 'dok' }[k]);
   return `<div class="groups">${Object.entries(PARTS).filter(([, list]) => list.some(can)).map(([g, list]) => `<section class="box"><h3>${esc(T('mis.partGroups')[g])}</h3><div class="plist">${list.filter(can).map(k => { const [name, about] = T('mis.partList')[k];
-    return `<a class="part" href="${href[k] || `${k}.html#${id}`}"><b>${esc(name)}</b><span class="mut">${esc(about)}</span>${k === 'rotacijos' && logOf === x.id ? brief.rotations.map(r => `<span class="rline"><b>${p('rot', { n: r.no })}</b> ${esc(rotState(r))}${r.asks ? ` <span class="tag soon">${m('rots.asks', { n: r.asks })}</span>` : ''}</span>`).join('') : ''}</a>`; }).join('')}</div></section>`).join('')}</div>`;
+    return `<a class="part" href="${href[k] || `${k}.html#${id}`}"><b>${esc(name)}</b><span class="mut">${esc(about)}</span>${k === 'rotacijos' && logOf === x.id ? brief.rotations.map(r => `<span class="rline"><b>${p('rot', { n: r.no })}</b> ${esc(rotState(r))}${r.asks ? ` <span class="tag soon">${m('rots.asks', { n: r.asks })}</span>` : ''}</span>`).join('') : ''}${k === 'isvykos' && logOf === x.id && outs ? outLine() : ''}</a>`; }).join('')}</div></section>`).join('')}</div>`;
 }
+const outLine = () => `<span class="rline">${m('outNow', { n: outs.out })}${outs.help ? ` <span class="tag">${m('outHelp', { n: outs.help })}</span>` : ''}${outs.late ? ` <span class="tag">${m('outLate', { n: outs.late })}</span>` : ''}${outs.asked ? ` <span class="tag soon">${m('outAsked', { n: outs.asked })}</span>` : ''}</span>`;
 /* ---------- rotacijos ---------- */
 const rotState = r => r.gone ? T('mis.rots.gone', { date: L.show(r.gone, L.HOME).slice(0, 10), n: r.have }) : r.status === 'draft' ? T('mis.rots.' + (r.have ? 'forming' : 'empty'), { n: r.have, all: brief.need }) : T('mis.rots.' + r.status, { n: r.have });
 function drawRots(x) {
@@ -283,6 +284,8 @@ function logText({ action, detail: d }) {
   if (d.closing) return T('mis.close.logs.' + d.closing.what) + (d.closing.note ? `: ${d.closing.note}` : '');
   if (d.team) return T('mis.teamLogs.' + d.team.what, { ...d.team, doc: d.team.doc || T('empty') });
   if (d.trip) return T('mis.tripLogs.' + d.trip.what, d.trip);
+  if (d.outing) return T('mis.outingLogs.' + d.outing.what, d.outing);
+  if (d.duty) return T('mis.dutyLogs.' + d.duty.what, d.duty);
   if (action === 'callout') return T('mis.logs.callout', { what: ways(d.channels), n: d.people });
   if (action === 'rotation') return T('mis.logs.' + (d.new ? 'rotationNew' : 'rotation'), { n: d.no, from: d.from || '…', to: d.to || '…' });
   return T('mis.logs.' + action, { from: stageName(d.from), to: stageName(d.to), what: action === 'edited' ? Object.keys(d).map(k => {

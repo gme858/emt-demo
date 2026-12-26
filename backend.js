@@ -234,6 +234,16 @@ window.EMT = (() => {
       item: async (item, version, p) => ok(await sb.rpc('trip_save_item', { p_item: item, p_version: version, p })),
       task: async (task, version, p) => ok(await sb.rpc('trip_save_task', { p_task: task, p_version: version, p })),
     },
+    /* išvykos į užduotis misijos metu */
+    outing: {
+      state: async id => ok(await sb.rpc('outing_state', { p_id: id })),
+      brief: async id => ok(await sb.rpc('outing_brief', { p_id: id })),
+      events: async outing => ok(await sb.rpc('outing_events', { p_outing: outing })),
+      save: async (id, outing, version, p, ask) => ok(await sb.rpc('outing_save', { p_id: id, p_outing: outing, p_version: version, p, p_ask: ask })),
+      act: async (outing, what, p) => ok(await sb.rpc('outing_act', { p_outing: outing, p_what: what, p })),
+      duty: async (id, what, user, duty) => ok(await sb.rpc('duty_act', { p_id: id, p_what: what, p_user: user, p_duty: duty })),
+      rules: async (id, version, p) => ok(await sb.rpc('outing_save_rules', { p_id: id, p_version: version, p })),
+    },
     folders: {
       mine: async () => ok(await sb.rpc('folder_missions')),
       template: async team => ok(await sb.rpc('folder_template', { p_team: team })),
