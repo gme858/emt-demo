@@ -345,6 +345,8 @@ Bandymai: `supabase/tests/klinika.sql`.
 - `mission_incidents` ir `mission_incident_notes`: pirmas pranešimas nekeičiamas, tik papildomas. Visus incidentus mato misijos vadovas, pavaduotojas ir saugumo karininkas (jiems rodoma ir „Mano darbuose“), pranešęs narys – savo. Kol vadovas nepaskirtas, juos mato modulio administratorius. Uždarant misiją matomas tik neužbaigtų skaičius.
 - `report = true` įrašai rodomi skyriuje „Dienos ataskaitai“, kol kas tik kopijavimui.
 - Žinučių sistema nesiunčia. Į misijos serverį registras dar nekeliauja (`EMT_CONFIG.base`).
+- Pagal SOP formas (migracija `20270723000000_registro_formos.sql`): laiškai numeruojami atskirai gauti ir išsiųsti (išimto numeris neatiduodamas), susitikimas turi vietą, trukmę, vedusį žmogų ir kito laiką. Incidento sužeistieji, žala ir liudytojai pildomi vėliau per `incident_form`, kiekvienas pakeitimas lieka eigoje (`what = 'form'`).
+- Spausdinama: incidento ataskaita (ANNEX7), susitikimo protokolas (ANNEX55), visos misijos žurnalas (ANNEX53, `event_book`, tik matantiems visą registrą; incidentų jame nėra). Formų antraštės angliškos, turinys toks, koks įrašytas.
 - Bandymai: `supabase/tests/registras.sql`.
 
 ## Misijos serveris (bazėje be interneto)
