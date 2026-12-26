@@ -138,20 +138,20 @@ function panel(o) {
   if (o.state === 'out') {
     body = `<p>${s('until', { at: short(o.back_at) })}</p>${o.help_at ? `<p class="tip warn">${s('helpOn', { at: hm(o.help_at) })}</p>` : ''}${o.recall_at ? `<p class="tip warn">${s('recallOn')} ${esc(o.recall_note)}</p>` : ''}
       ${o.reported_at ? `<p class="tip">${s('reported', { at: hm(o.reported_at) })}</p>` : `<p><b>${new Date(dueAt(o)) > now() ? s('next', { at: hm(dueAt(o)) }) : s('nextNow')}</b></p>`}
-      <div class="go2">${o.recall_at && !o.recall_ok_at ? btn('recalled', V('recalled'), 'p wide', o.id) : o.reported_at ? '' : btn('ok', V('ok'), 'p wide', o.id)}${o.reported_at ? '' : btn('report', V('report'), 'g', o.id)}${btn('later', V('delay'), '', o.id)}${o.help_at ? '' : btn('help', V('help'), 'c', o.id)}</div>`;
+      <div class="go2">${o.recall_at && !o.recall_ok_at ? btn('recalled', V('recalled'), 'p wide', o.id) : o.reported_at ? '' : btn('ok', V('ok'), 'p wide', o.id)}${o.reported_at ? '' : btn('report', V('report'), 'g', o.id)}${btn('later', V('delay'), '', o.id)}${o.help_at ? '' : btn('help', V('help'), 'c', o.id)}</div>${byCar(o) ? `<div class="go2 pair">${btn('car', V('car.title'), '', o.id)}${btn('crash', V('crash'), 'bad', o.id)}</div>` : ''}`;
   } else {
     body = `<p>${esc(`${clock(o.leave_at)}, ${V('until', { at: short(o.back_at) })}`)}</p>${o.state === 'asked' ? `<p class="tip">${s('waitPermit')}</p>` : ''}
-      <div class="go2">${me && !me.kit_at ? btn('kit', V('kit'), 'p', o.id) : ''}${needCar(o) ? btn('car', V('car.go'), 'p', o.id) : ''}${o.state === 'allowed' && !open.length && !needCar(o) && (!badCar(o) || desk()) ? btn('left', V('leave'), 'p wide', o.id) : ''}</div>${o.state === 'allowed' && !open.length ? needCar(o) ? `<p class="mut" style="margin-top:10px">${s('car.leave')}</p>` : badCar(o) && !desk() ? `<p class="tip warn">${t('errors.car_fault')}</p>` : '' : ''}${o.state === 'allowed' && open.length ? `<p class="mut" style="margin-top:10px">${s('leaveKit')} (${esc(open.map(p => p.name).join(', '))})</p>` : ''}`;
+      <div class="go2">${me && !me.kit_at ? btn('kit', V('kit'), 'p', o.id) : ''}${byCar(o) ? btn('car', V(o.car ? 'car.title' : 'car.go'), needCar(o) ? 'p' : '', o.id) : ''}${o.state === 'allowed' && !open.length && !needCar(o) && (!badCar(o) || desk()) ? btn('left', V('leave'), 'p wide', o.id) : ''}</div>${o.state === 'allowed' && !open.length ? needCar(o) ? `<p class="mut" style="margin-top:10px">${s('car.leave')}</p>` : badCar(o) && !desk() ? `<p class="tip warn">${t('errors.car_fault')}</p>` : '' : ''}${o.state === 'allowed' && open.length ? `<p class="mut" style="margin-top:10px">${s('leaveKit')} (${esc(open.map(p => p.name).join(', '))})</p>` : ''}`;
   }
   return `<section class="box me a${a}">${head}${body}</section>`;
 }
 /* automobilio patikra ir vietos vertinimas (SOP ANNEX87, ANNEX74) */
-const byCar = o => ['car', 'local'].includes(o.way), needCar = o => byCar(o) && D.rules.car_check && !o.car, carItems = o => Object.entries({ ...V('car.items'), ...(o.way === 'local' ? V('car.first') : {}) });
+const byCar = o => ['car', 'local'].includes(o.way), needCar = o => byCar(o) && D.rules.car_check && !o.car;
 const worry = (k, v) => v === (['crowd', 'weather'].includes(k) ? 'yes' : 'no'), badCar = o => o.car?.bad.length > 0, badNames = (o, bad) => bad.map(k => V('car.items')[k] || V('car.first')[k]).join('; ');
 const madeBy = x => `<p class="mut">${esc(x.by)}, ${esc(clock(x.at))}</p>`;
 function checks(o) {
-  const may = o.mine || desk(), mayCar = may && ['asked', 'allowed'].includes(o.state), maySite = may && ['plan', 'asked', 'allowed', 'out'].includes(o.state), c = o.car, p = o.site, bad = p ? Object.keys(V('site.items')).map(k => [k, p.answers[k]]).filter(([k, a]) => worry(k, a.v)) : [];
-  const car = byCar(o) && (c || o.state !== 'plan') ? `<section class="box"><div class="row"><h3 class="grow">${s('car.title')}</h3>${c ? tag(V(c.bad.length ? 'car.bad' : 'car.good', { n: c.bad.length }), c.bad.length ? 'soon' : 'good') : tag(V('car.none'), needCar(o) && mayCar ? 'soon' : 'none')}${mayCar ? btn('car', V(c ? 'car.again' : 'car.go'), c ? '' : 'p', o.id) : ''}</div>${c?.bad.length ? `<p><b>${s('car.badList')}:</b> ${esc(badNames(o, c.bad))}.</p><p><b>${s('car.why')}:</b> <span class="pre">${esc(c.note)}</span></p>` : ''}${c ? madeBy(c) : ''}</section>` : '';
+  const may = o.mine || desk(), mayCar = may && ['asked', 'allowed', 'out'].includes(o.state), mayCrash = byCar(o) && may && ['out', 'done'].includes(o.state), maySite = may && ['plan', 'asked', 'allowed', 'out'].includes(o.state), c = o.car, p = o.site, bad = p ? Object.keys(V('site.items')).map(k => [k, p.answers[k]]).filter(([k, a]) => worry(k, a.v)) : [];
+  const car = byCar(o) && (c || o.state !== 'plan') ? `<section class="box"><div class="row"><h3 class="grow">${s('car.title')}</h3>${c ? tag(V(c.bad.length ? 'car.bad' : 'car.good', { n: c.bad.length }), c.bad.length ? 'soon' : 'good') : tag(V('car.none'), needCar(o) && mayCar ? 'soon' : 'none')}${mayCar ? btn('car', V(c ? 'car.again' : 'car.go'), c ? '' : 'p', o.id) : ''}</div>${c?.bad.length ? `<p><b>${s('car.badList')}:</b> ${esc(badNames(o, c.bad))}.</p><p><b>${s('car.why')}:</b> <span class="pre">${esc(c.note)}</span></p>` : ''}${c ? madeBy(c) : ''}${mayCrash || o.crashes ? `<div class="row" style="margin-top:14px">${o.crashes ? `<a class="b go" href="registras.html#${esc(encodeURIComponent(route().id))}">${s('crashOpen')}</a>` : ''}${mayCrash ? btn('crash', V('crash'), 'bad', o.id) : ''}</div>` : ''}</section>` : '';
   const site = p || maySite ? `<section class="box"><div class="row"><h3 class="grow">${s('site.title')}</h3>${p ? tag(V(bad.length ? 'site.bad' : 'site.good', { n: bad.length }), bad.length ? 'soon' : 'good') : tag(V('site.none'), 'none')}${maySite ? btn('site', V(p ? 'site.again' : 'site.go'), '', o.id) : ''}</div>${bad.map(([k, a]) => `<p><b>${s('site.items.' + k)}: ${s('site.' + a.v).toLowerCase()}.</b> ${esc(a.note)}</p>`).join('')}${p?.note ? `<p class="pre">${esc(p.note)}</p>` : ''}${p ? madeBy(p) : ''}</section>` : '';
   return car + site;
 }
@@ -230,13 +230,8 @@ function kit(key) {
     return act(id, 'kit', { crew: p.id, missing, note: missing.length ? note : '' });
   });
 }
-function carCheck(id) {
-  const o = find(id), ticks = list => list.map(([k, x]) => `<label><input type="checkbox" name="good" value="${k}"><span>${esc(x)}</span></label>`).join('');
-  form(V('car.title'), `<p>${o.vehicle ? `<b>${esc(o.vehicle)}</b>. ` : ''}${s('car.tick')}</p><fieldset class="pick">${ticks(Object.entries(V('car.items')))}</fieldset>${o.way === 'local' ? `<fieldset class="pick"><legend><b>${s('car.firstTitle')}</b></legend>${ticks(Object.entries(V('car.first')))}</fieldset>` : ''}${area('note', V('car.reason'), '', 500)}`, V('car.save'), d => {
-    const good = d.getAll('good'), bad = carItems(o).map(([k]) => k).filter(k => !good.includes(k)), note = d.get('note').trim(); if (bad.length && !note) return `${bad.length > 3 ? V('car.left', { n: bad.length }) : `${V('car.badList')}: ${badNames(o, bad)}`}. ${T('errors.need_reason')}`;
-    return act(id, 'car', { way: o.way, vehicle: o.vehicle, bad, note });
-  });
-}
+const carCheck = id => { const o = find(id); PATIKRA.check({ vehicle: o.vehicle, first: o.way === 'local', skip: o.state === 'out' ? ['time'] : [] }, p => act(id, 'car', { way: o.way, ...p })); };
+const crash = id => { const o = find(id); PATIKRA.crash({ tz: tz(), now: now(), vehicle: o.vehicle, staff: o.people.map(p => p.name).join(', ') }, async p => { await api.event.incident(route().id, { ...p, outing: id }); await load(); toast(T('reg.crash.sent')); }); };
 function siteCheck(id) {
   const o = find(id), old = o.site?.answers || {};
   form(V('site.title'), `<p><b>${esc(o.place)}</b></p>${Object.entries(V('site.items')).map(([k, x]) => `<fieldset class="set" data-item="${k}"><legend><b>${esc(x)}</b></legend>${opts(k, [['yes', V('site.yes')], ['no', V('site.no')]], old[k]?.v)}<div${old[k] && worry(k, old[k].v) ? '' : ' hidden'} style="margin-top:8px">${field('note_' + k, V('site.note'), old[k]?.note, 'maxlength="300"')}</div></fieldset>`).join('')}${area('note', V('noteOpt'), o.site?.note)}`, V('site.save'), d => {
@@ -300,7 +295,7 @@ const dutyAct = async (what, user = null, id = null) => { await api.outing.duty(
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const of = b => find(b.dataset.id);
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), settings, rules, awayRules, arrange, add: () => editOuting(), edit: b => editOuting(b.dataset.id), kit: b => kit(b.dataset.id), car: b => carCheck(b.dataset.id), site: b => siteCheck(b.dataset.id), left,
+  start, out: () => api.signOut(), close: () => dlg.close(), settings, rules, awayRules, arrange, add: () => editOuting(), edit: b => editOuting(b.dataset.id), kit: b => kit(b.dataset.id), car: b => carCheck(b.dataset.id), crash: b => crash(b.dataset.id), site: b => siteCheck(b.dataset.id), left,
   allow: b => { const o = of(b); withNote(o, 'allow', V('permitSure'), `<p>${s('permitText', { place: o.place, n: o.people.length, at: short(o.back_at) })}</p>${o.why ? `<p class="tip warn">${s('needLead.' + o.why)}</p>` : ''}`, V('noteOpt'), V('permit')); },
   refuse: b => withNote(of(b), 'refuse', V('refuse') + '?', '', V('reason'), V('refuse'), 'c', true),
   cancel: b => { const o = of(b); withNote(o, 'cancel', V('cancel') + '?', `<p>${s(o.state === 'out' ? 'recallText' : 'cancelText')}</p>`, V('reason'), V('cancel'), 'c', true); },

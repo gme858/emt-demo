@@ -251,6 +251,7 @@ window.EMT = (() => {
       mark: async (leg, version, what, at) => ok(await sb.rpc('trip_mark_leg', { p_leg: leg, p_version: version, p_what: what, p_at: at })),
       info: async (id, no, version, text, limit) => ok(await sb.rpc('trip_save_info', { p_id: id, p_no: no, p_version: version, p_info: text, p_limit: limit })),
       bag: async (id, no, crew, bag, version, p) => ok(await sb.rpc('trip_save_bag', { p_id: id, p_no: no, p_crew: crew, p_bag: bag, p_version: version, p })),
+      check: async (leg, p) => ok(await sb.rpc('leg_check', { p_leg: leg, p_vehicle: p.vehicle, p_bad: p.bad, p_note: p.note })),
       pack: async (item, crew, has) => ok(await sb.rpc('trip_pack', { p_item: item, p_crew: crew, p_has: has })),
       add: async (id, no, kind, names) => ok(await sb.rpc('trip_add', { p_id: id, p_no: no, p_kind: kind, p_names: names })),
       item: async (item, version, p) => ok(await sb.rpc('trip_save_item', { p_item: item, p_version: version, p })),
