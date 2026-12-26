@@ -95,7 +95,7 @@ function drawCard(c) {
 /* ---------- nustatymai ---------- */
 const newId = () => crypto.randomUUID().slice(0, 8);
 function drawSettings() {
-  const can = state.level === 3; draft ||= structuredClone(state.setup);
+  const can = state.level === 3; draft ||= structuredClone(state.setup); draft.help ||= { name: '', phone: '', email: '' };
   const dis = can ? '' : ' disabled', lines = (list, k, i) => can ? `<div class="ops"><button type="button" class="b" data-do="move" data-l="${k}" data-i="${i}" data-by="-1"${i ? '' : ' disabled'}>${a('set.up')}</button><button type="button" class="b" data-do="move" data-l="${k}" data-i="${i}" data-by="1"${i < list.length - 1 ? '' : ' disabled'}>${a('set.down')}</button><button type="button" class="b bad" data-do="drop" data-l="${k}" data-i="${i}">${a('set.remove')}</button></div>` : '';
   const opt = (v, name, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(name)}</option>`, tick = (i, f, on) => `<label class="tick"><input type="checkbox" data-l="docs" data-i="${i}" data-f="${f}"${on ? ' checked' : ''}${dis}><span>${a('set.' + f)}</span></label>`;
   shell(`<a class="back" href="#">← ${a('all')}</a><div class="head"><h2>${a('set.title')}</h2><p class="mut">${a(can ? 'set.text' : 'set.view')}</p></div>
@@ -105,9 +105,10 @@ function drawSettings() {
       ${draft.docs.map((d, i) => `<div class="setrow"><div class="two2"><label>${a('set.name')}<input class="f" maxlength="120" data-l="docs" data-i="${i}" data-f="name" value="${esc(d.name)}"${dis}></label><label>${a('set.note')}<input class="f" maxlength="500" data-l="docs" data-i="${i}" data-f="note" value="${esc(d.note)}"${dis}></label>
         <label>${a('set.stage')}<select class="f" data-l="docs" data-i="${i}" data-f="stage"${dis}>${draft.stages.map(s => opt(s.id, s.name, s.id === d.stage)).join('')}</select></label><label>${a('set.type')}<select class="f" data-l="docs" data-i="${i}" data-f="type"${dis}>${Object.entries(T('atr.set.types')).map(([k, n]) => opt(k, n, k === d.type)).join('')}</select></label>
         <label>${a('set.kind')}<select class="f" data-l="docs" data-i="${i}" data-f="kind"${dis}>${opt('', T('atr.set.noKind'), !d.kind)}${[...new Set([...state.kinds, d.kind].filter(Boolean))].map(k => opt(k, state.kind_names?.[k] || T('kom.kinds')[k] || k, k === d.kind)).join('')}</select></label>
-        <label>${a('set.from')}<input class="f" type="date" data-l="docs" data-i="${i}" data-f="from" value="${esc(d.from)}"${dis}></label></div>
+        <label>${a('set.from')}<input class="f" type="date" data-l="docs" data-i="${i}" data-f="from" value="${esc(d.from)}"${dis}></label>${['why', 'wher', 'fits'].map(k => `<label>${a('set.' + k)}<input class="f" maxlength="500" data-l="docs" data-i="${i}" data-f="${k}" value="${esc(d[k])}"${dis}></label>`).join('')}</div>
         <div class="ticks">${tick(i, 'must', d.must)}${tick(i, 'dated', d.dated)}${tick(i, 'medic', d.medic)}${d.type === 'file' ? `<label class="tick"><input type="checkbox" data-paper="${i}"${d.paper ? ' checked' : ''}${dis}><span>${a('paper.set')}</span></label>` : ''}</div>${d.paper ? paperSet(d.paper, i, dis) : ''}${lines(draft.docs, 'docs', i)}</div>`).join('')}
       ${can && draft.stages.length ? `<button class="b" style="margin-top:14px" data-do="more" data-l="docs">${a('set.addDoc')}</button>` : ''}</section>
+    <section class="box"><h3>${a('set.help')}</h3><p class="mut" style="margin:-6px 0 12px">${a('set.helpText')}</p><div class="two2">${[['name', 'helpName', 120], ['phone', 'helpPhone', 25], ['email', 'helpEmail', 200]].map(([k, name, max]) => `<label>${a('set.' + name)}<input class="f" maxlength="${max}" autocomplete="off" data-p="help.${k}" value="${esc(draft.help[k])}"${dis}></label>`).join('')}</div></section>
     ${drawForm(can, opt)}
     <section class="box"><h3>${a('talk.set.title')}</h3><p class="mut" style="margin:-6px 0 12px">${a('talk.set.text')}</p><label>${a('talk.set.stage')}<select class="f" data-p="talk_stage"${dis}>${opt('', T('atr.talk.set.off'), !draft.talk_stage)}${draft.stages.map(s => opt(s.id, s.name, s.id === draft.talk_stage)).join('')}</select></label>
       ${draft.talk.map((q, i) => `<div class="setrow"><label>${i + 1}. ${a('talk.set.name')}<input class="f" maxlength="120" data-l="talk" data-i="${i}" data-f="name" value="${esc(q.name)}"${dis}></label><label>${a('talk.set.ask')}<textarea class="f" style="min-height:64px" maxlength="1000" data-l="talk" data-i="${i}" data-f="ask"${dis}>${esc(q.ask)}</textarea></label>${lines(draft.talk, 'talk', i)}</div>`).join('')}
@@ -121,6 +122,8 @@ const paperSet = (f, i, dis) => `<details data-part="paper${i}"${openPart === 'p
 let openPart = '';
 const CARD = ['phone', 'email', 'workplace', 'position', 'langs', 'kin1_name', 'kin1_rel', 'kin1_phone', 'kin2_name', 'kin2_rel', 'kin2_phone'];
 const cardName = m => (m.startsWith('kin') ? T('kom.kinN', { n: m[3] }) + ': ' : '') + T('kom.fields')[m];
+/* klausimai, nuo kurių gali priklausyti kitas tos pačios dalies klausimas */
+const asks = (part, q) => part.fields.filter(x => x !== q && x.type === 'select' && !x.when && x.label && x.options.length);
 function drawForm(can, opt) {
   const dis = can ? '' : ' disabled', f = draft.form, s = (key, v) => t('ank.set.' + key, v);
   const input = (p, name, v, max) => `<label>${s(name)}<input class="f" maxlength="${max}" data-p="${p}" value="${esc(v)}"${dis}></label>`, tick = (p, name, on) => `<label class="tick"><input type="checkbox" data-p="${p}"${on ? ' checked' : ''}${dis}><span>${s(name)}</span></label>`;
@@ -128,10 +131,11 @@ function drawForm(can, opt) {
   const question = (part, si) => (q, i) => { const p = `form.sections.${si}.fields.${i}`; return `<div class="setrow"><div class="two2">${input(p + '.label', 'label', q.label, 200)}${input(p + '.note', 'note', q.note, 500)}
     <label>${s('type')}<select class="f" data-p="${p}.type"${dis}>${Object.entries(T('ank.set.types')).map(([v, n]) => opt(v, n, v === q.type)).join('')}</select></label>
     ${!part.health && ['text', 'select'].includes(q.type) ? `<label>${s('map')}<select class="f" data-p="${p}.map"${dis}>${opt('', T('ank.set.noMap'), !q.map)}${CARD.map(m => opt(m, cardName(m), m === q.map)).join('')}</select></label>` : ''}</div>
-    ${['select', 'multi'].includes(q.type) ? `<label>${s('options')}<textarea class="f" data-p="${p}.options"${dis}>${esc(q.options.join('\n'))}</textarea></label>` : ''}${tick(p + '.must', 'must', q.must)}${ops(part.fields, i, `form.sections.${si}.fields`, q.label)}</div>`; };
+    ${['select', 'multi'].includes(q.type) ? `<label>${s('options')}<textarea class="f" data-p="${p}.options"${dis}>${esc(q.options.join('\n'))}</textarea></label>` : ''}${!q.must && asks(part, q).length ? `<label>${s('when')}<select class="f" data-p="${p}.when"${dis}>${opt('', T('ank.set.always'), !q.when)}${asks(part, q).flatMap(x => x.options.map(v => opt(JSON.stringify({ id: x.id, is: v }), T('ank.set.whenIs', { q: x.label, v }), q.when?.id === x.id && q.when.is === v))).join('')}</select></label>` : ''}${tick(p + '.must', 'must', q.must)}${ops(part.fields, i, `form.sections.${si}.fields`, q.label)}</div>`; };
   return `<section class="box"><h3>${s('title')}</h3><p class="mut" style="margin:-6px 0 12px">${s('text')}</p>
     <label>${s('stage')}<select class="f" data-p="form_stage"${dis}>${opt('', T('ank.set.off'), !draft.form_stage)}${draft.stages.map(x => opt(x.id, x.name, x.id === draft.form_stage)).join('')}</select></label>
     <label style="display:block;margin-top:12px">${s('consent')}<textarea class="f" style="min-height:64px" maxlength="2000" data-p="form.consent"${dis}>${esc(f.consent)}</textarea></label>
+    <label style="display:block;margin-top:12px">${s('prep')}<textarea class="f" style="min-height:64px" maxlength="500" data-p="form.prep"${dis}>${esc(f.prep)}</textarea></label>
     ${f.sections.map((x, i) => `<div class="setrow"><div class="two2">${input(`form.sections.${i}.name`, 'part', x.name, 80)}</div>${tick(`form.sections.${i}.health`, 'health', x.health)}
       <details data-part="${esc(x.id)}"${openPart === x.id ? ' open' : ''}><summary>${s('questions', { n: x.fields.length })}</summary>${x.fields.map(question(x, i)).join('')}${can ? `<button class="b" style="margin-top:14px" data-do="fmore" data-i="${i}">${s('addQuestion')}</button>` : ''}</details>${ops(f.sections, i, 'form.sections', x.name)}</div>`).join('')}
     ${can ? `<button class="b" style="margin-top:14px" data-do="fmore">${s('addPart')}</button>` : ''}</section>`;
@@ -139,10 +143,11 @@ function drawForm(can, opt) {
 const at = path => path.split('.').reduce((o, key) => o[key], draft);
 function setAt(x) {
   const keys = x.dataset.p.split('.'), f = keys.pop(), o = keys.length ? at(keys.join('.')) : draft;
-  o[f] = x.type === 'checkbox' ? x.checked : f === 'options' ? x.value.split('\n').map(v => v.trim()).filter(Boolean) : ['map', 'form_stage', 'talk_stage'].includes(f) ? x.value || null : x.value;
+  o[f] = x.type === 'checkbox' ? x.checked : f === 'options' ? x.value.split('\n').map(v => v.trim()).filter(Boolean) : f === 'when' ? x.value ? JSON.parse(x.value) : null : ['map', 'form_stage', 'talk_stage'].includes(f) ? x.value || null : x.value;
   if (f === 'health' && o.health) for (const q of o.fields) q.map = null;
   if (f === 'type' && !['text', 'select'].includes(o.type)) o.map = null;
-  if (['type', 'health'].includes(f)) { redraw(); document.querySelector(`[data-p="${x.dataset.p}"]`).focus({ preventScroll: true }); }
+  if (f === 'must' && o.must) delete o.when;
+  if (['type', 'health', 'must', 'when'].includes(f)) { redraw(); document.querySelector(`[data-p="${x.dataset.p}"]`).focus({ preventScroll: true }); }
 }
 async function saveSettings(b) {
   b.disabled = true;

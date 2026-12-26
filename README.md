@@ -172,6 +172,14 @@ Nario pažymėjimas: `pazymejimas.js` piešia abi puses (SVG, 54 × 85,6 mm) pag
 
 Personalo langai: `personalas.html` – apžvalga (nariai ir, turint teisę „Atranka“, kandidatai), `#nariai` ir `#nariai/<dokumentas>` – sąrašas (tik kam to dokumento trūksta), `#administravimas` – visiems bendri nustatymai (tik modulio administratorius, `crew_setup`, `save_doc_rule`). Komandos dokumentų taisyklės: `doc_kinds` yra bendros visoms komandoms, `doc_rules` – kuo komandos taisyklė skiriasi, komandos pridėtas dokumentas turi `doc_kinds.team_id`. Kode naudoti `private.team_kinds(komanda)`, ne `doc_kinds` tiesiogiai. Iki `from_on` dokumento trūkumas tik primenamas (būsena `laukiama`). Kandidatams tas pats dokumentas pridedamas į `selection_setup` su lauku `from`.
 
+### Paprasto žmogaus langai
+
+Kandidato (`kandidatas.html`) ir nario (`mano.html`) langai skirti žmonėms, kurie sistemos nepažįsta. Bendros dalys – `zmogus.js` ir `zmogus.css` (meniu, eilutė, svarbiausias darbas, failo pasirinkimas), tekstai `zm.*` faile `mano.tekstai.js`.
+
+- Viršuje visada vienas svarbiausias darbas su vienu mygtuku arba aiškus sakinys, kad daryti nieko nereikia. Sąraše spaudžiama visa eilutė, atskirų mygtukų joje nėra.
+- Meniu telefone apačioje, kompiuteryje viršuje. Langas parenkamas adresu po `#`, todėl veikia ir naršyklės „Atgal“.
+- Nariui be modulių teisių (`ZMOGUS.plain`) `mano` yra pradžios langas: `app` jį ten nukreipia. Kitiems pradžia nesikeičia. Kalba, tema ir slaptažodis – `app#nustatymai`.
+
 ### Mano profilis
 
 `mano.html` (`mano.js`, `mano.tekstai.js`) – paties nario langas: ar gali vykti, dokumentai, kontaktai, artimieji, mokymai, pažymėjimas. Atsidaro iš pradžios lango ir vardo meniu, kai paskyra susieta su nario kortele (`crew.user_id`). Migracija `20270815000000_mano_profilis.sql`.
@@ -214,11 +222,13 @@ Pokalbis (`pokalbis.js`, lentelė `interviews`): Atrankos nustatymuose parenkama
 - Pildomas prašymas: dokumentas su forma (`selection_setup.docs[].paper`, tekstas tik duomenų bazėje) kandidato puslapyje užpildomas, `prasymas.js` naršyklėje sukuria PDF (šriftas `lib/serif.js`), kandidatas jį pasirašo elektroniniu parašu arba ranka ir įkelia. Įrašyti duomenys į duomenų bazę nepatenka, saugomas tik įkeltas užšifruotas failas. Tikrinant rodoma, kas įrašyta PDF elektroninio parašo sertifikate (`PRASYMAS.signers`); paties parašo galiojimas netikrinamas.
 - Iš paskutinio etapo `make_member` sukuria narį Personale: perkelia kontaktus, priimtus dokumentus ir jų kopijas (`private.member_files`), paskyra lieka ta pati (`crew.user_id`).
 
+Kandidato langas (migracija `20270818000000_kandidato_langas.sql`): prie dokumento nustatymuose galima įrašyti `why` (kam reikia), `wher` (kur gauti), `fits` (kas tinka), o `selection_setup.help` – atranką vedančio žmogaus kontaktus, rodomus lange „Pagalba“.
+
 #### Pilna nario anketa
 
-Kandidatas ją pildo savo puslapyje dalimis nuo komandos pasirinkto etapo; vedantis atranką priima arba grąžina. Lentelė `member_forms`, funkcijos `my_form`, `check_my_form`, `store_form`, `candidate_form`, `check_form`, `crew_form`, `form_health`.
+Kandidatas ją pildo savo puslapyje nuo komandos pasirinkto etapo, dalis bet kuria tvarka (`kandidatas.html#anketa`), atsakymai išsaugomi pereinant tarp langų; vedantis atranką priima arba grąžina. Lentelė `member_forms`, funkcijos `my_form`, `check_my_form`, `store_form`, `candidate_form`, `check_form`, `crew_form`, `form_health`.
 
-- Dalys ir klausimai yra komandos nustatymas (`selection_setup`: `form`, `form_stage`), kode jų nėra. Klausimas su `map` tapus nariu įrašomas į nario kortelę.
+- Dalys ir klausimai yra komandos nustatymas (`selection_setup`: `form`, `form_stage`), kode jų nėra. Klausimas su `map` tapus nariu įrašomas į nario kortelę, su `when` rodomas tik nurodytai atsakius į kitą tos dalies klausimą, `prep` – ką pasiruošti.
 - Sveikatos dalys (`health`) saugomos atskirame stulpelyje (`sealed_health`). Jas mato tik turintys teisę „Narių sveikata“ (modulis `svk`, lygiai tik nemato ir mato), kurią duoda tik sistemos administratorius ir kuriai būtinas kodas iš telefono. Vedantis atranką mato tik tai, kad jos užpildytos. Kiekvienas atidarymas įrašomas į `candidate_log`.
 - Nutraukus atranką atsakymai ištrinami. Tapus nariu anketa lieka prie nario (`member_forms.crew_id`).
 - Rodymas bendras: `anketa.js`, tekstai `anketa.tekstai.js`.
@@ -512,4 +522,4 @@ Prie kiekvieno tiekėjo žymima užklausos būsena (nereikia, reikia susisiekti,
 
 ## Repozitorijos failai
 
-`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js`, `pradzia.*` – pradžios langas; `tekstai.js` – bendri tekstai; `kalba.js`, `kalbos/` – kalbos ir vertimai; `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `planai.*` – vietų planai; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).
+`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js`, `pradzia.*` – pradžios langas; `tekstai.js` – bendri tekstai; `kalba.js`, `kalbos/` – kalbos ir vertimai; `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `planai.*` – vietų planai; `zmogus.js`, `zmogus.css` – kandidato ir nario langų dalys; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).

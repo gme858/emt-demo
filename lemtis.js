@@ -100,6 +100,7 @@ async function start() {
     if (foreign()) { notices = await api.notices(); badge = null; profile = null; missions = []; trips = []; return route(); }
     /* narys iš pradžios lango atsidaro savo pažymėjimą; nepavykus jo gauti, langas veikia kaip įprasta */
     [badge, profile] = await Promise.all([api.crew.myBadge(false), api.profile.mine()].map(x => x.catch(e => (console.warn(e), null))));
+    if (toMine()) return;
     /* kandidatas teisių dar neturi, jo vieta – savo atrankos puslapis */
     if (!APLIKACIJOS(team).length && !badge && !profile && await api.selection.mine()) return location.replace('kandidatas.html');
     [notices] = await Promise.all([api.notices(), loadWork()]);
@@ -154,7 +155,7 @@ const canAsk = () => team.sys && !team.helper && !team.none && !window.EMT_CONFI
 const BOARD = { lenta: 'board', 'lenta-klausimai': 'asks', 'lenta-pasiulymai': 'ideas' };
 /* laukiantys klausimai, atsakymai ir pasiūlymai */
 const asked = () => !asks ? [] : [...asks.questions.map(x => ({ name: x.title, text: T('len.workAsk', { team: x.team }), href: '#lenta-klausimai' })), ...asks.answers.map(x => ({ name: x.title, text: T('len.workAnswer'), href: '#pagalba' })), ...asks.ideas ? [{ name: T('len.workIdeas', { n: asks.ideas }), text: '', href: '#lenta-pasiulymai' }] : []];
-const page = () => { const h = location.hash.slice(1); return access.platform && BOARD[h] ? 'board' : canAsk() && h === 'pagalba' ? 'ask' : access.platform && (h === 'aplinkos' || team.none) ? 'envs' : team.helper ? (h === 'zurnalas' ? 'log' : 'people') : h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : hasBoxes() && h === 'moduliai' ? 'modules' : hasBoxes() && h === 'isvaizda' ? 'look' : 'home'; };
+const page = () => { const h = location.hash.slice(1); return access.platform && BOARD[h] ? 'board' : canAsk() && h === 'pagalba' ? 'ask' : access.platform && (h === 'aplinkos' || team.none) ? 'envs' : team.helper ? (h === 'zurnalas' ? 'log' : 'people') : h === 'darbai' ? 'work' : h === 'nustatymai' ? 'set' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : hasBoxes() && h === 'moduliai' ? 'modules' : hasBoxes() && h === 'isvaizda' ? 'look' : 'home'; };
 
 /* wide – juosta per visą lango plotį virš turinio */
 function shell(title, body, wide = '') {
@@ -178,7 +179,10 @@ function tiles(list, live) {
 let home = null;
 /* kelios misijos: pasirinkta prisimenama, kol atidarytas naršyklės skirtukas; bazė pati grįžta prie įprastos, jei pasirinktos nebėra */
 const tripKey = () => 'lemtis-misija:' + team.id, loadHome = async () => { const x = await api.home.load(team.id, sessionStorage.getItem(tripKey())); return x && { ...x, off: team.off || [] }; };
+/* nariui be modulių teisių pradžia yra jo paties langas; „Mano darbai“ ir nustatymai lieka čia */
+const toMine = () => { const go = !!profile && !foreign() && ZMOGUS.plain(team) && page() === 'home'; if (go) location.replace('mano'); return go; };
 async function drawHome() {
+  if (toMine()) return;
   if (!home) shell(T('system'), `<p class="mut">${t('loading')}</p>`); else paintHome();
   try { await saving; const [next] = await Promise.all([loadHome(), loadWork()]); home = next && PRADZIA.any(next) ? next : false; }
   catch (e) { console.warn(e); if (home) toast(T('sit.old')); else home = false; }
@@ -554,7 +558,11 @@ addEventListener('change', e => {
   if (x.dataset.do === 'item') { const p = current(); change(() => api.admin.setItem(x.dataset.id, p.user_id, x.value === '' ? null : +x.value)); }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-function route() { Promise.resolve(({ home: drawHome, work: drawWork, people: drawPeople, log: drawLog, boxes: drawBoxes, modules: drawModules, look: drawLook, envs: drawEnvs, board: drawBoard, ask: drawAsk })[page()]()).catch(e => { console.error(e); toast(errT(e)); }); }
+/* nustatymai atskirame lange, kad juos rastų ir tas, kas vardo meniu neatsidaro */
+function drawSet() {
+  shell(T('prof.set'), `<div class="head"><a class="b" style="display:inline-flex;align-items:center;margin-bottom:12px;color:inherit;text-decoration:none" href="${profile ? 'mano#duomenys' : '#'}">← ${t('back')}</a><h2>${t('prof.set')}</h2></div><section class="box">${[['lang', 'lang.menu'], ['theme', 'isv.theme'], ['password', 'changePw']].map(([k, name]) => `<div class="li"><b class="grow">${t(name)}</b><button class="b" data-do="${k}" aria-label="${t('edit')}: ${t(name)}">${t('edit')}</button></div>`).join('')}</section>`);
+}
+function route() { Promise.resolve(({ home: drawHome, set: drawSet, work: drawWork, people: drawPeople, log: drawLog, boxes: drawBoxes, modules: drawModules, look: drawLook, envs: drawEnvs, board: drawBoard, ask: drawAsk })[page()]()).catch(e => { console.error(e); toast(errT(e)); }); }
 addEventListener('hashchange', () => { if (!team) return start(); route(); scrollTo(0, 0); });
 if (window.KODAS) KODAS.why = 'apl.codeWhy';
 start();
