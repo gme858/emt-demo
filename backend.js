@@ -148,7 +148,7 @@ window.EMT = (() => {
           })),
         };
       },
-      /* „LEMTis dėžės“; null – šioje aplinkoje dar neįjungtos */
+      /* „Misijos serveriai“; null – šioje aplinkoje dar neįjungti */
       boxes: async team => { const r = await sb.rpc('base_boxes', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
       boxSyncs: async team => { const r = await sb.rpc('base_syncs', { p_team: team }); return r.error?.code === 'PGRST202' ? {} : ok(r); },
       boxSyncsOlder: async (team, box, before) => ok(await sb.rpc('base_syncs_older', { p_team: team, p_box: box, p_before: before })),
@@ -170,8 +170,10 @@ window.EMT = (() => {
       tick: async (id, ver, done) => ok(await sb.rpc('home_tick', { p_task: id, p_version: ver, p_done: done })),
       save: async (team, l) => ok(await sb.rpc('save_home', { p_team: team, p_order: l.order, p_hidden: l.hidden, p_first: l.first || 'sit' })),
     },
-    /* „LEMTis dėžė“: kurio laiko duomenis žmogus mato; null – dėžės nėra arba jos čia neįjungtos */
+    /* Misijos serveris: kurio laiko duomenis žmogus mato; null – serverio nėra arba jie čia neįjungti */
     base: async id => { const r = await sb.rpc('base_state', { p_id: id }); return r.error?.code === 'PGRST202' ? undefined : ok(r); },
+    /* prašymas perduoti misiją misijos serveriui („perimti“), grąžinti („grazinti“) arba atšaukti (null) */
+    baseAsk: async (id, want) => ok(await sb.rpc('base_ask', { p_id: id, p_want: want })),
     /* misijos: mission_stages laiko etapų eilę, keičiama tik duomenų bazės funkcijomis */
     missions: {
       stages: async () => ok(await sb.from('mission_stages').select('id').order('sort')).map(s => s.id),
@@ -292,6 +294,12 @@ window.EMT = (() => {
       save: async (team, id, from, p) => ok(await sb.rpc('save_candidate', { p_team: team, p_id: id, p_from: from, p })),
       stage: async (id, from, to) => ok(await sb.rpc('set_candidate_stage', { p_id: id, p_from: from, p_to: to })),
       end: async (id, on) => ok(await sb.rpc('end_candidate', { p_id: id, p_on: on })),
+      talk: {
+        plan: async (id, version, p) => ok(await sb.rpc('plan_talk', { p_id: id, p_version: version, p })),
+        skip: async (id, version, reason) => ok(await sb.rpc('skip_talk', { p_id: id, p_version: version, p_reason: reason })),
+        miss: async (id, version) => ok(await sb.rpc('miss_talk', { p_id: id, p_version: version })),
+        save: async (id, version, p, done) => ok(await sb.rpc('save_talk', { p_id: id, p_version: version, p, p_done: done })),
+      },
       invite: async id => ok(await sb.rpc('invite_candidate', { p_id: id })),
       check: async (id, doc, version, good, until, comment) => ok(await sb.rpc('check_candidate_doc', { p_id: id, p_doc: doc, p_version: version, p_ok: good, p_until: until || null, p_comment: comment })),
       file: (id, doc) => safe('candidate_file', { p_id: id, p_doc: doc }),

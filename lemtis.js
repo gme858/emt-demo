@@ -104,6 +104,9 @@ const WORK = {
 };
 const toApprove = () => Object.entries(WORK).flatMap(([id, read]) => (work?.[id] || []).map(x => ({ module: id, ...read(x) })));
 
+/* pokalbiai su kandidatais: skaičiuojami tik tie, kur dabar reikia ką nors padaryti */
+const talks = () => work?.talks || [], talksDue = () => talks().filter(x => x.plan || x.due);
+const talkAt = x => new Intl.DateTimeFormat('lt-LT', { timeZone: 'Europe/Vilnius', dateStyle: 'short', timeStyle: 'short' }).format(new Date(x));
 const openTasks = () => (work?.tasks || []).filter(x => !x.done), waitCount = () => toApprove().reduce((n, x) => n + x.n, 0);
 /* varnelė rodoma iškart, po to sąrašas paimamas iš bazės */
 async function workTick(id, on) {
@@ -115,13 +118,13 @@ async function workTick(id, on) {
 /* ---------- langai ---------- */
 const canAdmin = id => team.sys || team.levels[id] === 3;
 const isAdmin = () => team.sys || Object.values(team.levels).includes(3);
-/* dėžes tvarko sistemos administratorius ir tik debesyje */
+/* serverius tvarko sistemos administratorius ir tik debesyje */
 const hasBoxes = () => team.sys && !window.EMT_CONFIG?.base;
 const page = () => { const h = location.hash.slice(1); return h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : 'home'; };
 
 /* wide – juosta per visą lango plotį virš turinio */
 function shell(title, body, wide = '') {
-  const here = page(), n = notices.length + waitCount() + openTasks().length, cur = on => on ? ' aria-current="page"' : '';
+  const here = page(), n = notices.length + waitCount() + openTasks().length + talksDue().length, cur = on => on ? ' aria-current="page"' : '';
   const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
   $('app').innerHTML = `<header class="top">
     <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
@@ -150,7 +153,7 @@ async function drawHome() {
 function paintHome() {
   const list = APLIKACIJOS(team), links = { ...Object.fromEntries(list.map(a => [a.id, a.href])), man: badge ? 'mano' : null }, key = document.activeElement?.dataset?.key;
   const scene = home ? PRADZIA.draw(home, links) : null, rest = scene ? list.filter(a => !scene.shown.includes(a.id)) : list;
-  const checks = waitCount(), tasks = openTasks().length, waits = [checks && t('waitingChecks', { n: checks }), tasks && t('waitingTasks', { n: tasks }), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
+  const checks = waitCount(), tasks = openTasks().length, waits = [checks && t('waitingChecks', { n: checks }), tasks && t('waitingTasks', { n: tasks }), talksDue().length && t('waitingTalks', { n: talksDue().length }), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
   const wait = waits.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${waits.join(', ')}</span></a>` : '';
   const mine = badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : '';
   const own = missions.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${missions.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : '';
@@ -183,6 +186,7 @@ function paintWork() {
   const list = toApprove(), key = document.activeElement?.dataset?.key;
   shell(T('work'), `<div><h2>${t('workTitle')}</h2><p class="mut">${t('workText')}</p></div>
     <section class="box"><h3>${t('approvals')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : list.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t('workCheck', { list: x.what.join(', ') })}</div><div class="mut">${esc([T('modules')[x.module][0], x.since && T('workSince', { date: when(x.since) })].filter(Boolean).join(', '))}</div></div><a class="b p lone" href="${esc(x.href)}" data-key="w${esc(x.href)}" aria-label="${t('workOpenOf', { name: x.name })}">${t('workOpen')}</a></div>`).join('') || `<p class="mut">${t('approvalsNone')}</p>`}</section>
+    ${talks().length ? `<section class="box"><h3>${t('talks')}</h3>${talks().map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t(x.missed ? 'talkMissed' : x.plan ? 'talkPlan' : x.due ? 'talkDue' : 'talkAt', { at: x.at && talkAt(x.at) })}</div>${x.plan ? '' : `<div class="mut">${esc([x.due ? T('talkAt', { at: talkAt(x.at) }) : '', x.remote ? T('talkRemote') : x.place].filter(Boolean).join(', '))}</div>`}</div><a class="b${x.plan || x.due ? ' p' : ''} go lone" href="atranka.html#${esc(encodeURIComponent(x.id))}" data-key="t${esc(x.id)}" aria-label="${t('workOpenOf', { name: x.name })}">${t('talkOpen')}</a></div>`).join('')}</section>` : ''}
     <section class="box"><h3>${t('tasks')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : (work?.tasks || []).map(x => `<div class="todo mine${x.done ? ' done' : ''}"><label><input type="checkbox" data-do="workTick" data-id="${esc(x.id)}" data-key="k${esc(x.id)}"${x.done ? ' checked' : ''}><span class="what"><b>${esc(x.name)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}<span class="mut">${x.late ? `<strong>${t('taskLate', { date: x.due })}</strong>, ` : x.due ? t('taskDue', { date: x.due }) + ', ' : ''}${esc(x.mission)}</span></span></label>${x.ref ? `<a class="go" href="vykimas.html#${esc(encodeURIComponent(x.ref))}/${x.no}/darbai" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('taskOpen')}</a>` : ''}</div>`).join('') || `<p class="mut">${t('tasksNone')}</p>`}</section>
     <section class="box"><h3>${t('notices')}</h3>${notices.map(n => `<div class="li"><div class="grow"><b>${t(n.audit_log.action === 'view_limit' ? 'viewLimit' : 'ownChange', { who: n.audit_log.by_name })}</b><div class="mut">${esc(logText(n.audit_log))}, ${esc(when(n.audit_log.at))}</div></div><button class="b" data-do="read" data-id="${n.id}">${t('ok')}</button></div>`).join('') || `<p class="mut">${t('noticesNone')}</p>`}</section>`);
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
@@ -293,8 +297,8 @@ async function drawLog(more) {
   shell(T('admin'), `${tabs('log')}<section class="box"><h2>${t('logTitle')}</h2><p class="mut" style="margin:4px 0 14px">${t('logText')}</p>${logRows.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b>: ${esc(logText(r))}${r.by_user && r.by_user === r.target && ['right', 'item_right'].includes(r.action) ? ` <span class="tag">${t('ownMark')}</span>` : ''}</span></div>`).join('') || `<p class="mut">${t('logNone')}</p>`}${logMore ? `<button class="b" data-do="older">${t('older')}</button>` : ''}</section>`);
 }
 
-/* ---------- „LEMTis dėžės“ ---------- */
-let boxes = null, oldSyncs = {};   /* oldSyncs: dėžė → { rows, more } – senesni įrašai, atverti paspaudus „Rodyti daugiau“ */
+/* ---------- „Misijos serveriai“ ---------- */
+let boxes = null, oldSyncs = {};   /* oldSyncs: serveris → { rows, more } – senesni įrašai, atverti paspaudus „Rodyti daugiau“ */
 async function drawBoxes() {
   if (!boxes) shell(T('admin'), tabs('boxes') + `<p class="mut">${t('loading')}</p>`);
   const [list, syncs] = await Promise.all([api.admin.boxes(team.id), api.admin.boxSyncs(team.id)]); boxes = list;
@@ -318,14 +322,25 @@ async function drawBoxes() {
     const quiet = (x.state === 'misijoje' || ready) && new Date(boxes.now) - new Date(x.seen_at) > 6e5, seen = x.seen_at ? when(x.seen_at) : T('boxes.never');
     const text = x.state === 'ruosiama' ? (ready ? b('ready', { at: x.fresh_at ? when(x.fresh_at) : T('boxes.never') }) : b('waitingFor', { at: when(x.made_at) })) : x.state === 'grizo' ? b('back', { at: when(x.back_at) }) : x.state === 'prarasta' ? b('lostAt', { at: when(x.back_at), seen })
       : `${b('seen', { at: seen })} ${x.waiting ? b('waiting', { n: x.waiting }) : quiet ? '' : b('synced')}${x.fresh_at ? ' ' + b('fresh', { at: when(x.fresh_at) }) : ''}`;
+    const act = x.state === 'ruosiama' ? 'take' : x.state === 'misijoje' ? 'give' : '', z = (k, v) => t('baze.' + k, v);
+    const asked = x.want ? `<div class="tip">${z(x.want === 'perimti' ? 'wantTake' : 'wantGive', { by: x.want_by })}</div>` : x.want_error === 'not_same' ? `<div class="tip"><b>${z('notSame')}</b></div>` : act && x.seen_at && x.can_ask === false ? `<div class="mut">${b('oldKit')}</div>` : '';
+    const buttons = (!act ? '' : x.want ? `<button class="b" data-do="boxAsk" data-id="${x.id}" data-act="undo">${z('undo')}</button>` : x.can_ask ? `<button class="b p" data-do="boxAsk" data-id="${x.id}" data-act="${act}">${z(act)}</button>` : '');
+    const who = (x.left_by ? ' ' + b('leftBy', { by: x.left_by }) : '') + (x.back_by ? ' ' + b('backBy', { by: x.back_by }) : '');
     return `<div class="li"><div class="grow"><b>${esc(x.name)}</b> <span class="tag st-${shown}">${b('states.' + shown)}</span>${x.spare && x.state === 'misijoje' ? ` <span class="mut">${b('spare')}</span>` : ''}
-      <div>${b('mission', { name: x.mission_name })}</div><div class="mut">${text}${x.patients ? ' ' + b('patients', { n: x.patients }) : ''}</div>${sync(x)}
+      <div>${b('mission', { name: x.mission_name })}</div><div class="mut">${text}${x.patients ? ' ' + b('patients', { n: x.patients }) : ''}${who}</div>${asked}${sync(x)}
       ${quiet ? `<div class="tip"><b>${b('quiet')}</b> ${b('quietNote')}</div>` : ''}</div>
-      ${['misijoje', 'ruosiama'].includes(x.state) ? `<button class="b" data-do="boxLost" data-id="${x.id}">${b('lost')}</button>` : ''}</div>`;
+      ${buttons}${['misijoje', 'ruosiama'].includes(x.state) ? `<button class="b" data-do="boxLost" data-id="${x.id}">${b('lost')}</button>` : ''}</div>`;
   };
   shell(T('admin'), `${tabs('boxes')}<section class="box"><div class="row"><h2 class="grow">${b('title')}</h2>${boxes ? `<button class="b p" data-do="boxAdd">${b('add')}</button>` : ''}</div><p class="mut" style="margin:4px 0 14px">${b('note')}</p>
     ${!boxes ? `<p>${b('off')}</p>` : boxes.boxes.map(row).join('') || `<p>${b('none')}</p>`}</section>`);
 }
+function boxAsk(id, act) {
+  const x = boxes.boxes.find(y => y.id === id), send = async want => { try { await api.baseAsk(x.mission, want); } catch (e) { toast(errT(e)); } await drawBoxes().catch(e => toast(errT(e))); };
+  if (act === 'undo') return send(null);
+  confirmed(act === 'take' ? 'boxTake' : 'boxGive', { name: x.name, mission: x.mission_name }, () => send(act === 'take' ? 'perimti' : 'grazinti'), true);
+}
+/* kol serveris prašymo neįvykdė, sąrašas pats atsinaujina */
+setInterval(() => { if (!document.hidden && page() === 'boxes' && !dlg.open && boxes?.boxes.some(x => x.want)) drawBoxes().catch(e => console.warn(e)); }, 1e4);
 async function syncsOlder(id, before) {
   const rows = await api.admin.boxSyncsOlder(team.id, id, before);
   oldSyncs[id] = { rows: [...(oldSyncs[id]?.rows || []), ...rows], more: rows.length === 50 };
@@ -386,6 +401,7 @@ const DO = {
   homeTrip: b => chooseTrip(b.dataset.id),
   homeStop: b => { PRADZIA.stopAt(b.dataset.id); paintHome(); },
   start, out: () => api.signOut(), close: () => dlg.close(), work: () => { location.hash = 'darbai'; }, older: () => drawLog(true).catch(e => toast(errT(e))),
+  boxAsk: b => boxAsk(+b.dataset.id, b.dataset.act),
   syncsOlder: b => { b.disabled = true; syncsOlder(+b.dataset.id, +b.dataset.before).catch(e => { b.disabled = false; toast(errT(e)); }); },
   logClear: () => { ZURNALAS.clear(); drawLog().catch(e => toast(errT(e))); },
   logSave: async b => { b.disabled = true; b.textContent = T('zur.saving'); try { toast(T('zur.saved', { n: await ZURNALAS.save(journal()) })); await drawLog(); } catch (e) { console.warn(e); toast(errT(e)); b.disabled = false; b.textContent = T('zur.save'); } },

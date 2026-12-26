@@ -1,4 +1,4 @@
-# „LEMTis dėžė“: viskas, ko reikia bazėje. Paleidžia lemtis.sh, reikšmės – .env faile.
+# „Misijos serveris“: viskas, ko reikia bazėje. Paleidžia lemtis.sh, reikšmės – .env faile.
 name: lemtis
 x-log: &log { driver: json-file, options: { max-size: 5m, max-file: "3" } }
 services:

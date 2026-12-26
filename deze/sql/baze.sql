@@ -1,4 +1,4 @@
--- „LEMTis dėžė“, bazės serverio pusė. Paleidžiama vieną kartą po bendra.sql.
+-- „Misijos serveris“, bazės serverio pusė. Paleidžiama vieną kartą po bendra.sql.
 create table deze.me (
   one boolean primary key default true check (one),
   box integer not null, name text not null, mission_id text not null, team_id text not null, patients boolean not null,
@@ -8,6 +8,8 @@ create table deze.me (
   sent_at timestamptz, error text, error_at timestamptz,
   -- fresh_check – kokius debesies duomenis dėžė turi, fresh_at – kada debesis paskutinį kartą patvirtino, kad jie naujausi
   fresh_check text, fresh_at timestamptz,
+  -- mygtuko prašymas: perimti arba grazinti; want_told – ar debesis apie jį jau žino, back_at – kada debesis patvirtino grąžinimą
+  want text check (want in ('perimti', 'grazinti')), want_by text, want_error text, want_told boolean not null default false, back_at timestamptz,
   missed_after bigint   -- atkurta iš kopijos: paskutinis kopijoje buvęs pakeitimas. Kol nesužinota, ko trūksta, nieko nesiunčiama
 );
 -- Pakeitimų eilė. Įrašas lieka ir išsiųstas, kad būtų galima patikrinti.
@@ -50,7 +52,7 @@ do $$ declare t deze.tables; n text; begin
     execute format('create trigger a_deze_lock before insert or update or delete on public.%I for each row execute function deze.base_lock(%L)', t.name, t.scope);
     execute format('create trigger z_deze_note after insert or update or delete on public.%I for each row execute function deze.base_note()', t.name);
   end loop;
-  foreach n in array array['teams', 'team_comp', 'crew', 'crew_cards', 'crew_docs', 'stock_checks', 'clinic_templates', 'rights', 'item_rights'] loop
+  foreach n in array array['teams', 'team_comp', 'mission_leads', 'crew', 'crew_cards', 'crew_docs', 'stock_checks', 'clinic_templates', 'rights', 'item_rights'] loop
     execute format('create trigger a_deze_cloud before insert or update or delete on public.%I for each statement execute function deze.base_cloud_only()', n);
   end loop;
 end $$;
@@ -90,6 +92,7 @@ begin
   end loop;
   insert into public.teams select * from jsonb_populate_record(null::public.teams, p -> 'team') on conflict (id) do update set name = excluded.name, lang = excluded.lang;
   perform deze.mirror('team_comp', case when jsonb_typeof(p -> 'comp') = 'object' then jsonb_build_array(p -> 'comp') end);
+  perform deze.mirror('mission_leads', case when jsonb_typeof(p -> 'lead') = 'object' then jsonb_build_array(p -> 'lead') end);
   -- narys gali turėti debesies paskyrą, kurios dėžėje nėra
   perform deze.mirror('crew', (select jsonb_agg(case when exists (select 1 from public.members m where m.user_id::text = x ->> 'user_id') then x else x || '{"user_id": null}' end) from jsonb_array_elements(p -> 'crew') x));
   perform deze.mirror('crew_docs', p -> 'docs');
@@ -107,10 +110,11 @@ end $$;
 -- Viskas vienu veiksmu: arba įrašoma visa misija, arba nieko. Vykdo dėžės administratorius (supabase_admin), nes išjungiami visi automatiniai veiksmai.
 -- Kol misija neperduota, kartojama kaskart, kai debesyje kas nors pasikeičia.
 create function deze.load(p jsonb) returns void language plpgsql set search_path = '' as $$
-declare d jsonb; r jsonb; mission text := p ->> 'mission'; n text;
+declare d jsonb; r jsonb; mission text := p ->> 'mission'; n text; was deze.me;
 begin
   if exists (select 1 from deze.me where state <> 'ruosiama') then raise exception 'box_not_empty'; end if;
   perform set_config('session_replication_role', 'replica', true);
+  select * into was from deze.me for update;
   delete from deze.outbox; delete from deze.me;
   for n in select name from deze.tables order by sort desc loop execute format('delete from public.%I', n); end loop;
   perform deze.put_team(p);
@@ -123,7 +127,8 @@ begin
   for n in select t.name from deze.tables t join information_schema.columns c on c.table_schema = 'public' and c.table_name = t.name and c.is_identity = 'YES' loop
     execute format('alter table public.%I alter column id restart with %s', n, (p ->> 'box')::bigint * 1000000000000 + 1);
   end loop;
-  insert into deze.me (box, name, mission_id, team_id, patients, fresh_check, fresh_at) values ((p ->> 'box')::int, p ->> 'name', mission, p -> 'team' ->> 'id', (p ->> 'patients')::boolean, p ->> 'check', now());
+  insert into deze.me (box, name, mission_id, team_id, patients, want, want_by, want_error, want_told, fresh_check, fresh_at) values ((p ->> 'box')::int, p ->> 'name', mission, p -> 'team' ->> 'id', (p ->> 'patients')::boolean,
+    was.want, was.want_by, was.want_error, coalesce(was.want_told, false), p ->> 'check', now());
 end $$;
 -- Misijos metu iš debesies ateina tik tai, kas tvarkoma debesyje; misijos įrašai neliečiami
 create function deze.refresh(p jsonb) returns void language plpgsql set search_path = '' as $$
@@ -142,10 +147,36 @@ create function public.base_state(p_id text) returns jsonb language plpgsql stab
 begin
   perform private.need(private.item_level(p_id) >= 1, 'mission_not_found');
   return (select jsonb_build_object('here', true, 'linked', m.box > 0, 'name', m.name, 'state', m.state, 'now', now(), 'sent_at', m.sent_at, 'fresh_at', m.fresh_at,
+    'mission', (select i.name from public.module_items i where i.id = p_id), 'may', m.box > 0 and deze.may(p_id), 'can_ask', true, 'want', m.want, 'want_by', m.want_by, 'want_error', m.want_error, 'back_at', m.back_at,
     'waiting', (select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl where o.sent_at is null and (m.patients or not t.patient))) from deze.me m where m.mission_id = p_id);
 end $$;
-revoke execute on function public.base_state(text) from public, anon;
-grant execute on function public.base_state(text) to authenticated;
+-- Misiją perduoti ir grąžinti gali jos vadovas ir sistemos administratorius
+create function deze.may(p_id text) returns boolean language sql stable security definer set search_path = '' as $$
+  select private.boss(p_id) or exists (select 1 from public.module_items i where i.id = p_id and i.module = 'mis' and private.is_sys(i.team_id))
+$$;
+-- Prašymas perduoti ar grąžinti misiją (null – atšaukti). Įvykdo siuntejas, kai yra ryšys.
+create function public.base_ask(p_id text, p_want text) returns void language plpgsql security definer set search_path = '' as $$
+declare m deze.me;
+begin
+  perform private.need(deze.may(p_id), 'denied');
+  select * into m from deze.me where mission_id = p_id for update;
+  perform private.need(m.box > 0 and m.state in ('ruosiama', 'misijoje') and (p_want is null or (p_want = 'perimti' and m.state = 'ruosiama') or (p_want = 'grazinti' and m.state = 'misijoje')), 'box_state');
+  update deze.me set want = p_want, want_by = case when p_want is not null then private.name_of(auth.uid()) end, want_error = null, want_told = false where mission_id = p_id;
+end $$;
+revoke execute on function public.base_state(text), public.base_ask(text, text) from public, anon;
+grant execute on function public.base_state(text), public.base_ask(text, text) to authenticated;
+create function deze.note() returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object('p_gen', gen, 'p_want', want, 'p_by', want_by, 'p_error', want_error) from deze.me where not want_told and state in ('ruosiama', 'misijoje')
+$$;
+-- Prieš grąžinant dėžė užrakinama. Palaukiama jau pradėtų įrašų; jei tarp jų buvo naujas, grąžina false ir pirma išsiunčiama.
+create function deze.finish_lock() returns boolean language plpgsql set search_path = '' as $$
+declare n text;
+begin
+  for n in select name from deze.tables order by sort loop execute format('lock table public.%I in share row exclusive mode', n); end loop;
+  if exists (select 1 from deze.outbox o join deze.tables t on t.name = o.tbl, deze.me m where o.sent_at is null and (m.patients or not t.patient)) then return false; end if;
+  update deze.me set state = 'grizo', back_at = null where state = 'misijoje';
+  return found;
+end $$;
 
 -- Kitas siuntinys: iki 200 pakeitimų ir ne daugiau kaip apie 4 MB (didesnis įrašas, pvz., su dokumento kopija, keliauja vienas).
 -- Pacientų įrašai be leidimo nesiunčiami, siunčiami tik dienos skaičiai.

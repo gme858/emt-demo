@@ -58,6 +58,7 @@ function draw() {
   $('app').innerHTML = `<header class="top"><h1>${a('title')}</h1><button class="b" data-do="out">${t('signOut')}</button></header><main style="max-width:860px">
     <div class="head"><h2>${a('hello', { name: me.name })}</h2><p class="mut">${a('team', { team: me.team })}</p></div>
     ${member ? `<section class="box can yes"><h3>${a('member')}</h3><p>${a('memberText')}</p></section>` : `<section class="box"><h3>${esc(now.name)}</h3><p>${esc(now.info)}</p></section>
+    ${me.talk ? window.POKALBIS.mine(me.talk) : ''}
     <section class="box"><h3>${a('todo')}</h3>${(['draft', 'back'].includes(me.form) ? formRow() : '') + todo.map(row).join('') || `<p class="mut">${a(me.form === 'sent' || me.docs.some(d => d.status === 'sent') ? 'allSent' : 'nothing')}</p>`}</section>
     ${rest.length || ['sent', 'ok'].includes(me.form) ? `<section class="box"><h3>${a('docs')}</h3>${['sent', 'ok'].includes(me.form) ? formRow() : ''}${rest.map(row).join('')}</section>` : ''}
     <section class="box"><h3>${a('path')}</h3><ol class="steps">${me.stages.map((s, i) => `<li class="${i < no ? 'was' : i === no ? 'now' : ''}"${i === no ? ' aria-current="step"' : ''}><span>${i + 1}</span><div class="grow"><b>${esc(s.name)}</b>${i < no ? a('done') : i === no ? a('nowTag') : ''}</div></li>`).join('')}</ol></section>`}</main>`;
@@ -194,7 +195,7 @@ function send(id) {
     dlg.close(); toast(T('atr.me.sent')); await start();
   };
 }
-const DO = { paper: b => openPaper(b.dataset.id), blank: () => getPaper(null), form: openForm, leave, prev: () => step(F.no - 1), goto: b => step(+b.dataset.i, b.dataset.id), start, out: () => api.signOut(), close: () => dlg.close(), send: b => send(b.dataset.id) };
+const DO = { talkIcs: () => window.POKALBIS.ics({ ...me.talk, uid: 'mano' }, T('atr.talk.icsMine', { team: me.team })), paper: b => openPaper(b.dataset.id), blank: () => getPaper(null), form: openForm, leave, prev: () => step(F.no - 1), goto: b => step(+b.dataset.i, b.dataset.id), start, out: () => api.signOut(), close: () => dlg.close(), send: b => send(b.dataset.id) };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'); if (b) DO[b.dataset.do](b); });
 addEventListener('focus', () => { if (me && !dlg.open && !F && !P) start(); });
 addEventListener('hashchange', () => { if (location.hash.startsWith('#k=')) start(); });
