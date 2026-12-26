@@ -438,12 +438,12 @@ function drawFollow() {
 }
 
 /* ---------- pacientui atiduodami lapai ---------- */
-const slipName = v => `${v.sl_dalys.map(p => K('opts').sl_dalys[p]).join(', ')} (${LAPAI.langs[v.sl_kalba]})`;
+const slipName = v => `${v.sl_dalys.map(p => K('opts').sl_dalys[p]).join(', ')} (${K('out.langs')[v.sl_kalba]})`;
 const slipBox = (c, edit) => `<section class="box"><div class="row"><h3 class="grow">${k('out.slip')}</h3>${edit ? `<button class="b" data-do="addSlip">${k('out.slipAdd')}</button>` : ''}</div>${[...(c.data.slips || [])].reverse().map(x => `<div class="ent${x.void ? ' void' : ''}"><div class="row"><b class="grow">${esc(slipName(x.v))}</b>${x.void ? '' : `<button class="b" data-do="slipPrint" data-id="${esc(x.id)}">${k('out.printAgain')}</button>`}</div><p class="mut">${esc(when(x.at))} · ${esc(x.by)} ${voidBtn('slip', x, edit)}</p>${voidNote(x)}</div>`).join('') || `<p class="mut" style="margin-top:8px">${k('out.slipNone')}</p>`}</section>`;
 function addSlip() {
   const c = card, d = c.data, P = c.parts.slip, f = id => P.find(x => x.id === id), key = newKey(), home = [...(d.rx || []), ...(d.given || []).filter(g => !g.v.v_rx)].filter(x => !x.void && x.v.v_kur === 'namo'), bare = home.filter(x => !['v_rytas', 'v_pietus', 'v_vakaras', 'v_naktis'].some(y => x.v[y])).map(x => x.v.v_vaistas), wound = (d.wounds || []).some(x => !x.void);
   const start = ['nuorasas', ...(home.length ? ['vaistai', 'salutinis'] : []), ...(wound ? ['zaizda'] : [])], src = { sl_diagnoze: d.diagnoze, sl_pagalba: d.care, sl_rekomendacijos: d.rekomendacijos }, wrap = (id, body) => `<div class="mdsg" id="s_${id}">${body}</div>`;
-  form(`${K('out.slip')}: ${titleOf(d.name, c.unknown_no)}`, `${choice('x_sl_kalba', labelOf('sl_kalba'), LAPAI.langs, 'lt', true)}${manyInput(f('sl_dalys'), start, f('sl_dalys').opts.filter(o => o !== 'vaistai' || home.length))}
+  form(`${K('out.slip')}: ${titleOf(d.name, c.unknown_no)}`, `${choice('x_sl_kalba', labelOf('sl_kalba'), K('out.langs'), 'lt', true)}${manyInput(f('sl_dalys'), start, f('sl_dalys').opts.filter(o => o !== 'vaistai' || home.length))}
     ${wrap('nuorasas', `<h3>${k('out.sum')}</h3><p class="mut">${k('out.sumNote')}</p>${Object.keys(src).map(id => fieldInput(f(id), src[id] ?? '')).join('')}`)}
     ${wrap('vaistai', bare.length ? `<p class="tip warn" style="margin:0">${k('out.bare', { list: bare.join(', ') })}</p>` : '')}
     ${wrap('zaizda', `<h3>${k('out.wound')}</h3><div class="two">${['sl_kartai', 'sl_dienos'].map(id => fieldInput(f(id))).join('')}${fieldInput(f('sl_kuo'))}</div>${manyInput(f('sl_rezimas'), ['sausa'])}${fieldInput(f('sl_zaizda'))}`)}
@@ -468,7 +468,7 @@ function fullCard(c) {
     ...['vital', 'test', 'wound', 'rx', 'given', 'vax', 'fluid', 'birth', 'death'].map(w => [K(['fluid', 'birth', 'death'].includes(w) ? 'life.' + w : w === 'rx' ? 'out.rx' : w === 'given' ? 'out.given' : partTexts(w) + '.title'), entries(w)]), [K('mds.title'), d.mds ? [[K('mds.cond'), d.mds.filter(n => n < 47).map(n => mdsName(n, c.mds)).join('; ')]] : []], [K('out.ctrl'), live(c, 'ctrls').map(x => [x.v.k_data, [x.v.k_kodel, x.v.k_kur].filter(Boolean).join('. ')])], [K('out.ref'), d.ref ? [[labelOf('r_kam'), d.ref.v.r_kam], [labelOf('r_priezastis'), d.ref.v.r_priezastis]] : []]].map(([n, r]) => [n, r.filter(x => x[1])]).filter(([, r]) => r.length) };
 }
 const printSlip = e => printSheet(LAPAI.slip(card, e, { ...sheetTools(), full: fullCard(card) }));
-const refPrint = () => form(K('out.print'), choice('lang', K('out.refSheet'), LAPAI.langs, 'en', true), K('out.printYes'), d => { const lang = d.get('lang'); setTimeout(() => printSheet(LAPAI.ref(card, lang, sheetTools()))); });
+const refPrint = () => form(K('out.print'), choice('lang', K('out.refSheet'), K('out.langs'), 'en', true), K('out.printYes'), d => { const lang = d.get('lang'); setTimeout(() => printSheet(LAPAI.ref(card, lang, sheetTools()))); });
 
 /* ---------- gimimai, mirtys, skysčiai ---------- */
 const live = (c, key) => (c.data[key] || []).filter(x => !x.void), deathOf = c => live(c, 'deaths')[0];
@@ -529,7 +529,7 @@ function drawLife() {
     ${box('deaths', regs.deaths, regs.deaths.map(x => one(x, [K('opts').m_kur[x.v.m_kur], who(x), x.v.m_priezastis].join(' · '))).join('') || `<p class="mut">${k('life.deathsNone')}</p>`, 'deaths')}
     ${box('births', regs.births, regs.births.map(x => one(x, [K(x.v.g_gyvas === 'taip' ? 'life.live' : 'life.still'), KALBA.low(K('opts').g_lytis[x.v.g_lytis]), x.v.g_svoris && `${KALBA.dec(x.v.g_svoris)} kg`, x.baby?.no].filter(Boolean).join(' · '))).join('') || `<p class="mut">${k('life.birthsNone')}</p>`, 'births')}`);
 }
-const askLang = (title, note, go) => form(title, `${note ? `<p>${esc(note)}</p>` : ''}${choice('lang', labelOf('sl_kalba'), LAPAI.langs, 'en', true)}`, K('out.printYes'), d => { const lang = d.get('lang'); setTimeout(() => printSheet(go(lang))); });
+const askLang = (title, note, go) => form(title, `${note ? `<p>${esc(note)}</p>` : ''}${choice('lang', labelOf('sl_kalba'), K('out.langs'), 'en', true)}`, K('out.printYes'), d => { const lang = d.get('lang'); setTimeout(() => printSheet(go(lang))); });
 const lifePrint = b => { const c = card, what = b.dataset.what, e = c.data[LISTS[what]].find(x => x.id === b.dataset.id); askLang(K('life.print.' + what), K('life.notOfficial'), lang => LAPAI[what](c, e, lang, { ...sheetTools(), age: what === 'death' && ageAtDeath(c, e.at) })); };
 const regPrint = b => { const kind = b.dataset.what; askLang(K('life.printReg'), '', lang => LAPAI.register(kind, regs[kind], lang, sheetTools())); };
 
