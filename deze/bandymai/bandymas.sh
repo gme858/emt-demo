@@ -14,7 +14,7 @@ paruosti() { # vardas, https, http
   local d=$W/$1; mkdir -p "$d"; tar -C "$src" --exclude=.git --exclude=node_modules --exclude=deze/.env --exclude=deze/raktai -cf - . | tar -C "$d" -xf -
   if [ -n "${PAPILDOMAI:-}" ]; then cp "$PAPILDOMAI" "$d/deze/docker-compose.override.yml"; fi
   if [ "$1" = debesis ]; then # tie patys konteineriai, tik su debesies puse ir atviru http prievadu
-    cat "$d/deze/sql/debesis.sql" "$d/deze/sql/debesis-istorija.sql" >"$d/deze/sql/baze.sql"; sed -i.b 's#^http://web:8000#:8000#' "$d/deze/Caddyfile"
+    cat "$d/deze/sql/debesis.sql" "$d/deze/sql/debesis-istorija.sql" "$d/deze/sql/debesis-istorija-visa.sql" >"$d/deze/sql/baze.sql"; sed -i.b 's#^http://web:8000#:8000#' "$d/deze/Caddyfile"
     sed -i.b 's#^    ports: \[\(.*\)\]#    ports: [\1, "8000:8000"]#' "$d/deze/docker-compose.yml"
   fi
   i "$1" env HTTPS_PORT="$2" HTTP_PORT="$3" SIUSTI_KAS=2 ./lemtis.sh idiegti lemtis.local >"$W/$1.log" 2>&1 || { cat "$W/$1.log"; echo "neįdiegta: $1"; }
@@ -122,6 +122,11 @@ ok "$(syncs "$M1" "dir = 'i_deze' and not first and items ? 'rotations' and not 
 ok "$(q debesis -c "select sum((items ->> 'patients')::int) from deze.syncs s join deze.boxes b on b.id = s.box where b.mission_id = '$M2'")|$(syncs "$M2" "items ? 'clinic_visits'")" '9|0' 'be leidimo istorijoje tik pacientų skaičius'
 yra "$(v debesis reg "select base_syncs('lt-emt')")" denied 'kiti istorijos nemato'
 ok "$(v debesis vadovas "select count(*) from jsonb_object_keys(base_syncs('lt-emt'))")" 2 'administratorius mato abiejų dėžių istoriją'
+q debesis -c "insert into deze.syncs (box, at, dir, items) overriding system value select b.id, now() - interval '1 day', 'i_deze', '{\"crew\": 1}' from deze.boxes b, generate_series(1, 260) where b.mission_id = '$M2'"
+B=$(q debesis -c "select id from deze.boxes where mission_id = '$M2'"); L=$(v debesis vadovas "select base_syncs('lt-emt') -> '$B' -> -1 ->> 'id'")
+ok "$(v debesis vadovas "select jsonb_array_length(base_syncs('lt-emt') -> '$B') || '|' || jsonb_array_length(x) || '|' || bool_and((y ->> 'id')::bigint < $L) from base_syncs_older('lt-emt', $B, $L) x, jsonb_array_elements(x) y group by x")" '20|50|true' 'senesni įrašai rodomi dalimis'
+q debesis -c "select deze.sync_note($B, 'is_dezes', '{\"crew\": 1}')" >/dev/null; ok "$(q debesis -c "select count(*) > 260 from deze.syncs where box = $B")" t 'istorija netrinama'
+yra "$(v debesis reg "select base_syncs_older('lt-emt', $B, 999999)")" denied 'kiti senesnių įrašų nemato'
 
 echo '== Nutrūksta ryšys'
 i debesis docker compose stop web >/dev/null 2>&1; for k in 1 2 3; do skubus deze1; done; sulaukti deze1 "select error is not null from deze.me" t

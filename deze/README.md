@@ -52,7 +52,7 @@ Kad prisijungtų telefonai, vietoj `localhost` nurodykite kompiuterio vardą tin
 
 Reikia „Docker Engine“ su „compose“ ir interneto pirmam įdiegimui. `./lemtis.sh idiegti lemtis.local` (galima kelis adresus per kablelį). Įsijungus kompiuteriui viskas pasileidžia savaime.
 
-Debesyje vieną kartą paleidžiami `sql/bendra.sql`, `sql/debesis.sql` ir `sql/debesis-istorija.sql`.
+Debesyje vieną kartą paleidžiami `sql/bendra.sql`, `sql/debesis.sql`, `sql/debesis-istorija.sql` ir `sql/debesis-istorija-visa.sql`. Sinchronizavimo istorija netrinama.
 
 | Komanda | Ką daro |
 |---|---|
