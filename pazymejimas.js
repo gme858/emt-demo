@@ -53,15 +53,24 @@ function front(b, wide) {
 }
 function back(b, wide) {
   const label = `Pažymėjimo nugarinė pusė. Numeris ${b.code || 'dar nesuteiktas'}`, right = wide ? 814 : 498, left = wide ? 452 : 42;
-  const row = (y, name, v) => `${text(left, y, 21, 400, MUT, name)}${text(right, y + 2, 27, 600, INK, v, 'text-anchor="end"')}<path d="M${left} ${y + 26}H${right}" stroke="#dde1da" stroke-width="1.5"/>`;
-  const rows = y => row(y, 'Member No.', b.code || '–') + row(y + 66, 'Issued', b.issued || '–') + row(y + 132, 'Valid until', b.until || '–');
-  const help = (x, y, max) => {
-    const [p, end] = b.emergency ? para(x, y + 34, b.emergency, 28, 700, RED, max) : ['', y - 14], y2 = end + 10;
-    return `${b.emergency ? text(x, y, 20, 600, INK, 'In an emergency, call:') + p : ''}${b.contact ? text(x, y2, 20, 600, INK, 'If found, please return to:') + para(x, y2 + 27, b.contact, 20, 400, INK, max)[0] : ''}`;
+  const row = (y, name, v) => `${text(left, y, 21, 400, MUT, name)}${text(right, y + 2, 27, 600, INK, v, 'text-anchor="end"')}<path d="M${left} ${y + 22}H${right}" stroke="#dde1da" stroke-width="1.5"/>`;
+  const rows = (y, step) => row(y, 'Member No.', b.code || '–') + row(y + step, 'Issued', b.issued || '–') + row(y + 2 * step, 'Valid until', b.until || '–');
+  /* pagalbos numeris ir grąžinimo adresas centruoti, dydžiai kaip rolės kortelėje; mažinami tik tada, kai ilgas tekstas netelpa iki juostų */
+  const help = (x, y, max, limit) => {
+    for (let k = 1; ; k -= .04) {
+      let out = '', at = y;
+      for (const [name, value, size, weight, color] of [['In an emergency, call:', b.emergency, 40, 700, RED], ['If found, please return to:', b.contact, 24, 400, INK]]) {
+        if (!value) continue;
+        const l = value.split('\n').flatMap(v => lines(v, size * k, weight, max));
+        out += text(x, at, 24 * k, 600, INK, name, MID) + l.map((v, i) => text(x, at + (12 + (i + 1) * size * 1.25) * k, size * k, weight, color, v, MID)).join('');
+        at += (12 + l.length * size * 1.25 + 50) * k;
+      }
+      if (at - 50 * k <= limit || k < .6) return out;
+    }
   };
-  if (wide) return svg(label, `${band(560, 596, -30, 420, GREEN, 108)}${band(742, 400, 30, 300, RED, 108)}${logo(b, 42, 42, 250, 97)}${para(42, 196, b.text, 22, 600, INK, 360)[0]}${rows(76)}${help(42, 312, 420)}`, true);
-  const [p1, y1] = para(42, 212, b.text, 23, 600, INK, 456), y2 = y1 + 40;
-  return svg(label, `${band(-60, 948, -30, 500, GREEN, 108)}${band(296, 694, 30, 420, RED, 108)}${logo(b, 42, 52, 250, 97)}${p1}${rows(y2)}${help(42, y2 + 196, 456)}`);
+  if (wide) return svg(label, `${band(560, 596, -30, 420, GREEN, 108)}${band(742, 400, 30, 300, RED, 108)}${logo(b, 42, 36, 232, 90)}${para(42, 164, b.text, 22, 600, INK, 370)[0]}${rows(64, 60)}${help(428, 288, 520, 500)}`, true);
+  const [p1, y1] = para(270, 174, b.text, 23, 600, INK, 456, MID);
+  return svg(label, `${band(-60, 948, -30, 500, GREEN, 108)}${band(296, 694, 30, 420, RED, 108)}${logo(b, 145, 40, 250, 97, 'xMid')}${p1}${rows(y1 + 20, 56)}${help(270, y1 + 208, 456, 680)}`);
 }
 /* misijos rolės kortelė: be nuotraukos, vardo ir numerio, todėl tinka bet kuriam tą rolę einančiam nariui.
    b: logo, contact, emergency */
