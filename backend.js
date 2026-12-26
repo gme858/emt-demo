@@ -256,6 +256,8 @@ window.EMT = (() => {
       addFile: (id, f) => safe('add_crew_file', { p_id: id, p_kind: f.kind || null, p_title: f.title || '', p_name: f.name, p_data: f.data }),
       dropFile: async file => ok(await sb.rpc('drop_crew_file', { p_file: file })),
       badge: async id => ok(await sb.rpc('crew_badge', { p_id: id })),
+      setup: async team => ok(await sb.rpc('crew_setup', { p_team: team })),
+      saveRule: async (team, kind, version, p) => ok(await sb.rpc('save_doc_rule', { p_team: team, p_kind: kind, p_version: version, p })),
       badges: async team => ok(await sb.rpc('team_badges', { p_team: team })),
       issueBadge: async (id, version, until) => ok(await sb.rpc('issue_badge', { p_id: id, p_version: version, p_until: until })),
       badgeCards: async team => ok(await sb.rpc('badge_cards', { p_team: team })),

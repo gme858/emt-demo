@@ -100,12 +100,12 @@ function zmones(r) {
     }).join('')}</section>` : ''}`;
 }
 function profile(p) {
-  const r = rot(), state = d => T('mis.ready.states')[d.state] ? T('mis.ready.states.' + d.state, { date: d.until }) : V(d.state), good = d => ['gerai', 'baigiasi', 'neturi'].includes(d.state);
+  const r = rot(), state = d => T('mis.ready.states')[d.state] ? T('mis.ready.states.' + d.state, { date: d.state === 'laukiama' ? d.from : d.until }) : V(d.state), good = d => ['gerai', 'baigiasi', 'neturi'].includes(d.state);
   return `<div class="head"><h2>${esc(p.name)}</h2><p class="mut">${esc([post(p.post), D.name, V('rot', { n: r.no })].join(' · '))}</p></div>
     <section class="box"><div class="row"><h3 class="grow">${s('bags')}</h3>${btn('bag', V('addBag'), p.bags.length ? '' : 'p')}</div><p class="mut">${s('bagsNote')}</p>${p.bags.map(b => `<div class="li"><span class="grow"><b>${s('bagKinds.' + b.kind)}</b><span class="mut">${esc([V('holds')[b.hold ? 'hold' : 'cabin'], b.note].filter(Boolean).join(' · '))}</span></span>${b.weight ? `<b>${esc(kg(b.weight))}</b>` : tag(V('notWeighed'), 'soon')}${btn('bag', V('edit'), '', b.id, ` aria-label="${s('edit')}: ${s('bagKinds.' + b.kind)}"`)}</div>`).join('')}
       ${p.bags.length ? `<p style="margin-top:12px"><b>${s('totals')}: ${esc(kg(bagSum(p)))}</b> ${over(p) ? tag(V('over', { n: num(r.info.limit) })) : ''}</p>` : ''}</section>
     <section class="box"><h3>${s('takes')}</h3>${itemsOf(p).length ? itemsOf(p).map(i => `<label class="tick"><input type="checkbox" data-do="pack" data-id="${esc(i.id)}" data-key="p${esc(i.id)}"${has(p, i) ? ' checked' : ''}><span>${esc(i.name)}${i.must ? '' : ` (${s('optional')})`}${i.note ? `<span class="mut">${esc(i.note)}</span>` : ''}</span></label>`).join('') : `<p class="mut">${s('noItems')}</p>`}</section>
-    <section class="box"><div class="row"><h3 class="grow">${s('docs')}</h3>${tag(V(p.ok ? 'ok' : 'bad'), p.ok ? 'good' : '')}</div><p class="mut">${s('docsNote')}</p>${p.docs.map(d => `<div class="li"><span class="grow">${esc(V('kinds')[d.kind] || d.kind)}</span>${tag(state(d), good(d) ? (d.state === 'baigiasi' ? 'soon' : 'good') : d.travel ? '' : 'soon')}</div>`).join('')}</section>`;
+    <section class="box"><div class="row"><h3 class="grow">${s('docs')}</h3>${tag(V(p.ok ? 'ok' : 'bad'), p.ok ? 'good' : '')}</div><p class="mut">${s('docsNote')}</p>${p.docs.map(d => `<div class="li"><span class="grow">${esc(d.name || V('kinds')[d.kind] || d.kind)}</span>${tag(state(d), good(d) ? (d.state === 'baigiasi' ? 'soon' : 'good') : d.travel ? '' : 'soon')}</div>`).join('')}</section>`;
 }
 function daiktai(r) {
   const n = i => r.people?.filter(p => itemsOf(p).includes(i)) || [];

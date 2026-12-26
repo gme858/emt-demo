@@ -50,7 +50,7 @@ window.TEKSTAI = {
     log: {
       right: '{target}, {module}: {from} → {to}', item_right: '{target}, {item}: {from} → {to}', sys_true: '{target}: paskirtas sistemos administratoriumi', sys_false: '{target}: nebe sistemos administratorius',
       active_true: '{target}: prieiga įjungta', active_false: '{target}: prieiga išjungta', person: '{target}: pakeisti duomenys ({change})', account_created: '{target}: sukurta paskyra', account_deleted: '{target}: ištrinta paskyra',
-      password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas', view_limit: '{target} pasiekė asmens dokumentų peržiūros ribą. Įsitikinkite, kad tai tikrai šis žmogus, o jei ne, išjunkite jo prieigą', selection_setup: 'pakeisti atrankos etapai arba dokumentų sąrašas',
+      password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas', view_limit: '{target} pasiekė asmens dokumentų peržiūros ribą. Įsitikinkite, kad tai tikrai šis žmogus, o jei ne, išjunkite jo prieigą', crew_setup: 'pakeisti Personalo dokumentų reikalavimai', selection_setup: 'pakeisti atrankos etapai arba dokumentų sąrašas',
     },
     boxes: {
       title: 'LEMTis dėžės', note: 'Serveriai, kurie misijos bazėje veikia be interneto. Kol misija dėžėje, čia ją galima tik peržiūrėti.', none: 'Dėžių dar nėra.', off: 'Šioje aplinkoje dėžės dar neįjungtos.',
@@ -128,8 +128,8 @@ window.TEKSTAI = {
         title: 'Parengtis', about: 'Ar komanda galėtų šiandien išvykti iš Lietuvos į misiją. Tai galioja nuolat, ne vienai misijai.', people: 'Tvarkingi dokumentai', of: '{n} iš {all}', none: 'nėra įrašų',
         need: 'Trūksta: {n}', allOk: 'Viskas tvarkoje', byRole: 'Pagal pareigas', docs: 'Dokumentai ir skiepai', docsNote: 'Tikrinama pagal galiojimo datą. Pasas turi galioti dar bent 6 mėn., kitaip narys vykti negali. Apie besibaigiantį pasą perspėjama likus 12 mėn.', openCrew: 'Tvarkyti Personale', openCard: 'Kortelė', docsHidden: 'Vardus ir dokumentus mato tik turintys teisę moduliui „Personalas“.',
         stockNote: 'Žymima ranka, kol nėra Inventoriaus modulio.', iranga: 'Įranga', atsargos: 'Vaistai ir atsargos', add: 'Pridėti', offTag: 'nebe komandoje',
-        kinds: { pasas: 'Pasas', skiepai: 'Skiepai', licencija: 'Medicinos licencija', sveikata: 'Sveikatos pažyma' },
-        states: { nera: 'nepateikta', pasibaiges: 'nebegalioja', atnaujinti: 'reikia atnaujinti', baigiasi: 'galioja iki {date}', trumpas: 'galioja iki {date}, mažiau nei 6 mėn.', be_datos: 'nenurodyta, iki kada galioja', gerai: 'gerai' }, item: 'Kas turi būti paruošta', note: 'Pastaba', done: 'Paruošta', remove: 'Pašalinti', removeSure: 'Ar tikrai pašalinti „{name}“?', by: '{by}, {date}',
+        kinds: { pasas: 'Pasas', skiepai: 'Skiepai', licencija: 'Medicinos licencija', sveikata: 'Sveikatos pažyma', vaikai: 'QR kodas darbui su vaikais', vairuotojo: 'Vairuotojo pažymėjimas', kontaktai: 'Artimųjų kontaktai', cv: 'CV' },
+        states: { nera: 'nepateikta', pasibaiges: 'nebegalioja', atnaujinti: 'reikia atnaujinti', baigiasi: 'galioja iki {date}', trumpas: 'galioja iki {date}, mažiau nei 6 mėn.', laukiama: 'reikės nuo {date}', be_datos: 'nenurodyta, iki kada galioja', gerai: 'gerai' }, item: 'Kas turi būti paruošta', note: 'Pastaba', done: 'Paruošta', remove: 'Pašalinti', removeSure: 'Ar tikrai pašalinti „{name}“?', by: '{by}, {date}',
       },
       poll: {
         title: 'Kas gali vykti', note: 'Klauskite iš karto kelioms rotacijoms. Atsakymą, gautą kitaip, įrašykite patys.', hidden: 'Vardus mato tik galintys keisti šią misiją.', rot: '{n} rotacija', noDates: 'datos nenurodytos', dates: 'Datos', add: 'Pridėti rotaciją', from: 'Nuo', to: 'Iki', can: 'Gali: {n}', canOf: '{name}: {n} iš {all}', canExtra: '{name}: {n}', lack: 'Dar trūksta', full: 'Visoms pareigoms žmonių užtenka.', rest: 'Negali: {no}, nežino: {maybe}, neatsakė: {wait}',

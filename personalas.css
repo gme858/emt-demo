@@ -1,5 +1,5 @@
 /* Personalas: papildo lemtis.css ir misijos.css */
-.filter{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.filter{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);align-items:end;gap:14px;margin-bottom:14px}
 .person{color:inherit;text-decoration:none}.person:hover b{text-decoration:underline}.person b{font-size:19px}.person .mut,.sub{display:block}
 .tag.none{background:var(--bg);color:var(--mut)}
 .can h3{margin:0}.can p{margin-top:6px}.can.yes{background:var(--pale)}.can.no{background:#fbe9df;color:#6e2600}
@@ -14,6 +14,10 @@ summary{font-weight:800;min-height:32px;cursor:pointer}
 .crop canvas{display:block;width:100%;aspect-ratio:1;touch-action:none;cursor:grab}.crop canvas:active{cursor:grabbing}.crop canvas:focus-visible{outline-offset:-3px}
 .crop i{position:absolute;inset:0;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 200px rgba(20,33,28,.6);pointer-events:none}
 .crop input{display:block;width:100%;min-height:44px;accent-color:var(--green)}
+a.rot{color:inherit;text-decoration:none}a.rot:hover{box-shadow:0 0 0 2.5px var(--green)}.names{display:block;margin-top:4px}.names a{display:inline-block;padding:4px 0;color:var(--green)}
+.halves{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}.stack{display:grid;gap:20px}.halves .b.go{margin-top:12px}.halves .docs{flex:0 1 auto}.halves h3+.mut{margin:-6px 0 8px}
+#dform label>.mut{display:block;font-size:15px}.li.off{display:block}
+@media(max-width:900px){.halves{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){main>.rots{grid-template-columns:1fr 1fr}main>.rots .rot{padding:12px 14px}.filter{grid-template-columns:minmax(0,1fr)}.head>.grow{flex-basis:100%}}
 .sheet{background:#fff;border-radius:14px;padding:6px 18px 18px}.sheet h4{margin:18px 0 8px;font-size:19px}.ans{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px 18px;margin:0}.ans dd{margin:0;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}.ans dd.mut{font-weight:400}
 @media(max-width:620px){.ans{grid-template-columns:minmax(0,1fr);gap:0}.ans dd{margin-bottom:10px}}
