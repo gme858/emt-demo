@@ -290,6 +290,12 @@ window.EMT = (() => {
       save: async (team, id, from, p) => ok(await sb.rpc('save_candidate', { p_team: team, p_id: id, p_from: from, p })),
       stage: async (id, from, to) => ok(await sb.rpc('set_candidate_stage', { p_id: id, p_from: from, p_to: to })),
       end: async (id, on) => ok(await sb.rpc('end_candidate', { p_id: id, p_on: on })),
+      talk: {
+        plan: async (id, version, p) => ok(await sb.rpc('plan_talk', { p_id: id, p_version: version, p })),
+        skip: async (id, version, reason) => ok(await sb.rpc('skip_talk', { p_id: id, p_version: version, p_reason: reason })),
+        miss: async (id, version) => ok(await sb.rpc('miss_talk', { p_id: id, p_version: version })),
+        save: async (id, version, p, done) => ok(await sb.rpc('save_talk', { p_id: id, p_version: version, p, p_done: done })),
+      },
       invite: async id => ok(await sb.rpc('invite_candidate', { p_id: id })),
       check: async (id, doc, version, good, until, comment) => ok(await sb.rpc('check_candidate_doc', { p_id: id, p_doc: doc, p_version: version, p_ok: good, p_until: until || null, p_comment: comment })),
       file: (id, doc) => safe('candidate_file', { p_id: id, p_doc: doc }),
