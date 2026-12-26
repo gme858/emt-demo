@@ -81,6 +81,9 @@ window.EMT = (() => {
     async restore(list) { for (let i = 0; i < list.length; i += 200) ok(await sb.from('records').upsert(list.slice(i, i + 200), { onConflict: 'coll,id' })); await load(); },
     dump: () => [...rows.values()].map(({ coll, id, data }) => ({ coll, id, data })),
   };
+  /* išvaizda: null – šioje aplinkoje dar neįjungta. Atnaujinama fone: nepavykus lieka paskutinė matyta */
+  const look = async (team, known) => { const r = await sb.rpc('my_look', { p_team: team, p_known: known ?? null }); return r.error?.code === 'PGRST202' ? null : ok(r); };
+  const refreshLook = a => { const team = a?.teams?.[0]?.id; if (team && window.TEMA) look(team, TEMA.look?.team === team ? TEMA.look.version : null).then(r => TEMA.take(r, team)).catch(e => console.warn(e)); };
   function live() {
     chan = sb.channel('emt').on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, () => { clearTimeout(timer); timer = setTimeout(quiet, 250); })
       .subscribe(s => { if (s === 'SUBSCRIBED') quiet(); });
@@ -105,10 +108,11 @@ window.EMT = (() => {
     signOut: async () => { await sb.auth.signOut({ scope: 'local' }); location.replace('./'); },
     password: async password => { const { error } = await sb.auth.updateUser({ password }); if (error) throw authErr(error); ok(await sb.rpc('password_changed')); },
     /* ką mato prisijungęs žmogus: komandos, modulių teisės ir ko dar trūksta (must_change, need_code) */
-    access: async () => (await sb.auth.getSession()).data.session && ok(await sb.rpc('my_access')),
+    access: async () => { const a = (await sb.auth.getSession()).data.session && ok(await sb.rpc('my_access')); refreshLook(a); return a; },
     /* biudžeto langui: žmogus ir jo teisė projekte (viewer, editor, admin arba null) */
     me: async () => {
       const a = (await sb.auth.getSession()).data.session && ok(await sb.rpc('my_access'));
+      refreshLook(a);
       const level = Math.max(0, ...(a?.teams || []).flatMap(t => t.items).filter(i => i.id === 'lt-nor').map(i => i.level));
       return a && { ...a, role: [null, 'viewer', 'editor', 'admin'][level] };
     },
@@ -194,6 +198,11 @@ window.EMT = (() => {
       close: async (id, version, note) => ok(await sb.rpc('close_mission', { p_id: id, p_version: version, p_note: note })),
       reopen: async (id, reason) => ok(await sb.rpc('reopen_mission', { p_id: id, p_reason: reason })),
       stage: async (id, from, to) => ok(await sb.rpc('set_mission_stage', { p_id: id, p_from: from, p_to: to })),
+    },
+    look: {
+      load: team => look(team),
+      save: async (team, version, p) => ok(await sb.rpc('save_look', { p_team: team, p_version: version, p })),
+      theme: async theme => ok(await sb.rpc('save_theme', { p_theme: theme })),
     },
     /* projekto eiga: skiltys iškart, maketų vaizdai atskirai, nes jie didesni */
     board: async (team, images) => { const q = sb.from('project_board').select('key,data,updated_at').eq('team_id', team); return ok(await (images ? q.like('key', 'img:%') : q.not('key', 'like', 'img:%'))); },

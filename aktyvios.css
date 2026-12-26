@@ -1,4 +1,4 @@
 /* Nario langas „Aktyvios misijos“: daugiausia skaitomas telefone */
 .my{max-width:860px}.go1{border-left:6px solid var(--green)}.go1 .big{display:block;font-size:34px;line-height:1.15;margin-top:8px}.go1 .way{font-size:21px;margin-top:10px;overflow-wrap:anywhere}
 .pre{white-space:pre-wrap;overflow-wrap:anywhere}.fine{font-weight:600}.go{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
-.my .li .mut,.my .tick .mut{display:block}.my .tag.none{background:var(--bg);color:var(--ink)}.my>.tip{background:#fff}.my .tip+.li{border-top:0}
+.my .li .mut,.my .tick .mut{display:block}.my .tag.none{background:var(--bg);color:var(--ink)}.my>.tip{background:var(--card)}.my .tip+.li{border-top:0}
