@@ -391,6 +391,16 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Eismo įvykiui papildomai pildoma ir spausdinama ANNEX40 forma: `mission_incidents.crash`, laukus tikrina `private.crash_data`. Vairuotojo pažymėjimo numeris nesaugomas, jis įrašomas ranka popieriuje.
 - Bandymai: `supabase/tests/registras.sql`.
 
+#### Pacientų skundai ir blaivumo patikra
+
+Tas pats langas, adresai `registras.html#<misija>/skundai` ir `registras.html#<misija>/blaivumas`. Taisyklės aprašytos migracijos `20270811000000_skundai_ir_blaivumas.sql` pradžioje.
+
+- `mission_complaints` (ANNEX17 ir 18): pats skundas nekeičiamas, naujausias tyrimas laikomas `study`, visi variantai ir pastabos – `mission_complaint_notes` (nekeičiami). Tiria ir viską mato vadovas, pavaduotojas ir medicinos vadovas (`private.complaint_who`), užpildęs narys – savo skundą be tyrimo.
+- `sobriety_checks` (ANNEX69): kiek žmonių vietoje ir kiek patikrinta. Kiekvienam pažeidimui `sober_add` sukuria incidentą (`kind = 'other'`), ryšys – `sobriety_breaches`. Įvykių registre eilutė be vardų atsiranda per `private.event_auto`. Tikslus rezultatas nesaugomas.
+- Klaidinga patikra pažymima `sober_void`, neištrinama.
+- Į misijos serverį šios keturios lentelės dar nekeliauja, todėl jame langai paslėpti (`EMT_CONFIG.base`).
+- Bandymai: `supabase/tests/skundai.sql`.
+
 ### Vietų planai: operacijų bazė ir klinika
 
 `planai.html#<misija>` – planų sąrašas ir žemėlapis, `#<misija>/<planas>` – planas: vieta, teritorija, išdėstymas, elektra, vanduo, gaisrinė sauga, evakuacija, klinikos pacientų srautas ir spausdinami ženklai. Taisyklės aprašytos migracijos `20270809000000_misijos_planai.sql` pradžioje.

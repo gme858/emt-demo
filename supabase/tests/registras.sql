@@ -72,7 +72,7 @@ select bandymas.lygu(bandymas.kiek(bandymas.st(), 'events'), 2, 'valdymo grupės
 select bandymas.lygu(bandymas.st() #>> '{me,inc}', 'false', 'ryšių karininkas incidentų nesprendžia');
 select bandymas.kaip('b.gyd'); select bandymas.lygu(bandymas.kiek(bandymas.st(), 'events'), 1, 'narys mato tik savo');
 select bandymas.lygu(bandymas.kiek(bandymas.st('susirinkimas'), 'events'), 0, 'ir paieškoje');
-select bandymas.lygu(public.event_brief(bandymas.g('m')), '{"today":null,"open":null}'::jsonb, 'narys skaičių negauna');
+select bandymas.lygu(public.event_brief(bandymas.g('m')), '{"today":null,"open":null,"sober":null,"complaints":null,"check":false}'::jsonb, 'narys skaičių negauna');
 select bandymas.kaip('b.mato'); select bandymas.lygu(bandymas.kiek(bandymas.st(), 'events') + bandymas.kiek(bandymas.st(), 'auto'), 0, 'stebėtojas turinio nemato');
 select bandymas.draudziama('select count(*) from public.mission_events', 'permission denied', 'lentelė tiesiogiai neprieinama');
 select bandymas.draudziama('select count(*) from public.mission_incidents', 'permission denied', 'incidentų lentelė tiesiogiai neprieinama');

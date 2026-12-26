@@ -126,12 +126,20 @@ select bandymas.draudziama('select bandymas.zym(''S2'', ''done'')', 'denied', 's
 select bandymas.draudziama($$select public.job_list_off(bandymas.g('m'), 'Statymas')$$, 'denied', 'narys sąrašo neišima');
 select bandymas.zym('S1', 'done');
 select bandymas.lygu((select string_agg(x ->> 'name', ',') from jsonb_array_elements(public.my_work('lt-emt') -> 'jobs') x where x ->> 'name' like 'Statymas%'), 'Statymas: S3', 'atlikus rodomas kitas');
+select bandymas.draudziama($$select public.job_list_add(bandymas.g('m'), 'Statymas', 1, '{"name":"x"}')$$, 'denied', 'narys savo darbo į sąrašą neįterpia');
 select bandymas.kaip('b.keicia');
-select public.job_save(bandymas.g('m'), bandymas.g('S2'), 1, '{"name":"S2 kitaip"}'); select bandymas.lygu((select x ->> 'step' from jsonb_array_elements(bandymas.st() -> 'jobs') x where x ->> 'name' = 'S2 kitaip'), '2', 'pakeistas darbas lieka savo vietoje');
+select bandymas.draudziama($$select public.job_list_add(bandymas.g('m'), 'Nėra', 1, '{"name":"x"}')$$, 'conflict', 'nesamo sąrašo nepapildo');
+select bandymas.draudziama($$select public.job_list_add(bandymas.g('m'), 'Statymas', 5, '{"name":"x"}')$$, 'conflict', 'nesamos vietos nepriima');
+select bandymas.draudziama($$select public.job_list_add(bandymas.g('m'), 'Statymas', 1, '{"name":" "}')$$, 'job_name', 'savam darbui reikia pavadinimo');
+select public.job_list_add(bandymas.g('m'), 'Statymas', 4, '{"name":"S5","roles":["logistas"]}');
+select bandymas.lygu((select string_agg(x ->> 'name', ',' order by (x ->> 'step')::int) from jsonb_array_elements(bandymas.st() -> 'jobs') x where x ->> 'list' = 'Statymas'), 'S1,S2,S3,S4,S5', 'savas darbas gale');
+select public.job_list_add(bandymas.g('m'), 'Statymas', 0, '{"name":"S0"}');
+select bandymas.lygu((select string_agg(x ->> 'name' || (x ->> 'step'), ',' order by (x ->> 'step')::int) from jsonb_array_elements(bandymas.st() -> 'jobs') x where x ->> 'list' = 'Statymas'), 'S01,S12,S23,S34,S45,S56', 'savas darbas pradžioje, kiti pasislenka');
+select public.job_save(bandymas.g('m'), bandymas.g('S2'), 2, '{"name":"S2 kitaip"}'); select bandymas.lygu((select x ->> 'step' from jsonb_array_elements(bandymas.st() -> 'jobs') x where x ->> 'name' = 'S2 kitaip'), '3', 'pakeistas darbas lieka savo vietoje');
 select public.job_list_off(bandymas.g('m'), 'Statymas');
 select bandymas.lygu((select string_agg(x ->> 'name', ',') from jsonb_array_elements(bandymas.st() -> 'jobs') x where x ->> 'list' = 'Statymas'), 'S1', 'išėmus sąrašą lieka tik pažymėti');
 select bandymas.draudziama($$select public.job_list_off(bandymas.g('m'), 'Statymas')$$, 'conflict', 'nebėra ko išimti');
-reset role; select bandymas.lygu((select count(*)::int from public.mission_jobs), bandymas.g('visu')::int + 4, 'niekas neištrinta');
+reset role; select bandymas.lygu((select count(*)::int from public.mission_jobs), bandymas.g('visu')::int + 6, 'niekas neištrinta');
 select bandymas.lygu(has_function_privilege('anon', 'public.job_list(text,text,jsonb)', 'execute') or has_function_privilege('anon', 'public.job_list_off(text,text)', 'execute'), false, 'neprisijungęs sąrašų nekviečia');
 
 -- Kelioms rolėms ir keliems žmonėms
