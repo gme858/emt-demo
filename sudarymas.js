@@ -19,7 +19,6 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code || !APLIKACIJOS(team).some(a => a.id === 'mis')) return location.replace('app');
-    if (window.TEKSTAI[team.lang]?.sud) window.TKalba = document.documentElement.lang = team.lang;
     if (!route().id) return location.replace('misijos.html');
     await load();
   } catch (e) {
@@ -49,7 +48,7 @@ const elsewhere = id => D.rotations.find(r => r !== rot() && r.picks?.some(p => 
 const lack = () => posts().filter(p => count(p.id) < p.n).map(p => `${postName(p.id)} ${p.n - count(p.id)}`);
 function low() {
   const of = g => posts().filter(p => g === 'total' || p.grp === g).reduce((a, p) => a + count(p.id), 0);
-  return Object.entries(D.least || {}).filter(([g, n]) => of(g) < n).map(([g, n]) => T('mis.comp.lowOne', { name: g === 'total' ? T('mis.comp.all') : T('mis.groups')[g].toLowerCase(), n: of(g), min: n }));
+  return Object.entries(D.least || {}).filter(([g, n]) => of(g) < n).map(([g, n]) => T('mis.comp.lowOne', { name: g === 'total' ? T('mis.comp.all') : KALBA.low(T('mis.groups')[g]), n: of(g), min: n }));
 }
 /* kas neleidžia pateikti; pratybose netvarkingi dokumentai netrukdo */
 const trouble = p => !p.active ? T('sud.inactive') : p.answer !== 'gali' ? T('sud.cannot') : !p.ok && D.kind === 'misija' ? T('sud.noDocs') : '';

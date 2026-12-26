@@ -21,7 +21,6 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code || !(team.levels[M] >= 1)) return location.replace('app');
-    if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
     await load();
   } catch (e) {
     console.error(e);

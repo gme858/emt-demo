@@ -13,7 +13,6 @@ async function start() {
   try {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     const access = await api.access(); if (!access || access.must_change || access.need_code) return location.replace('app');
-    const lang = access.teams[0]?.lang; if (window.TEKSTAI[lang]) window.TKalba = document.documentElement.lang = lang;
     await load();
   } catch (e) {
     console.error(e);

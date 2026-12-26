@@ -1,0 +1,25 @@
+/* Anglų kalba: lenta.tekstai.js vertimas */
+KALBA.add('en', { len: {
+  tab: 'System board', views: { board: 'Overview', asks: 'Questions', ideas: 'Suggestions' }, off: 'The system board is not switched on in this environment yet.',
+  title: 'System board', note: 'You see only totals. Who signed in and what they did is not shown here.',
+  attention: 'What needs attention', calm: 'Nothing is waiting now.', look: 'View', lookOf: 'View: {name}',
+  need: { asks: 'Unanswered questions: {n}', ideas: 'New suggestions: {n}', over: 'The contract ended on {date}', ends: 'The contract ends on {date}', due: 'The personal data retention period ended on {date}', noAdmin: 'No administrator', less: 'Used half as often as a month ago' },
+  facts: { envs: 'Active environments', active: 'Used in the last 4 weeks', asks: 'Awaiting an answer', ideas: 'Open suggestions' }, ofAll: 'of {n} accounts',
+  envs: 'Use of environments', manage: 'Manage environments', since: 'Counted since {date}, so earlier weeks are empty.',
+  used: '{n} of {all} accounts used in the last 4 weeks', weeks: 'People per week, 12 weeks', weeksAll: 'People per week, oldest first: {list}', week: 'Week from {date}: {n}', most: 'maximum {n}',
+  more: 'Modules and accounts', modules: 'How many times modules were opened in the last 4 weeks', none: 'Nobody has opened any modules yet.', months: 'Highest number of active accounts per month',
+  asks: 'Questions', asksNote: 'Questions are asked by the teams’ system administrators. Other teams do not see them.', asksNone: 'There are no questions.', solved: 'Resolved ({n})',
+  states: { new: 'Awaiting your answer', wait: 'Answered', done: 'Resolved' }, statesTeam: { new: 'Awaiting an answer', wait: 'Answered', done: 'Resolved' }, fresh: 'New answer',
+  platform: 'platform administrator', reply: 'Answer', send: 'Send', solve: 'Resolved', reopen: 'Reopen', toIdea: 'Move to suggestions', isIdea: 'Moved to suggestions', sent: 'Sent',
+  ideas: 'Suggestions', ideasNote: 'Other teams see a suggestion only once it is published and do not see who made it. Those supported by more teams are higher up.', ideasNone: 'There are no suggestions yet.', closed: 'Done and rejected ({n})',
+  idea: { new: 'New', thinking: 'Under consideration', planned: 'Planned', done: 'Done', no: 'Will not be done' }, publicOn: 'Visible to all', publicOff: 'Not published', votes: 'Supported by teams: {n}', voters: 'Supported by: {list}', by: '{team}, {name}', own: 'Entered by the platform administrator', answer: 'Answer: {text}', edit: 'Edit', editOf: 'Edit: {name}',
+  add: 'New suggestion', editTitle: 'Suggestion', state: 'Status', public: 'Show to all teams', publicNote: 'First remove anything from the text that could identify a team or a person.', answerLabel: 'Answer to the teams (optional)',
+  helpTab: 'Help', helpTitle: 'Help and suggestions', helpNote: 'Here you can ask the platform administrator a question and suggest what the system is missing.', ask: 'Ask a question', suggest: 'Make a suggestion',
+  mineAsks: 'Your team’s questions', mineNote: 'Visible to all system administrators of your team.', mineNone: 'You have not asked any questions yet.', ideasTeam: 'Support the ones your team needs too. Other teams do not see who made or supported a suggestion.',
+  mine: 'From your team', vote: 'Support', voted: 'Supported', voteOf: 'Support: {name}', hidden: 'Not visible to other teams yet',
+  subject: 'Briefly, what it is about', module: 'Which part it concerns', any: 'General question or not sure', question: 'Question', details: 'What is needed and how it would help', safe: 'Do not enter personal data of patients or members.',
+  asked: 'Question sent', added: 'Suggestion sent', workAsks: 'Questions and suggestions', workAsk: 'Awaiting an answer, {team}', workAnswer: 'You have received an answer to your question', workIdeas: 'New suggestions: {n}', open: 'Open',
+}, errors: { bad_title: 'Enter a short title, 3–120 characters.', bad_text: 'Enter a text of no more than 4000 characters.' }, log: {
+  sup_ask: 'question asked to the platform administrator: “{name}”', sup_reply: 'reply added to the question “{name}”', sup_done: 'question resolved: “{name}”', sup_open: 'question reopened: “{name}”',
+  idea_new: 'suggestion submitted: “{name}”', idea_from: 'question moved to suggestions: “{name}”', idea_state: 'suggestion status changed: “{name}”',
+} });

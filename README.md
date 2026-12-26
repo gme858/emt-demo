@@ -122,10 +122,21 @@ Kiekviena komanda dirba savo aplinkoje (`teams`). „Administravimas“ → „A
 - **Išjungti vartotojus** (`bulk_off`, `bulk_undo`): platformos administratoriai praleidžiami, o atšaukus įjungiami tik to veiksmo išjungti žmonės.
 - **Organizacijos kortelė** yra `team_envs.org`; laukas pridedamas `aplinkos.js` sąraše `FIELDS` ir `aplinkos.tekstai.js`.
 - Suėjus duomenų saugojimo terminui sistema tik primena, pati nieko netrina.
-- Kitai komandai dar netinka: tik lietuviški tekstai, Lietuvos laikas, pažymėjimo spalvos, o biudžeto langas veikia tik `lt-nor` projektui.
+- Kitai komandai dar netinka: ne visi moduliai išversti (skyrius „Kalbos“), Lietuvos laikas, pažymėjimo spalvos, o biudžeto langas veikia tik `lt-nor` projektui.
 
 Bandymai: `supabase/tests/aplinkos.sql`.
 
+### Kalbos
+
+Užrašai rodomi lietuvių, anglų arba vokiečių kalba. Pirmiausia galioja paties žmogaus pasirinkta kalba (`user_look.lang`, meniu prie vardo → „Kalba“), jos nesant – aplinkos (`teams.lang`): ji nurodoma kuriant aplinką, vėliau ją keičia tos aplinkos sistemos administratorius („Išvaizda“) arba platformos administratorius („Aplinkos“). Žmonių įrašytas turinys neverčiamas.
+
+- Lietuviški užrašai yra `tekstai.js` ir `*.tekstai.js`, vertimai – `kalbos/en/` ir `kalbos/de/` tais pačiais vardais (`klinika.tekstai.js` → `kalbos/en/klinika.js`; `tekstai.js` → `bendra.js`). Ko vertime nėra, rodoma lietuviškai.
+- **Naujas langas ar užrašas:** kode teksto nerašyti, tik `T('raktas')`; lietuviškas tekstas – į `*.tekstai.js`, vertimai – į abu `kalbos/` aplankus. Lange `kalba.js` įkeliama iškart po visų `*tekstai.js`, prieš kitus lango failus.
+- Pakeitus vertimą, `?v=` skaičius didinamas prie to paties modulio `*tekstai.js` – vertimo failas įkeliamas su juo.
+- Skaičiams ir datų žodžiams – `KALBA.locale` ir `KALBA.num`, užrašui sakinio viduryje – `KALBA.low` (vokiškai daiktavardis lieka didžiąja raide), pavadinimui kabutėse – `KALBA.q`. Datos skaičiais visomis kalbomis rašomos vienodai: 2026-12-26.
+- Pakeitus kalbą langas perkraunamas. Paskutinė kalba prisimenama naršyklėje, todėl ir prisijungimo langas rodomas ja.
+
+Patikra: `node kalbos/patikra.mjs` parodo trūkstamus ir likusius lietuviškus tekstus; `node kalbos/patikra.mjs klinika` – tik vieno modulio. Bandymai: `supabase/tests/kalbos.sql`.
 ## Sistemos lenta, klausimai ir pasiūlymai
 
 „Administravimas“ → „Sistemos lenta“ (`#lenta`, `#lenta-klausimai`, `#lenta-pasiulymai`) mato tik platformos administratorius, „Pagalba“ (`#pagalba`) – komandos sistemos administratorius. Failai `lenta.js`, `lenta.css`, `lenta.tekstai.js`, migracija `20270810000000_platformos_lenta.sql`.
@@ -403,6 +414,16 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Eismo įvykiui papildomai pildoma ir spausdinama ANNEX40 forma: `mission_incidents.crash`, laukus tikrina `private.crash_data`. Vairuotojo pažymėjimo numeris nesaugomas, jis įrašomas ranka popieriuje.
 - Bandymai: `supabase/tests/registras.sql`.
 
+#### Pacientų skundai ir blaivumo patikra
+
+Tas pats langas, adresai `registras.html#<misija>/skundai` ir `registras.html#<misija>/blaivumas`. Taisyklės aprašytos migracijos `20270811000000_skundai_ir_blaivumas.sql` pradžioje.
+
+- `mission_complaints` (ANNEX17 ir 18): pats skundas nekeičiamas, naujausias tyrimas laikomas `study`, visi variantai ir pastabos – `mission_complaint_notes` (nekeičiami). Tiria ir viską mato vadovas, pavaduotojas ir medicinos vadovas (`private.complaint_who`), užpildęs narys – savo skundą be tyrimo.
+- `sobriety_checks` (ANNEX69): kiek žmonių vietoje ir kiek patikrinta. Kiekvienam pažeidimui `sober_add` sukuria incidentą (`kind = 'other'`), ryšys – `sobriety_breaches`. Įvykių registre eilutė be vardų atsiranda per `private.event_auto`. Tikslus rezultatas nesaugomas.
+- Klaidinga patikra pažymima `sober_void`, neištrinama.
+- Į misijos serverį šios keturios lentelės dar nekeliauja, todėl jame langai paslėpti (`EMT_CONFIG.base`).
+- Bandymai: `supabase/tests/skundai.sql`.
+
 ### Vietų planai: operacijų bazė ir klinika
 
 `planai.html#<misija>` – planų sąrašas ir žemėlapis, `#<misija>/<planas>` – planas: vieta, teritorija, išdėstymas, elektra, vanduo, gaisrinė sauga, evakuacija, klinikos pacientų srautas ir spausdinami ženklai. Taisyklės aprašytos migracijos `20270809000000_misijos_planai.sql` pradžioje.
@@ -469,4 +490,4 @@ Prie kiekvieno tiekėjo žymima užklausos būsena (nereikia, reikia susisiekti,
 
 ## Repozitorijos failai
 
-`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js`, `pradzia.*` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `planai.*` – vietų planai; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).
+`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js`, `pradzia.*` – pradžios langas; `tekstai.js` – bendri tekstai; `kalba.js`, `kalbos/` – kalbos ir vertimai; `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `planai.*` – vietų planai; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).

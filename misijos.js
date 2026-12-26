@@ -27,7 +27,6 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code || !APLIKACIJOS(team).some(a => a.id === M)) return location.replace('app');
-    if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
     stages = await api.missions.stages(); await load();
   } catch (e) {
     console.error(e);
@@ -115,11 +114,11 @@ function reopenMission(x) {
   });
 }
 /* misijos dalys pagal grupes; misijos serveryje dokumentų, inventoriaus ir vykimo nėra */
-const PARTS = { administravimas: ['rotacijos', 'dokumentai'], veikla: ['planai', 'uzduotys', 'isvykos', 'registras'], klinika: ['klinika'], logistika: ['inventorius', 'vykimas'] };
+const PARTS = { administravimas: ['rotacijos', 'dokumentai'], veikla: ['planai', 'uzduotys', 'isvykos', 'registras', 'blaivumas'], klinika: ['klinika', 'skundai'], logistika: ['inventorius', 'vykimas'] };
 function parts(x) {
-  const id = esc(x.id), href = { rotacijos: `#${id}/rotacijos`, inventorius: `inventorius.html#m/${id}` }, can = k => window.EMT_CONFIG?.base && ['dokumentai', 'inventorius', 'vykimas', 'planai'].includes(k) ? false : ['isvykos', 'uzduotys', 'registras', 'planai'].includes(k) ? true : k === 'inventorius' ? APLIKACIJOS(team).some(a => a.id === 'inv' && a.href) : !ISJUNGTA(team, { klinika: 'kli', vykimas: 'vyk', dokumentai: 'dok' }[k]);
+  const id = esc(x.id), href = { rotacijos: `#${id}/rotacijos`, inventorius: `inventorius.html#m/${id}`, skundai: `registras.html#${id}/skundai`, blaivumas: `registras.html#${id}/blaivumas` }, can = k => window.EMT_CONFIG?.base && ['dokumentai', 'inventorius', 'vykimas', 'planai', 'skundai', 'blaivumas'].includes(k) ? false : ['isvykos', 'uzduotys', 'registras', 'planai', 'skundai'].includes(k) ? true : k === 'blaivumas' ? logOf === x.id && !!events?.check : k === 'inventorius' ? APLIKACIJOS(team).some(a => a.id === 'inv' && a.href) : !ISJUNGTA(team, { klinika: 'kli', vykimas: 'vyk', dokumentai: 'dok' }[k]);
   return `<div class="groups">${Object.entries(PARTS).filter(([, list]) => list.some(can)).map(([g, list]) => `<section class="box"><h3>${esc(T('mis.partGroups')[g])}</h3><div class="plist">${list.filter(can).map(k => { const [name, about] = T('mis.partList')[k];
-    return `<a class="part" href="${href[k] || `${k}.html#${id}`}"><b>${esc(name)}</b><span class="mut">${esc(about)}</span>${k === 'rotacijos' && logOf === x.id ? brief.rotations.map(r => `<span class="rline"><b>${p('rot', { n: r.no })}</b> ${esc(rotState(r))}${r.asks ? ` <span class="tag soon">${m('rots.asks', { n: r.asks })}</span>` : ''}</span>`).join('') : ''}${k === 'planai' && logOf === x.id && plans?.n ? `<span class="rline">${m('plansNow', { n: plans.n })}${plans.unseen ? ` <span class="tag soon">${m('plansUnseen', { n: plans.unseen })}</span>` : ''}</span>` : ''}${k === 'isvykos' && logOf === x.id && outs ? outLine() : ''}${k === 'uzduotys' && logOf === x.id && jobs ? `<span class="rline">${m('jobsNow', { n: jobs.open })}${jobs.late ? ` <span class="tag">${m('outLate', { n: jobs.late })}</span>` : ''}</span>` : ''}${k === 'registras' && logOf === x.id && events && (events.today != null || events.open) ? `<span class="rline">${events.today != null ? m('eventsNow', { n: events.today }) : ''}${events.open ? ` <span class="tag">${m('incidentsNow', { n: events.open })}</span>` : ''}</span>` : ''}</a>`; }).join('')}</div></section>`).join('')}</div>`;
+    return `<a class="part" href="${href[k] || `${k}.html#${id}`}"><b>${esc(name)}</b><span class="mut">${esc(about)}</span>${k === 'rotacijos' && logOf === x.id ? brief.rotations.map(r => `<span class="rline"><b>${p('rot', { n: r.no })}</b> ${esc(rotState(r))}${r.asks ? ` <span class="tag soon">${m('rots.asks', { n: r.asks })}</span>` : ''}</span>`).join('') : ''}${k === 'planai' && logOf === x.id && plans?.n ? `<span class="rline">${m('plansNow', { n: plans.n })}${plans.unseen ? ` <span class="tag soon">${m('plansUnseen', { n: plans.unseen })}</span>` : ''}</span>` : ''}${k === 'isvykos' && logOf === x.id && outs ? outLine() : ''}${k === 'blaivumas' ? `<span class="rline">${events.sober ? m('soberToday', events.sober) : `<span class="tag soon">${m('soberNone')}</span>`}</span>` : ''}${k === 'skundai' && logOf === x.id && events?.complaints ? `<span class="rline"><span class="tag">${m('complaintsNow', { n: events.complaints })}</span></span>` : ''}${k === 'uzduotys' && logOf === x.id && jobs ? `<span class="rline">${m('jobsNow', { n: jobs.open })}${jobs.late ? ` <span class="tag">${m('outLate', { n: jobs.late })}</span>` : ''}</span>` : ''}${k === 'registras' && logOf === x.id && events && (events.today != null || events.open) ? `<span class="rline">${events.today != null ? m('eventsNow', { n: events.today }) : ''}${events.open ? ` <span class="tag">${m('incidentsNow', { n: events.open })}</span>` : ''}</span>` : ''}</a>`; }).join('')}</div></section>`).join('')}</div>`;
 }
 const outLine = () => `<span class="rline">${m('outNow', { n: outs.out })}${outs.help ? ` <span class="tag">${m('outHelp', { n: outs.help })}</span>` : ''}${outs.late ? ` <span class="tag">${m('outLate', { n: outs.late })}</span>` : ''}${outs.asked ? ` <span class="tag soon">${m('outAsked', { n: outs.asked })}</span>` : ''}</span>`;
 /* ---------- rotacijos ---------- */
@@ -189,7 +188,7 @@ function compList(c, roles, groups) {
 }
 function compBox(x) {
   const c = poll.comp, least = poll.least || {}, size = g => g === 'total' ? compTotal(c) : sum(poll.roles.filter(r => poll.groups[r] === g).map(r => c.roles[r] || 0));
-  const low = Object.keys(least).filter(g => size(g) < least[g]).map(g => T('mis.comp.lowOne', { name: g === 'total' ? T('mis.comp.all') : T('mis.groups')[g].toLowerCase(), n: size(g), min: least[g] }));
+  const low = Object.keys(least).filter(g => size(g) < least[g]).map(g => T('mis.comp.lowOne', { name: g === 'total' ? T('mis.comp.all') : KALBA.low(T('mis.groups')[g]), n: size(g), min: least[g] }));
   return `<section class="box"><div class="row"><h3 class="grow">${C('title')}</h3>${x.level >= 2 ? `<button class="b" data-do="comp" aria-label="${t('edit')}: ${C('title')}">${t('edit')}</button>` : ''}</div><p class="mut">${C('note')}</p>
     <p class="sum">${C('total', { n: compTotal(c) })}</p>${low.length ? `<p class="tip warn">${C('low', { list: low.join('; ') })}</p>` : ''}${compList(c, poll.roles, poll.groups)}</section>`;
 }
@@ -294,10 +293,10 @@ function logText({ action, detail: d }) {
   if (action === 'rotation') return T('mis.logs.' + (d.new ? 'rotationNew' : 'rotation'), { n: d.no, from: d.from || '…', to: d.to || '…' });
   return T('mis.logs.' + action, { from: stageName(d.from), to: stageName(d.to), what: action === 'edited' ? Object.keys(d).map(k => {
     if (k === 'comp') return `${T('mis.fields.comp')} (${compDiff(d.comp)})`;
-    if (k === 'tz') return `${T('mis.fields.tz')} „${L.label(d.tz.from)}“ → „${L.label(d.tz.to)}“`;
+    if (k === 'tz') return `${T('mis.fields.tz')} ${KALBA.q(L.label(d.tz.from))} → ${KALBA.q(L.label(d.tz.to))}`;
     if (k === 'clocks') return `${T('mis.fields.clocks')} (${d.clocks.to.map(clockName).join(', ') || T('empty')})`;
-    if (k === 'requested_at') return `${T('mis.fields.requested_at')} „${d[k].from ? when(d[k].from) : T('empty')}“ → „${d[k].to ? when(d[k].to) : T('empty')}“`;
-    const change = k === 'situation' ? '' : ` „${d[k].from || T('empty')}“ → „${d[k].to || T('empty')}“`; return T('mis.fields')[k] + change;
+    if (k === 'requested_at') return `${T('mis.fields.requested_at')} ${KALBA.q(d[k].from ? when(d[k].from) : T('empty'))} → ${KALBA.q(d[k].to ? when(d[k].to) : T('empty'))}`;
+    const change = k === 'situation' ? '' : ` ${KALBA.q(d[k].from || T('empty'))} → ${KALBA.q(d[k].to || T('empty'))}`; return T('mis.fields')[k] + change;
   }).join(', ') : '' });
 }
 

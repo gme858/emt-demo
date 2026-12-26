@@ -21,7 +21,6 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code) return location.replace('app');
-    if (window.TEKSTAI[team.lang]?.dok) window.TKalba = document.documentElement.lang = team.lang;
     await load();
   } catch (e) {
     console.error(e); const gone = ['mission_not_found', 'module_off'].includes(e.code);
@@ -35,7 +34,7 @@ async function load() {
 const quiet = () => { if (team && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
 
 /* ---------- skaičiavimai ---------- */
-const size = n => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${new Intl.NumberFormat('lt-LT', { maximumFractionDigits: 1 }).format(n / 1048576)} MB`;
+const size = n => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${new Intl.NumberFormat(KALBA.locale, { maximumFractionDigits: 1 }).format(n / 1048576)} MB`;
 const total = f => f.docs.length + f.auto.length + kids(f.id).reduce((a, k) => a + total(k), 0);
 const path = f => f ? [...path(byId(f.parent)), f] : [];
 /* artimiausias aplankas, turintis savo nustatymą */
@@ -78,7 +77,7 @@ const grid = id => `<div class="fold">${kids(id).map(f => { const n = total(f); 
 function folder(f) {
   const sub = kids(f.id), sys = live(f), wait = f.expected.filter(x => !f.docs.some(d => d.slot === x)), warn = V('warn')[f.key];
   const own = f.rights?.length ? ` · ${V('extra', { n: f.rights.length })}` : '';
-  return `<div class="head row"><div class="grow"><h2>${esc(f.name)}</h2>${D.manage ? `<p class="mut">${esc(V('now', { level: V('levels')[baseOf(f)].toLowerCase() }) + own)}</p>` : f.level ? `<p class="mut">${esc(V('levels')[f.level])}</p>` : ''}</div>${D.manage ? `${!sub.length && path(f).length < 4 ? btn('newFolder', V('newSub'), '', f.id) : ''}${btn('editFolder', V('edit'))}${btn('rights', V('rights'))}` : ''}</div>
+  return `<div class="head row"><div class="grow"><h2>${esc(f.name)}</h2>${D.manage ? `<p class="mut">${esc(V('now', { level: KALBA.low(V('levels')[baseOf(f)]) }) + own)}</p>` : f.level ? `<p class="mut">${esc(V('levels')[f.level])}</p>` : ''}</div>${D.manage ? `${!sub.length && path(f).length < 4 ? btn('newFolder', V('newSub'), '', f.id) : ''}${btn('editFolder', V('edit'))}${btn('rights', V('rights'))}` : ''}</div>
     ${f.strict ? `<p class="tip" style="margin:0">${s('strict')}</p>` : ''}${warn ? `<p class="drill">${esc(warn)}</p>` : ''}${f.level ? '' : `<p class="tip" style="margin:0">${s('pathOnly')}</p>`}
     ${sub.length ? `<section class="box"><div class="row"><h3 class="grow">${s('inside')}</h3>${D.manage && path(f).length < 4 ? btn('newFolder', V('newSub'), '', f.id) : ''}</div><div style="margin-top:14px">${grid(f.id)}</div></section>` : ''}
     ${f.level ? `<section class="box"><div class="row"><h3 class="grow">${s('docs')}</h3>${f.level >= 2 ? btn('add', V('add'), 'p') : ''}</div>${f.docs.length ? f.docs.map(d => doc(f, d)).join('') : f.auto.length ? '' : `<p class="mut">${s('empty')}</p>`}
@@ -95,7 +94,7 @@ function doc(f, d) {
 const level = n => n == null ? V('like') : V('levels')[n].toLowerCase();
 function logText({ action, detail: d }) {
   if (action !== 'rights') return V('logs.' + action, d);
-  const what = [d.base && `${V('base').toLowerCase()} – ${level(d.base.to)}`, ...d.people.map(p => `${p.name} – ${p.to == null ? V('asAll').toLowerCase() : level(p.to)}`)].filter(Boolean).join('; ');
+  const what = [d.base && `${V('base').toLowerCase()} – ${level(d.base.to)}`, ...d.people.map(p => `${p.name} – ${p.to == null ? KALBA.low(V('asAll')) : level(p.to)}`)].filter(Boolean).join('; ');
   return V('logs.rights', { name: d.name, what });
 }
 const journal = () => `<section class="box"><h3>${s('log')}</h3><p class="mut" style="margin:-6px 0 10px">${s('logNote')}</p>${D.log.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b> ${esc(logText(r))}</span></div>`).join('') || `<p class="mut">${s('logNone')}</p>`}</section>`;
@@ -158,7 +157,7 @@ function rights() {
   const f = here(), parent = byId(f.parent), lv = V('levels').map((x, i) => [i, x]), name = p => `${p.name}${p.member ? '' : ` (${V('notMemberMark')})`}`;
   const people = new Map(D.people.map(p => [p.id, p])), row = (id, label, value) => `<label class="rr"><span>${esc(label)}</span><select class="f" name="u:${esc(id)}">${[['', V('asAll')], ...lv].map(([v, x]) => `<option value="${v}"${String(v) === String(value) ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
   const free = () => `<option value="">${s('pickPerson')}</option>${D.people.filter(p => !document.querySelector(`[name="u:${CSS.escape(p.id)}"]`)).map(p => `<option value="${esc(p.id)}">${esc(name(p))}</option>`).join('')}`;
-  form(V('rightsTitle', { name: f.name }), `${pick('base', V('base'), [...(parent ? [['', V('asParent', { name: parent.name, level: V('levels')[baseOf(parent)].toLowerCase() })]] : []), ...lv], f.base ?? '')}
+  form(V('rightsTitle', { name: f.name }), `${pick('base', V('base'), [...(parent ? [['', V('asParent', { name: parent.name, level: KALBA.low(V('levels')[baseOf(parent)]) })]] : []), ...lv], f.base ?? '')}
     <div><h3>${s('people')}</h3><p class="mut">${s('peopleNote')}</p></div><div id="rlist">${f.rights.map(r => row(r.user, people.has(r.user) ? name(people.get(r.user)) : r.name, r.level)).join('')}</div><label>${s('addPerson')}<select class="f" id="radd"></select></label><p class="tip" style="margin:0">${s('rightsNote')}</p>`, T('save'), d => {
     const map = {}; for (const [k, v] of d) if (k.startsWith('u:') && v !== '') map[k.slice(2)] = +v;
     return done('rights', f.id, f.version, d.get('base') === '' ? null : +d.get('base'), map);

@@ -47,7 +47,7 @@ function drawLogin() {
   card([`<div><h1>${t('system')}</h1><p>${t('systemAbout')}</p></div>`, userField() + field('pw', T('password'), 'password', 'autocomplete="current-password"')], T('signIn'), async () => {
     if (!$('user').value.trim() || !$('pw').value) return T('fillLogin');
     await api.signIn($('user').value, $('pw').value); await start();
-  }, `<p>${t('accountHelp')}</p>`);
+  }, `<p>${t('accountHelp')}</p><div class="langs" role="group" aria-label="${t('lang.title')}">${Object.entries(KALBA.NAMES).map(([k, n]) => `<button class="b t" lang="${k}" data-do="langPick" data-id="${k}"${k === KALBA.now ? ' aria-current="true"' : ''}>${n}</button>`).join('')}</div>`);
 }
 function drawFirstPassword() {
   card([`<h1 class="s">${t('firstTitle')}</h1><p>${t('firstText', { name: access.name })}</p>`, field('pw', T('newPassword'), 'password', 'autocomplete="new-password"') + field('pw2', T('repeat'), 'password', 'autocomplete="new-password"')], T('save'), async () => {
@@ -93,7 +93,6 @@ async function start() {
     if (access.must_change) return drawFirstPassword();
     if (access.need_code) return await drawEnroll();
     pickTeam(); if (!team) return drawOff();
-    if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
     /* prisijungus iš projekto eigos lango, grįžtama į jį */
     if (location.hash === '#d4shboard' && team.sys && !team.helper) return location.replace('d4shboard');
     if (foreign()) { notices = await api.notices(); badge = null; profile = null; missions = []; trips = []; return route(); }
@@ -131,7 +130,7 @@ const groups = () => [...(work?.groups?.due || []).map(x => ({ name: x.name, tex
 const jobAt = x => new Intl.DateTimeFormat('lt-LT', { timeZone: x.tz || 'Europe/Vilnius', dateStyle: 'short', timeStyle: 'short' }).format(new Date(x.due));
 /* dokumentai, su kuriais dar nesusipažinta; pirmas – anksčiausio termino */
 const reads = () => work?.reads || [], readText = x => T(x.late ? 'readLate' : 'readDue', { name: x.title, date: x.due });
-const openTasks = () => [...(work?.tasks || []).filter(x => !x.done), ...(work?.jobs || []), ...(work?.incidents || [])], waitCount = () => toApprove().reduce((n, x) => n + x.n, 0);
+const openTasks = () => [...(work?.tasks || []).filter(x => !x.done), ...(work?.jobs || []), ...(work?.incidents || []), ...(work?.complaints || [])], waitCount = () => toApprove().reduce((n, x) => n + x.n, 0);
 /* varnelė rodoma iškart, po to sąrašas paimamas iš bazės */
 async function workTick(id, on) {
   const x = work.tasks.find(x => x.id === id); x.done = on; paintWork();
@@ -161,7 +160,7 @@ function shell(title, body, wide = '') {
       <div hidden><nav aria-label="${t('apps')}">${foreign() ? '' : link('#', T('home'), here === 'home') + link('#darbai', T('work'), here === 'work')}${team.none ? link('#lenta', T('len.tab'), here === 'board') + link('#aplinkos', T('apl.tab'), here === 'envs') : ''}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log', 'boxes', 'modules', 'look', 'envs', 'board', 'ask'].includes(here))).join('')}</nav></div></div>
     <h1>${esc(title)}</h1>
     ${foreign() ? '' : `<button class="b" data-do="work">${t('work')} <span class="n ${n ? 'on' : ''}">${n}</span></button>`}
-    <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden>${profile ? `<a href="mano">${t('prof.title')}</a>` : ''}<button data-do="theme">${t('isv.theme')}</button><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>
+    <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden>${profile ? `<a href="mano">${t('prof.title')}</a>` : ''}<button data-do="lang">${t('lang.menu')}</button><button data-do="theme">${t('isv.theme')}</button><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>
   </header>${team.helper ? `<div class="helpb" role="status"><div class="grow"><strong>${t('apl.band', { name: team.name, until: when(team.until) })}</strong> ${t('apl.bandNote')}${frozen() ? ` <strong>${t('frozenBand.' + team.state)}</strong> ${t('frozenNote')}` : ''}</div><button class="b" data-do="helpBack">${t('apl.back')}</button><button class="b" data-do="helpEnd">${t('apl.end')}</button></div>` : ''}${wide}<main>${body}</main>`;
 }
 function tiles(list, live) {
@@ -229,7 +228,7 @@ function paintWork() {
     ${dues.length ? `<section class="box"><h3>${t('apl.dueTitle')}</h3>${dues.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t('apl.dueText', { date: x.until })}</div></div><a class="b p lone" href="#aplinkos" data-key="d${esc(x.id)}">${t('apl.dueOpen')}</a></div>`).join('')}</section>` : ''}
     ${asked().length ? `<section class="box"><h3>${t('len.workAsks')}</h3>${asked().map((x, i) => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${esc(x.text)}</div></div><a class="b p go lone" href="${x.href}" data-key="q${i}" aria-label="${t('workOpenOf', { name: x.name })}">${t('len.open')}</a></div>`).join('')}</section>` : ''}
     ${reads().length ? `<section class="box"><h3>${t('reads')}</h3>${reads().map(x => `<div class="li"><div class="grow"><b>${esc(x.title)}</b><div class="mut">${x.late ? `<strong class="crit">${t('readWas', { date: x.due })}</strong>` : t('readBy', { date: x.due })}</div></div><a class="b p go lone" href="bendri.html#${esc(encodeURIComponent(x.id))}" data-key="r${esc(x.id)}" aria-label="${t('readOpen')}: ${esc(x.title)}">${t('readOpen')}</a></div>`).join('')}</section>` : ''}
-    <section class="box"><h3>${t('tasks')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : (work?.incidents || []).map(x => `<div class="li"><div class="grow"><b>${t('incidentOf')}</b><div class="mut">${esc([T('incidentAt', { at: jobAt({ due: x.at, tz: x.tz }) }), x.mission].join(', '))}</div></div><a class="b p go lone" href="registras.html#${esc(encodeURIComponent(x.ref))}" data-key="i${esc(x.id)}" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('incidentOpen')}</a></div>`).join('') + (work?.tasks || []).map(x => `<div class="todo mine${x.done ? ' done' : ''}"><label><input type="checkbox" data-do="workTick" data-id="${esc(x.id)}" data-key="k${esc(x.id)}"${x.done ? ' checked' : ''}><span class="what"><b>${esc(x.name)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}<span class="mut">${x.late ? `<strong>${t('taskLate', { date: x.due })}</strong>, ` : x.due ? t('taskDue', { date: x.due }) + ', ' : ''}${esc(x.mission)}</span></span></label>${x.ref ? `<a class="go" href="vykimas.html#${esc(encodeURIComponent(x.ref))}/${x.no}/darbai" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('taskOpen')}</a>` : ''}</div>`).join('') + (work?.jobs || []).map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div class="mut">${x.late ? `<strong>${t('taskLate', { date: jobAt(x) })}</strong>, ` : x.due ? t('taskDue', { date: jobAt(x) }) + ', ' : ''}${esc(x.mission)}</div></div><a class="b go lone" href="uzduotys.html#${esc(encodeURIComponent(x.ref))}" data-key="j${esc(x.id)}" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('taskOpen')}</a></div>`).join('') || `<p class="mut">${t('tasksNone')}</p>`}</section>
+    <section class="box"><h3>${t('tasks')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : (work?.incidents || []).map(x => `<div class="li"><div class="grow"><b>${t('incidentOf')}</b><div class="mut">${esc([T('incidentAt', { at: jobAt({ due: x.at, tz: x.tz }) }), x.mission].join(', '))}</div></div><a class="b p go lone" href="registras.html#${esc(encodeURIComponent(x.ref))}" data-key="i${esc(x.id)}" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('incidentOpen')}</a></div>`).join('') + (work?.complaints || []).map(x => `<div class="li"><div class="grow"><b>${t('complaintOf', { no: x.no })}</b><div class="mut">${esc(x.mission)}</div></div><a class="b p go lone" href="registras.html#${esc(encodeURIComponent(x.ref))}/skundai" data-key="q${esc(x.id)}" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('incidentOpen')}</a></div>`).join('') + (work?.tasks || []).map(x => `<div class="todo mine${x.done ? ' done' : ''}"><label><input type="checkbox" data-do="workTick" data-id="${esc(x.id)}" data-key="k${esc(x.id)}"${x.done ? ' checked' : ''}><span class="what"><b>${esc(x.name)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}<span class="mut">${x.late ? `<strong>${t('taskLate', { date: x.due })}</strong>, ` : x.due ? t('taskDue', { date: x.due }) + ', ' : ''}${esc(x.mission)}</span></span></label>${x.ref ? `<a class="go" href="vykimas.html#${esc(encodeURIComponent(x.ref))}/${x.no}/darbai" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('taskOpen')}</a>` : ''}</div>`).join('') + (work?.jobs || []).map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div class="mut">${x.late ? `<strong>${t('taskLate', { date: jobAt(x) })}</strong>, ` : x.due ? t('taskDue', { date: jobAt(x) }) + ', ' : ''}${esc(x.mission)}</div></div><a class="b go lone" href="uzduotys.html#${esc(encodeURIComponent(x.ref))}" data-key="j${esc(x.id)}" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('taskOpen')}</a></div>`).join('') || `<p class="mut">${t('tasksNone')}</p>`}</section>
     <section class="box"><h3>${t('notices')}</h3>${notices.map(n => `<div class="li"><div class="grow"><b>${esc(noticeTitle(n.audit_log))}</b><div class="mut">${esc(logText(n.audit_log))}, ${esc(when(n.audit_log.at))}</div></div><button class="b" data-do="read" data-id="${n.id}">${t('ok')}</button></div>`).join('') || `<p class="mut">${t('noticesNone')}</p>`}</section>`);
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 }
@@ -324,7 +323,7 @@ const view = p => {
 
 /* ---------- žurnalas ---------- */
 function logText(r) {
-  const d = r.detail, env = r.action === 'env_state' && T('apl.states'), lv = l => l == null ? T('asModule').toLowerCase() : levelsOf(r.module)[l] || LEVELS[l], q = x => x || T('empty');
+  const d = r.detail, env = r.action === 'env_state' ? T('apl.states') : r.action === 'lang' && KALBA.NAMES, lv = l => l == null ? KALBA.low(T('asModule')) : levelsOf(r.module)[l] || LEVELS[l], q = x => x || T('empty');
   const change = [d.name_from !== d.name_to && T('logName', { from: q(d.name_from), to: q(d.name_to) }), d.org_from !== d.org_to && T('logOrg', { from: q(d.org_from), to: q(d.org_to) })].filter(Boolean).join(', ');
   return T('log.' + (['sys', 'active', 'module'].includes(r.action) ? r.action + '_' + d.to : r.action), { target: r.target_name, module: modName(r.module), item: d.item, name: d.name, n: d.n, reason: d.reason, from: env ? env[d.from] : lv(d.from), to: env ? env[d.to] : lv(d.to), change, parts: (d.parts || []).map(p => T('isv.parts')[p]).join(', ') });
 }
@@ -366,7 +365,7 @@ function flip(id) {
 }
 
 /* ---------- aplinkos ---------- */
-const drawEnvs = () => APLINKOS.draw({ api: api.env, here: () => page() === 'envs', shell: body => shell(T('admin'), tabs('envs') + body), form, confirmed, toast, failed: e => { console.warn(e); toast(errT(e)); }, enter: goTeam,
+const drawEnvs = () => APLINKOS.draw({ api: api.env, saveLang: api.lang.team, here: () => page() === 'envs', shell: body => shell(T('admin'), tabs('envs') + body), form, confirmed, toast, failed: e => { console.warn(e); toast(errT(e)); }, enter: goTeam,
   reload: async () => { access = await api.access(); if (!access) return start(); const was = team.id; pickTeam(); if (team?.id !== was) await start(); else await loadWork(); } });
 
 /* ---------- sistemos lenta ir pagalba ---------- */
@@ -379,13 +378,31 @@ function drawBoard() {
 const drawAsk = () => LENTA.draw(boardCtx({ team: team.id, here: () => page() === 'ask', shell: body => shell(T('admin'), tabs('ask') + body) }), 'help');
 
 /* ---------- išvaizda ---------- */
-const drawLook = () => ISVAIZDA.draw({ team: team.id, load: () => api.look.load(team.id), save: (version, p) => api.look.save(team.id, version, p), here: () => page() === 'look', shell: body => shell(T('admin'), tabs('look') + body), toast, failed: e => toast(errT(e)), confirm: (key, run) => confirmed(key, {}, run) });
+const drawLook = () => ISVAIZDA.draw({ team: team.id, lang: () => team.lang, askLang: askTeamLang, load: () => api.look.load(team.id), save: (version, p) => api.look.save(team.id, version, p), here: () => page() === 'look', shell: body => shell(T('admin'), tabs('look') + body), toast, failed: e => toast(errT(e)), confirm: (key, run) => confirmed(key, {}, run) });
 /* tema pritaikoma iškart; nepavykus įrašyti lieka šiame įrenginyje iki kito prisijungimo */
 function pickTheme() {
   closeMenus();
   open(`<h2>${t('isv.theme')}</h2>${ISVAIZDA.themes()}<div class="ft"><button class="b p" data-do="close">${t('done')}</button></div>`);
   dlg.querySelector('.themes').onchange = async e => { TEMA.setTheme(e.target.value); try { await api.look.theme(e.target.value); } catch (x) { console.warn(x); toast(errT(x)); } };
 }
+
+/* ---------- kalba ---------- */
+/* asmeninė kalba: '' – kaip aplinkoje. Pakeitus langas perkraunamas, jei užrašai turi pasikeisti */
+function pickLang() {
+  closeMenus();
+  const mine = KALBA.own(access) || '', env = KALBA.env(access), item = (v, name, note = '') => `<label><input type="radio" name="lang" value="${v}"${v === mine ? ' checked' : ''}><span><b${v ? ` lang="${v}"` : ''}>${esc(name)}</b>${note ? `<span class="mut">${esc(note)}</span>` : ''}</span></label>`;
+  open(`<h2>${t('lang.title')}</h2><fieldset class="themes"><legend class="mut">${t('lang.note')}</legend>${item('', T('lang.env'), KALBA.NAMES[env])}${Object.entries(KALBA.NAMES).map(([k, n]) => item(k, n)).join('')}</fieldset><p class="mut">${t('lang.content')}</p><div class="ft"><button class="b p" data-do="close">${t('done')}</button></div>`);
+  dlg.querySelector('.themes').onchange = async e => {
+    const v = e.target.value || null, all = dlg.querySelectorAll('[name=lang]'); for (const x of all) x.disabled = true;
+    try { await api.lang.mine(v); access.lang = v; if (KALBA.set(v || env)) return; } catch (x) { console.warn(x); toast(errT(x)); for (const y of all) y.checked = y.value === (KALBA.own(access) || ''); }
+    for (const x of all) x.disabled = false;
+  };
+}
+/* aplinkos kalba: ją mato visi, kas savos nepasirinko, todėl prašoma patvirtinti */
+const askTeamLang = lang => confirmed('teamLang', { lang: KALBA.NAMES[lang] }, async () => {
+  try { await api.lang.team(team.id, lang); access = await api.access(); pickTeam(); toast(T('saved')); } catch (e) { console.warn(e); toast(errT(e)); }
+  if (page() === 'look') drawLook().catch(e => toast(errT(e)));
+});
 
 /* ---------- „Misijos serveriai“ ---------- */
 let boxes = null, oldSyncs = {};   /* oldSyncs: serveris → { rows, more } – senesni įrašai, atverti paspaudus „Rodyti daugiau“ */
@@ -482,7 +499,7 @@ function confirmed(key, v, run, critical = false) {
 function closeMenus(except) { for (const m of document.querySelectorAll('.menu')) if (m !== except) { m.lastElementChild.hidden = true; m.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const account = (action, done) => { const p = current(); return async () => { await api.team(action, { team_id: team.id, user_id: p.user_id }); if (done) done(); }; };
 const DO = {
-  ...ISVAIZDA.DO, ...APLINKOS.DO, ...LENTA.DO, theme: pickTheme,
+  ...ISVAIZDA.DO, ...APLINKOS.DO, ...LENTA.DO, theme: pickTheme, lang: pickLang, langPick: b => KALBA.pick(b.dataset.id),
   helpBack: () => goTeam(''), helpEnd: async b => { b.disabled = true; try { await api.env.end(team.help); sessionStorage.removeItem(HELP); toast(T('apl.ended')); goTeam(''); } catch (e) { b.disabled = false; toast(errT(e)); } },
   helpStop: b => { const h = helpers.find(x => x.id === +b.dataset.id); confirmed('helpStop', { name: h.name }, () => change(() => api.env.end(h.id), T('apl.ended'))); },
   homePick: b => { PRADZIA.pick(b.dataset.id); paintHome(); if (innerWidth <= 1000) $('about').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },

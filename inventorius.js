@@ -8,7 +8,7 @@ const t = (key, v = {}) => esc(T(key, v)), I = (key, v) => T('inv.' + key, v), k
 const errT = e => T('errors.' + e?.code) || T('errors.other'), fail = code => Object.assign(new Error(code), { code });
 let access = null, team = null, D = null, find = '', history = null;
 const route = () => { const [what, id = ''] = decodeURIComponent(location.hash.slice(1)).split('/'); return { what: what || 'dezes', id }; };
-const edit = () => D.level >= 2, plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), num = (n, d = 1) => n.toLocaleString('lt-LT', { maximumFractionDigits: d });
+const edit = () => D.level >= 2, plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), num = (n, d = 1) => n.toLocaleString(KALBA.locale, { maximumFractionDigits: d });
 
 let toastTimer = 0;
 function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000); }
@@ -18,7 +18,6 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code || !(team.levels[M] >= 1)) return location.replace('app');
-    if (window.TEKSTAI[team.lang]?.inv) window.TKalba = document.documentElement.lang = team.lang;
     await load();
   } catch (e) {
     console.error(e);
@@ -224,7 +223,7 @@ function lotForm(x) {
   });
 }
 function moveForm(l) {
-  form(I('moveTitle'), `<p><b>${esc(product(l.product_id).lt)}</b>, ${esc(qty(l))}</p>${resets(l.box_id)}${field('qty', `${I('qty')}, ${I(l.pack ? 'asPacks' : 'asUnits').toLowerCase()}`, l.qty, int)}${whereField(l.box_id)}`, I('move'), async d => { const q = number(d, 'qty', true); if (!q || q > l.qty) return T('errors.need_qty'); await done('move', l.id, l.version, q, d.get('box') || null, d.get('place')); });
+  form(I('moveTitle'), `<p><b>${esc(product(l.product_id).lt)}</b>, ${esc(qty(l))}</p>${resets(l.box_id)}${field('qty', `${I('qty')}, ${KALBA.low(I(l.pack ? 'asPacks' : 'asUnits'))}`, l.qty, int)}${whereField(l.box_id)}`, I('move'), async d => { const q = number(d, 'qty', true); if (!q || q > l.qty) return T('errors.need_qty'); await done('move', l.id, l.version, q, d.get('box') || null, d.get('place')); });
 }
 function normForm(id) {
   const b = box(route().id), p = product(id), n = D.norms.find(x => x.box_id === b.id && x.product_id === id);

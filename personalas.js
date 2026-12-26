@@ -19,7 +19,6 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code || !(team.levels[M] >= 1)) return location.replace('app');
-    if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
     await load();
   } catch (e) {
     console.error(e);
@@ -53,7 +52,7 @@ const tone = d => ['gerai'].includes(d.state) ? 'good' : d.state === 'baigiasi' 
 const stateText = d => T('kom.states.' + (d.state === 'gerai' && !d.until ? 'geraiBe' : d.state), { date: d.state === 'laukiama' ? d.from : d.until });
 const todo = c => c.docs.filter(d => ['bad', 'soon'].includes(tone(d))), blocks = c => c.docs.filter(d => tone(d) === 'bad');
 const tag = d => `<span class="tag ${{ good: 'good', soon: 'soon', bad: '', none: 'none' }[tone(d)]}">${esc(kindName(d))}: ${esc(stateText(d))}</span>`;
-const roles = c => `${esc(roleName(c.role))}${c.also.length ? `, ${k('alsoShort', { list: c.also.map(roleName).join(', ').toLowerCase() })}` : ''}`;
+const roles = c => `${esc(roleName(c.role))}${c.also.length ? `, ${k('alsoShort', { list: KALBA.low(c.also.map(roleName).join(', ')) })}` : ''}`;
 
 function draw() {
   const focus = document.activeElement?.dataset?.key, x = open1();
@@ -80,7 +79,7 @@ function drawHome() {
     <div class="halves"><section class="box"><h3>${k('homeDocs')}</h3><p class="mut">${k('homeDocsNote')}</p>
       ${act.map(x => `<a class="li person" href="#${LIST}/${esc(x.d.kind)}" data-key="h${esc(x.d.kind)}"><span class="grow"><b>${esc(kindName(x.d))}</b>${x.travel ? `<span class="mut">${k('must')}</span>` : ''}</span><span class="docs">${x.miss ? `<span class="tag${x.travel ? '' : ' soon'}">${k('missing', { n: x.miss })}</span>` : ''}${x.soon ? `<span class="tag soon">${k('ending', { n: x.soon })}</span>` : ''}${x.wait ? `<span class="tag soon">${k('waitFrom', { n: x.wait, date: x.from })}</span>` : ''}</span></a>`).join('')}
       ${fine.length && on.length ? `<p class="li mut">${k('homeFine', { list: fine.map(x => kindName(x.d)).join(', ') })}</p>` : ''}${on.length ? '' : `<p class="mut">${k('none')}</p>`}</section>
-    <div class="stack"><section class="box"><h3>${k('homeWho')}</h3>${cannot.length ? '' : `<p class="mut">${k(on.length ? 'homeAll' : 'none')}</p>`}${cannot.sort((a, b) => a.name.localeCompare(b.name, 'lt')).slice(0, 6).map(c => `<a class="li person" href="#${esc(c.id)}" data-key="${esc(c.id)}"><span class="grow"><b>${esc(c.name)}</b><span class="mut">${esc(roleName(c.role))}: ${esc(blocks(c).map(d => kindName(d).toLowerCase()).join(', '))}</span></span></a>`).join('')}${cannot.length > 6 ? `<a class="b go" href="#${LIST}">${k('homeMore', { n: cannot.length - 6 })}</a>` : ''}</section>
+    <div class="stack"><section class="box"><h3>${k('homeWho')}</h3>${cannot.length ? '' : `<p class="mut">${k(on.length ? 'homeAll' : 'none')}</p>`}${cannot.sort((a, b) => a.name.localeCompare(b.name, 'lt')).slice(0, 6).map(c => `<a class="li person" href="#${esc(c.id)}" data-key="${esc(c.id)}"><span class="grow"><b>${esc(c.name)}</b><span class="mut">${esc(roleName(c.role))}: ${esc(blocks(c).map(d => KALBA.low(kindName(d))).join(', '))}</span></span></a>`).join('')}${cannot.length > 6 ? `<a class="b go" href="#${LIST}">${k('homeMore', { n: cannot.length - 6 })}</a>` : ''}</section>
     ${picks ? `<section class="box"><h3>${k('homeStages')}</h3>${cand.length ? stages.map((s, i) => { const here = cand.filter(c => c.stage === s.id); return here.length ? `<div class="li"><span class="grow"><b>${i + 1}. ${esc(s.name)}</b><span class="names">${here.map(c => `<a href="atranka.html#${esc(c.id)}">${esc(c.name)}</a>${waits(c) ? ` <span class="tag soon">${k('waits', { n: waits(c) })}</span>` : ''}`).join('<br>')}</span></span></div>` : ''; }).join('') : `<p class="mut">${k('noCand')}</p>`}</section>` : ''}</div></div>`);
 }
 
@@ -89,7 +88,7 @@ const need = d => d.travel ? 'travel' : d.optional ? 'optional' : 'must', valid 
 const A = (key, v) => k('admin.' + key, v), ruleName = d => kindName({ kind: d.id, name: d.name }), stageName = id => setup.stages.find(s => s.id === id)?.name || '';
 function drawAdmin() {
   if (!setup) return shell(`<a class="back" href="#">← ${k('home')}</a><p class="mut">${t('loading')}</p>`);
-  const row = d => `<div class="li"><span class="grow"><b>${esc(ruleName(d))}</b><span class="mut sub">${[A(d.medic ? 'medics' : 'everyone'), A('needs.' + need(d)), A('valids.' + valid(d)).toLowerCase(), d.yearly ? '' : A('warnText', { n: d.warn }), d.least ? A('least', { n: d.least }) : '', d.health ? A('healthShort') : ''].filter(Boolean).join(' · ')}</span>${d.stage ? `<span class="mut sub">${A('candStage', { name: stageName(d.stage) })}</span>` : ''}</span>${later(d) ? `<span class="tag soon">${A('from', { date: d.from })}</span>` : ''}<button class="b" data-do="rule" data-id="${esc(d.id)}" data-key="r${esc(d.id)}" aria-label="${A('change')}: ${esc(ruleName(d))}">${A('change')}</button></div>`;
+  const row = d => `<div class="li"><span class="grow"><b>${esc(ruleName(d))}</b><span class="mut sub">${[A(d.medic ? 'medics' : 'everyone'), A('needs.' + need(d)), KALBA.low(A('valids.' + valid(d))), d.yearly ? '' : A('warnText', { n: d.warn }), d.least ? A('least', { n: d.least }) : '', d.health ? A('healthShort') : ''].filter(Boolean).join(' · ')}</span>${d.stage ? `<span class="mut sub">${A('candStage', { name: stageName(d.stage) })}</span>` : ''}</span>${later(d) ? `<span class="tag soon">${A('from', { date: d.from })}</span>` : ''}<button class="b" data-do="rule" data-id="${esc(d.id)}" data-key="r${esc(d.id)}" aria-label="${A('change')}: ${esc(ruleName(d))}">${A('change')}</button></div>`;
   const on = setup.docs.filter(d => d.active), offs = setup.docs.filter(d => !d.active), line = v => v ? esc(v).replace(/\n/g, '<br>') : `<span class="mut">${k('empty')}</span>`;
   shell(`<a class="back" href="#">← ${k('home')}</a><div class="head"><h2>${A('title')}</h2><p class="mut">${A('text')}</p></div>
     <section class="box"><div class="row"><h3 class="grow">${A('docs')}</h3><button class="b p" data-do="rule" data-key="newRule">${A('add')}</button></div><p class="mut">${A('docsNote')}</p>${on.map(row).join('')}
@@ -245,7 +244,7 @@ function printRoles(b) { const list = b.dataset.role ? [b.dataset.role] : state.
 addEventListener('afterprint', () => { document.body.classList.remove('printing'); $('print').innerHTML = ''; });
 function drawCard(c) {
   const edit = canEdit(), bad = blocks(c), soon = todo(c).filter(d => !bad.includes(d) && d.state === 'baigiasi'), v = cardOf === c.id ? card.data.card : null;
-  const list = a => a.map(d => kindName(d).toLowerCase()).join(', '), row = f => `<dt>${esc(T('kom.fields')[f])}</dt><dd${v[f] ? '' : ' class="mut"'}>${v[f] ? link(f, v[f]) : k('empty')}</dd>`;
+  const list = a => a.map(d => KALBA.low(kindName(d))).join(', '), row = f => `<dt>${esc(T('kom.fields')[f])}</dt><dd${v[f] ? '' : ' class="mut"'}>${v[f] ? link(f, v[f]) : k('empty')}</dd>`;
   shell(`<a class="back" href="#${LIST}">← ${k('all')}</a>
     <div class="row head">${picture(c, edit)}<div class="grow"><h2>${esc(c.name)}</h2><p class="mut">${roles(c)}</p></div>${edit && v ? `<button class="b" data-do="edit">${t('edit')}</button>` : ''}</div>
     <section class="box can${!c.active ? '' : c.ok ? ' yes' : ' no'}"><h3>${!c.active ? k('off') : c.ok ? k('can') : k('cannot')}</h3>${c.active && bad.length ? `<p>${k('why', { list: list(bad) })}</p>` : ''}${c.active && soon.length ? `<p>${k('soon', { list: list(soon) })}</p>` : ''}</section>

@@ -25,7 +25,7 @@ const row = x => `<a class="li gp-row" href="#g/${esc(x.id)}" data-key="g${esc(x
 const waitBox = () => { const w = waiting(); return w.length && edit() ? `<div class="gp-wait"><div class="grow"><p><b>${g('waitN', { n: w.length })}</b></p><p class="mut">${esc(w.slice(0, 6).map(c => c.name).join(', '))}${w.length > 6 ? '…' : ''}</p></div>${btn('make', G('make'), 'p')}</div>` : ''; };
 
 /* valandos nuo pradžios iki pabaigos, suapvalintos iki pusvalandžio */
-const span = x => Math.round((Date.parse(x.ends_at) - Date.parse(x.starts_at)) / 18e5) / 2, num = n => String(n).replace('.', ',');
+const span = x => Math.round((Date.parse(x.ends_at) - Date.parse(x.starts_at)) / 18e5) / 2, num = n => KALBA.dec(n);
 
 /* trumpai Atrankos sąraše: laukiantys ir nebaigtos grupės; kai rodyti nėra ko, skyriaus nėra */
 function brief() {
