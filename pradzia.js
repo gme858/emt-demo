@@ -4,7 +4,7 @@
 window.PRADZIA = (() => {
 const ORDER = ['kom', 'inv', 'mis', 'atr', 'proj', 'man'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = (key, v) => T('sit.' + key, v), lang = () => document.documentElement.lang || 'lt';
+const S = (key, v) => T('sit.' + key, v), lang = () => KALBA.locale;
 /* tekstas pagal skaičių */
 const N = (key, n, v = {}) => { const all = T('sit.' + key), i = { one: 0, few: 1 }[new Intl.PluralRules(lang()).select(n)] ?? 2; return T(`sit.${key}.${Math.min(i, all.length - 1)}`, { n, ...v }); };
 const num = n => new Intl.NumberFormat(lang()).format(n), eur = n => new Intl.NumberFormat(lang(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
@@ -23,7 +23,7 @@ const READ = {
     if (x.silent && before(d)) facts.push([num(x.silent), N('kom.silentN', x.silent)]);
     if (x.soon) facts.push([num(x.soon), N('kom.soonN', x.soon), true]);
     facts.push([`${num(x.ok)} / ${num(x.all)}`, S('kom.okN')]);
-    const roles = x.lack.map(r => (r.name || T('mis.roles')[r.role] || r.role).replace(/^./, c => c.toLowerCase()).replace('(wash)', '(WASH)') + (r.n > 1 ? ` (${r.n})` : ''));
+    const roles = x.lack.map(r => (r.name || T('mis.roles')[r.role] || r.role).replace(/^./, c => KALBA.low(c)).replace('(wash)', '(WASH)') + (r.n > 1 ? ` (${r.n})` : ''));
     const [level, state, why] = !x.all ? [1, S('kom.none'), S('kom.noneWhy')] : !x.need ? [1, S('kom.noComp'), S('kom.noCompWhy')]
       : lack > 0 ? [block, N('kom.lack', lack), S('kom.lackWhy', { list: list(roles) })] : x.unfit ? [d.mis.kind === 'misija' ? block : 1, N('kom.unfit', x.unfit), S('kom.unfitWhy')]
       : x.soon ? [1, S('kom.soon'), S('kom.soonWhy')] : [2, S('kom.fine'), S('kom.fineWhy')];
@@ -153,7 +153,7 @@ function drawPath(d, links, see, view) {
   if (!m.id) return { say: [P('none'), P('noneText')], scene: '', about: links.mis ? `<p><a class="b p lone" href="${esc(links.mis)}">${esc(P('all'))}</a></p>` : '' };
   const ids = Object.keys(T('sit.path.stages')), now = ids.indexOf(m.stage), at = ids.includes(stop) ? ids.indexOf(stop) : now, id = ids[at], left = m.depart && daysTo(m.depart), names = T('sit.path.stages');
   const flag = !before(d) ? P('stageOf', { n: now + 1, all: ids.length }) : !m.depart ? '' : left > 0 ? N('path.left', left) : left === 0 ? P('today') : P('late');
-  const say = [`${T('mis.kinds')[m.kind]} „${m.name}“`, before(d) ? m.depart ? P('go', { date: date(m.depart) }) : d.off.includes('vyk') ? '' : P('noGo') : T('mis.stages')[m.stage][1], flag];
+  const say = [`${T('mis.kinds')[m.kind]} ${KALBA.q(m.name)}`, before(d) ? m.depart ? P('go', { date: date(m.depart) }) : d.off.includes('vyk') ? '' : P('noGo') : T('mis.stages')[m.stage][1], flag];
   const scene = `<div class="path" tabindex="-1"><nav aria-label="${esc(P('aria'))}"><svg viewBox="0 0 1000 178" preserveAspectRatio="none" aria-hidden="true"><path d="${road(ids.length - 1)}" fill="none" stroke="#7fb5a4" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${now ? `<path d="${road(now)}" fill="none" stroke="#f6b903" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ''}</svg>
     ${ids.map((s, i) => `<button class="stop${i < now ? ' was' : i === now ? ' now' : ''}" style="left:${X(i)}%;top:${STOPS[i]}px" data-do="homeStop" data-id="${s}" data-key="e${s}" aria-pressed="${i === at}"${i === now ? ' aria-current="step"' : ''}><i></i><span>${esc(names[s][0])}</span></button>`).join('')}</nav></div>`;
   /* išjungus dalį „Vykimas ir atvykimas“, jos eilučių nėra */

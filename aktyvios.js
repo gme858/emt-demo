@@ -12,7 +12,6 @@ async function start() {
   try {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     const access = await api.access(); if (!access || access.must_change || access.need_code) return location.replace('app');
-    const lang = access.teams[0]?.lang; if (window.TEKSTAI[lang]?.akt) window.TKalba = document.documentElement.lang = lang;
     docs = !base && !access.teams[0]?.off?.includes('dok'); tasks = !access.teams[0]?.off?.includes('mis'); trips = await api.trip.mine(); draw();
   } catch (e) {
     console.error(e);
@@ -22,7 +21,7 @@ async function start() {
 /* grįžus į langą parodomi pakeitimai; kol įrašoma varnelė, nepertraukiama */
 const quiet = () => { if (trips && !document.hidden && !waiting) api.trip.mine().then(x => { if (!waiting) { trips = x; draw(); } }).catch(e => console.warn(e)); };
 
-const num = n => new Intl.NumberFormat('lt-LT', { maximumFractionDigits: 1 }).format(n), kg = n => V('kg', { n: num(n) });
+const num = n => new Intl.NumberFormat(KALBA.locale, { maximumFractionDigits: 1 }).format(n), kg = n => V('kg', { n: num(n) });
 const post = p => p.startsWith('x:') ? p.slice(2) : T('mis.roles')[p] || p, tag = (text, cls = '') => `<span class="tag ${cls}">${esc(text)}</span>`;
 const key = x => `${x.id}/${x.no}`, current = () => trips.find(x => key(x) === decodeURIComponent(location.hash.slice(1))) || trips[0];
 /* vietos laikas, o jei jis kitoks, šalia ir Lietuvos */

@@ -27,7 +27,7 @@ laukti() { dc up -d --wait --wait-timeout 180 "$@" >/dev/null 2>&1 || { dc ps; s
 reikia() { grep -hoE '(src|href)="[^"?:#]+[?"]' svetaine/*.html | sed -e 's/^[a-z]*="//' -e 's/[?"]$//' | sort -u; }
 svetaine() {
   # Tik misijai reikalingi langai. Narių kortelės ir biudžetas lieka debesyje.
-  rm -rf svetaine; mkdir svetaine; cp -R ../lib svetaine/
+  rm -rf svetaine; mkdir svetaine; cp -R ../lib ../kalbos svetaine/
   local f
   for f in app.html misijos.html sudarymas.html klinika.html isvykos.html uzduotys.html registras.html aktyvios.html; do
     sed 's#connect-src [^;"]*#connect-src '"'self'"'#' "../$f" >"svetaine/$f"
