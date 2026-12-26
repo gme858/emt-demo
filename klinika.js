@@ -284,23 +284,31 @@ function medBox(c, edit) {
   const gave = (g, name) => `<div class="gv${g.void ? ' void' : ''}"><div class="grow"><b>${esc(when(g.at))}</b> ${name ? `${esc(g.v.v_vaistas)}${tagCd(g.v)}, ` : ''}${k(g.v.v_kur === 'namo' ? 'med.gaveOut' : 'med.gave').toLowerCase()} ${esc(g.v.v_doze)}${name ? `, ${esc(low('v_kelias', g.v.v_kelias))}` : ''}<span class="mut" style="display:block">${esc([g.by, secondText(g.v), qty(g.v), g.v.v_partija && K('med.lot', { x: g.v.v_partija }), g.v.v_alergija && `${labelOf('v_alergija').toLowerCase()}: ${g.v.v_alergija}`, g.v.pastaba].filter(Boolean).join(' · '))}</span>${voidNote(g)}</div>${voidBtn('given', g, edit)}</div>`;
   const byTime = list => [...list].sort((a, b) => new Date(b.at) - new Date(a.at));
   const one = r => { const v = r.v, mine = byTime(all.filter(g => g.v.v_rx === r.id)), home = v.v_kur === 'namo';
-    return `<div class="ent"><div class="row"><div class="grow${r.void ? ' void' : ''}"><b style="font-size:18px">${esc(v.v_vaistas)}</b>${tagCd(v)}<div>${esc(K('med.order', { dose: v.v_doze, route: low('v_kelias', v.v_kelias), freq: v.v_daznis }))}${v.v_trukme ? ', ' + esc(v.v_trukme) : ''}${home ? `. ${k('med.namo', { n: v.v_dienos })}` : ''}</div></div>${edit && !r.void ? `<button class="b" data-do="voidEntry" data-what="rx" data-id="${esc(r.id)}">${k('med.stop')}</button><button class="b p" data-do="give" data-id="${esc(r.id)}">${k(home ? 'med.out' : 'med.give')}</button>` : ''}</div>
+    return `<div class="ent"><div class="row"><div class="grow${r.void ? ' void' : ''}"><b style="font-size:18px">${esc(v.v_vaistas)}</b>${tagCd(v)}${!r.void && allergic(c, v.v_vaistas) ? ` <span class="tag">${k('med.hitTag')}</span>` : ''}<div>${esc(K('med.order', { dose: v.v_doze, route: low('v_kelias', v.v_kelias), freq: v.v_daznis }))}${v.v_trukme ? ', ' + esc(v.v_trukme) : ''}${home ? `. ${k('med.namo', { n: v.v_dienos })}` : ''}</div></div>${edit && !r.void ? `<button class="b" data-do="voidEntry" data-what="rx" data-id="${esc(r.id)}">${k('med.stop')}</button><button class="b p" data-do="give" data-id="${esc(r.id)}">${k(home ? 'med.out' : 'med.give')}</button>` : ''}</div>
       <p class="mut">${esc([K('med.by', { by: r.by, at: when(r.at) }), v.v_alergija && `${labelOf('v_alergija').toLowerCase()}: ${v.v_alergija}`, v.pastaba].filter(Boolean).join(' · '))}</p>${r.void ? `<p class="mut">${k('med.stopped', { by: r.void.by, reason: r.void.reason })}</p>` : ''}${mine.map(g => gave(g)).join('') || (r.void ? '' : `<p>${k('med.notYet')}</p>`)}</div>`; };
   return `<section class="box"><div class="row"><h3 class="grow">${k('med.title')}</h3>${edit ? `<button class="b" data-do="addRx">${k('med.rx')}</button>` : ''}</div>${rx.map(one).join('')}${loose.length ? `<div class="ent"><b>${k('med.loose')}</b>${byTime(loose).map(g => gave(g, true)).join('')}</div>` : ''}${rx.length || loose.length ? '' : `<p class="mut" style="margin-top:8px">${k('med.none')}</p>`}${edit ? `<p style="margin-top:12px"><button class="b t" data-do="give">${k('med.giveLoose')}</button></p>` : ''}</section>`;
 }
 /* ką tikrina duomenų bazė (private.clinic_med), čia parodoma iš anksto */
-const allergic = (d, drug) => d.allergy === 'yra' && String(d.allergy_text || '').toLowerCase().split(/[^\p{L}]+/u).some(w => w.length >= 5 && drug.toLowerCase().includes(w.slice(0, 5)));
+const allergyGroups = (c, text) => c.parts.groups.filter(g => new RegExp(`${g.text}|${g.drug}`).test(text.toLowerCase()));
+/* '' – sutapimo nerasta (tai nereiškia, kad vaistas saugus), kitaip įspėjimo tekstas */
+function allergic(c, drug) {
+  const d = c.data, text = String(d.allergy_text || ''), low = drug.toLowerCase(); if (d.allergy !== 'yra' || !low) return '';
+  const mine = allergyGroups(c, text), hit = c.parts.groups.filter(g => new RegExp(g.drug).test(low)), G = g => K('med.groups')[g.id], same = hit.find(g => mine.includes(g));
+  if (same) return K('med.hitSame', { text, group: G(same) });
+  for (const g of hit) { const near = mine.find(m => m.near.includes(g.id)); if (near) return K('med.hitNear', { text, group: G(g), near: G(near)[0].toUpperCase() + G(near).slice(1) }); }
+  return text.toLowerCase().split(/[^\p{L}]+/u).some(w => w.length >= 5 && low.includes(w.slice(0, 5))) ? K('med.hitWord', { text }) : '';
+}
 function medForm(what, rxId) {
   const c = card, d = c.data, P = c.parts[what], f = id => P.find(x => x.id === id), key = newKey(), tz = st.mission.tz, now = LAIKAS.toField(Date.now() + skew, tz), rx = rxId && (d.rx || []).find(r => r.id === rxId), R = rx?.v, vax = what === 'vax', give = what !== 'rx', home = R?.v_kur === 'namo';
   const auto = new RegExp(c.parts.rx.find(x => x.auto).auto, 'i'), last = rx && (d.given || []).filter(g => g.v.v_rx === rxId && !g.void).map(g => g.at).sort().pop();
   const inp = (id, v, req) => f(id) ? fieldInput({ ...f(id), req: req || f(id).req }, v) : '', wrap = (id, body) => `<div id="m_${id}" class="mdsg" hidden>${body}</div>`;
-  const allergy = d.allergy === 'yra' ? K('med.allergyIs', { text: d.allergy_text }) : d.allergy === 'nera' ? '' : K('med.allergyUnknown');
+  const allergy = d.allergy === 'yra' ? K('med.allergyIs', { text: d.allergy_text }) + ' ' + (allergyGroups(c, d.allergy_text).length ? K('med.known', { list: allergyGroups(c, d.allergy_text).map(g => K('med.groups')[g.id]).join(', ') }) : K('med.unknown')) : d.allergy === 'nera' ? '' : K('med.allergyUnknown');
   const team = `<label>${esc(labelOf('v_antras'))}${must(true)}<select class="f" name="x_v_antras"><option value="">${k('pickNone')}</option>${c.team.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="-">${k('med.none2')}</option></select></label>`;
   const title = vax ? K('med.vax.add') : !give ? K('med.rx') : K(rx ? (home ? 'med.outTitle' : 'med.giveTitle') : 'med.giveLoose');
-  const body = `${allergy ? `<p class="tip warn" style="margin:0">${esc(allergy)}</p>` : ''}${last ? `<p class="tip warn" style="margin:0">${k('med.last', { at: when(last) })}</p>` : ''}
+  const body = `${allergy ? `<p class="tip warn" style="margin:0">${esc(allergy)}<br><b>${k('med.notSafe')}</b> ${k('med.draft')}</p>` : ''}${last ? `<p class="tip warn" style="margin:0">${k('med.last', { at: when(last) })}</p>` : ''}
     ${rx ? `<p class="tip" style="margin:0"><b>${esc(R.v_vaistas)}</b>${tagCd(R)}<br>${esc(K('med.order', { dose: R.v_doze, route: low('v_kelias', R.v_kelias), freq: R.v_daznis }))}</p>` : ''}
     ${vax ? `<div class="two">${inp('v_skiepas')}${inp('v_partija')}${inp('v_dozes_nr')}${inp('v_vieta')}</div>` : `${rx ? '' : `<div class="two">${inp('v_vaistas')}${inp('v_doze')}${inp('v_kelias')}${give ? '' : inp('v_daznis')}</div>${inp('v_kontr', 'ne')}${inp('v_kur', give ? 'klinikoje' : '')}`}`}
-    ${wrap('allergy', `<p class="tip warn" style="margin:0">${k('med.allergy', { text: d.allergy_text })}</p>${inp('v_alergija', '', true)}`)}
+    ${wrap('allergy', `<p class="tip warn" style="margin:0"><b id="hit"></b></p>${inp('v_alergija', R?.v_alergija, true)}`)}
     ${wrap('home', `<div class="two">${inp('v_dienos', R?.v_dienos, true)}</div><p class="mut">${k('med.home')}</p>`)}
     ${give && !vax ? `<div class="two">${rx ? inp('v_doze', R.v_doze) : ''}${inp('v_partija')}</div>` : ''}
     ${give ? `<div class="two"><label>${esc(labelOf('kada'))}<input class="f" type="datetime-local" name="kada" value="${now}" max="${now}"></label></div>` : `<div class="two">${inp('v_trukme')}</div>`}
@@ -313,7 +321,7 @@ function medForm(what, rxId) {
   const sync = () => {
     const show = (id, on) => { const e = $('m_' + id); if (e) e.hidden = !on; };
     if (!rx && !vax && auto.test(drug())) $('dform').elements.x_v_kontr.value = 'taip';
-    show('allergy', allergic(d, drug())); show('home', !vax && isHome()); show('cd', isCd()); show('two', need2()); show('alone', need2() && val('v_antras') === '-');
+    const hit = allergic(c, drug()); show('allergy', !!hit); $('hit').textContent = hit; show('home', !vax && isHome()); show('cd', isCd()); show('two', need2()); show('alone', need2() && val('v_antras') === '-');
   };
   form(`${title}: ${titleOf(d.name, c.unknown_no)}`, body, T('save'), async x => {
     /* paslėptų laukų reikšmės nesiunčiamos */

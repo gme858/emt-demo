@@ -408,6 +408,18 @@ select bandymas.lygu(public.clinic_meds(bandymas.misija()) #>> '{cd,0,rev,ok}', 
 select bandymas.kaip('k.adm');
 select bandymas.draudziama($$select public.clinic_meds(bandymas.misija())$$, 'denied', 'nepaskirtas administratorius vaistu nemato');
 
+-- 7e. Alergijų grupės (sąrašas laukia gydytojo patikros)
+reset role;
+create function bandymas.alergija(alergija text, vaistas text) returns boolean language sql as $$ select private.clinic_allergic(jsonb_populate_record(v, jsonb_build_object('allergy', 'yra', 'allergy_text', alergija)), vaistas) from public.clinic_visits v where id = bandymas.pac(5) $$;
+select bandymas.lygu(bandymas.alergija(a, d), t, a || ' ir ' || d || ': ' || case when t then 'ispeja' else 'neispeja' end) from (values
+  ('Penicilinui', 'Amoksicilinas 500 mg', true), ('penicilina', 'Amoxicillin/clavulanate', true), ('Amoksicilinui', 'Piperacilinas', true), ('Penicilinui', 'Ceftriaxone 1 g', true), ('Cefazolinui', 'Benzilpenicilinas', true), ('Penicilinui', 'Meropenemas', true),
+  ('Penicilinui', 'Azitromicinas', false), ('Penicilinui', 'Klindamicinas', false), ('Sulfonamidams', 'Biseptol', true), ('Sulfa', 'Co-trimoxazole', true), ('Sulfonamidams', 'Magnio sulfatas', false), ('Magnio sulfatui', 'Biseptol', false),
+  ('Aspirinui', 'Ibuprofenas', true), ('NVNU', 'Ketoprofenas', true), ('Ibuprofenui', 'Diclofenacum', true), ('Aspirinui', 'Paracetamolis', false), ('Eritromicinui', 'Azithromycin', true), ('Ciprofloksacinui', 'Levofloxacin', true), ('Doksiciklinui', 'Doxycycline', true),
+  ('Lidokainui', 'Bupivakainas', true), ('Metronidazolui', 'Tinidazolas', true), ('Žemės riešutams', 'Amoksicilinas', false), ('Vaistams nuo skausmo', 'Ibuprofenas', false)) x(a, d, t);
+select bandymas.kaip('k.med', false);
+select bandymas.lygu(jsonb_array_length(public.clinic_card(bandymas.pac(5)) #> '{parts,groups}') > 5, true, 'langas gauna ta pati grupiu sarasa');
+select bandymas.draudziama($$select bandymas.duoti('{"v_vaistas":"Amoksicilinas"}')$$, 'missing:v_alergija', 'tos pacios grupes vaistui butina priezastis');
+
 -- 8. Netekus misijos netenkama ir klinikos
 select bandymas.kaip('k.adm');
 select public.set_item_right(bandymas.misija(), bandymas.id('k.med'), 0);
