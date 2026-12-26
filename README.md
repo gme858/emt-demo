@@ -46,11 +46,15 @@ Savarankiškos registracijos nėra, el. paštas nenaudojamas: administratorius s
 
 `misijos.html` – misijų sąrašas ir misijos langas su etapų juosta. Misiją arba pratybas sukuria Misijų modulio administratorius, duomenis ir etapą keičia tie, kam suteikta teisė „Keičia“ (visame modulyje arba vienoje misijoje). Etapų eilė laikoma lentelėje `mission_stages`, pavadinimai – `tekstai.js`. Visi pakeitimai įrašomi į misijos žurnalą, jo įrašų ištrinti negalima. Taisyklių bandymai: `supabase/tests/misijos.sql`.
 
-„Parengtis“ – visos komandos dokumentai (kiekvieno galiojimo taisyklė – lentelėje `doc_kinds`), įranga ir atsargos. Narių vardus ir dokumentus mato tik turintys teisę moduliui „Komanda“, kiti – skaičius. Misijoje „Kas gali vykti“ įrašomi atsakymai pirmai, antrai ir kitoms rotacijoms; „Siųsti apklausą“ yra tik parodomasis siuntimas (`demo_callout`, veikia tik DEMO bazėje): niekas neišsiunčiama, atsakymai sugalvojami. Pramanyti DEMO nariai: `demo/komanda.sql`. Bandymai: `supabase/tests/parengtis.sql`.
+„Parengtis“ – visos komandos dokumentai (kiekvieno galiojimo taisyklė – lentelėje `doc_kinds`), įranga ir atsargos. Narių vardus ir dokumentus mato tik turintys teisę moduliui „Personalas“, kiti – skaičius; pačius narius tvarko Personalas. Misijoje „Kas gali vykti“ įrašomi atsakymai pirmai, antrai ir kitoms rotacijoms; „Siųsti apklausą“ yra tik parodomasis siuntimas (`demo_callout`, veikia tik DEMO bazėje): niekas neišsiunčiama, atsakymai sugalvojami. Pramanyti DEMO nariai: `demo/komanda.sql`. Bandymai: `supabase/tests/parengtis.sql`.
 
 Komandos sudėtis: standartinė laikoma `team_comp` (keičia modulio administratorius lange „Parengtis“), nauja misija gauna jos kopiją (`missions.comp`), kurią laisvai keičia galintys keisti misiją. Skaičius neribojamas; `team_comp.least` tik įspėja misijose. Įrašius pagalbos prašymo laiką, rodomas 72 val. terminas.
 
 Laikas: `missions.tz` – misijos vietos laiko juosta (pasirenkama kuriant misiją, pagal šalį parenkama pati, jei juosta viena), `missions.clocks` – kiti lange rodomi laikrodžiai. Misijos lange laikai rodomi Lietuvos laiku, klinikoje – misijos vietos laiku; klinikos diena prasideda vietos vidurnaktį (`private.mission_today`). Narių dokumentų galiojimas skaičiuojamas Lietuvos laiku (`private.today`).
+
+### Personalas
+
+`personalas.html` (`personalas.js`, `personalas.css`, `personalas.tekstai.js`, modulis `kom`) – narių sąrašas ir nario kortelė `#<narys>`: pareigos, kontaktai, artimieji, dokumentai, pakeitimų žurnalas. Tai vienintelis narių sąrašas: Misijos ima iš jo, savo nekuria. Matantys gauna vardus, pareigas ir dokumentų būseną, kontaktus – tik galintys keisti (`crew_card`). Dokumentų taisyklės yra `doc_kinds`: `travel` – be jo vykti negalima, `yearly` – atnaujinamas kasmet, `dated` – būtina galiojimo data, `optional` – gali ir nebūti. Žurnale (`crew_log`, pildo trigeriai) asmens duomenų reikšmių nėra. Atrankos, pilnos anketos ir mokymų dar nėra. Pramanytos kortelės: `demo/korteles.sql`. Bandymai: `supabase/tests/personalas.sql`.
 
 ### Klinika
 

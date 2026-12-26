@@ -1,9 +1,9 @@
 /* Aplikacijų perjungėjas: kokias aplikacijas mato žmogus. Naudoja pradžios langas ir kiekviena aplikacija. */
 (() => {
   /* aplikacijos, kurios jau veikia; kitos rodomos kaip dar kuriamos */
-  const PAGES = { proj: 'biudzetas.html', mis: 'misijos.html' };
-  /* atidaromos ir tuščios: Misijose pirmą įrašą sukuria pats administratorius */
-  const EMPTY = ['mis'];
+  const PAGES = { proj: 'biudzetas.html', kom: 'personalas.html', mis: 'misijos.html' };
+  /* atidaromos ir tuščios: pirmą įrašą sukuria pats žmogus */
+  const EMPTY = ['mis', 'kom'];
 
   /* team – viena my_access() komanda: { sys, levels: {modulis: 0–3}, items: [{module, name, level}] } */
   window.APLIKACIJOS = team => {

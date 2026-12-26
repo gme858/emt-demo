@@ -4,7 +4,7 @@ window.TEKSTAI = {
     system: 'LEMTis', systemAbout: 'Lietuvos EMT komandos informacinė sistema',
     modules: {
       proj: ['Projektai', 'Biudžetas, pirkimai, vykdymas'], inv: ['Inventorius', 'Sandėliai, išdavimas, normos'],
-      kom: ['Komanda', 'Nariai ir kompetencijos'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
+      kom: ['Personalas', 'Nariai, pareigos, dokumentai'], mis: ['Misijos', 'Pasirengimas, eiga, ataskaitos'], rys: ['Ryšiai', 'Kitos komandos ir kontaktai'],
     },
     levels: ['Nemato', 'Mato', 'Keičia', 'Administruoja'],
 
@@ -100,9 +100,9 @@ window.TEKSTAI = {
       },
       ready: {
         title: 'Parengtis', about: 'Ar komanda galėtų šiandien išvykti iš Lietuvos į misiją. Tai galioja nuolat, ne vienai misijai.', people: 'Tvarkingi dokumentai', of: '{n} iš {all}', none: 'nėra įrašų',
-        need: 'Trūksta: {n}', allOk: 'Viskas tvarkoje', byRole: 'Pagal pareigas', docs: 'Dokumentai ir skiepai', docsNote: 'Tikrinama pagal galiojimo datą. Pasas turi galioti dar bent 6 mėn., kitaip narys vykti negali. Apie besibaigiantį pasą perspėjama likus 12 mėn.', docsHidden: 'Vardus ir dokumentus mato tik turintys teisę moduliui „Komanda“.',
-        stockNote: 'Žymima ranka, kol nėra Inventoriaus modulio.', iranga: 'Įranga', atsargos: 'Vaistai ir atsargos', add: 'Pridėti', addMember: 'Pridėti narį', member: 'Narys', role: 'Pareigos', off: 'Nebe komandoje', offTag: 'nebe komandoje',
-        kinds: { pasas: 'Pasas', skiepai: 'Skiepai', licencija: 'Medicinos licencija' }, until: 'Galioja iki', checked: 'Patikrinta {date}, {by}', never: 'Dar nepateikta', check: 'Patikrinau šiandien', docsLater: 'Dokumentus pažymėsite išsaugoję narį.', docsRole: 'Pakeitus pareigas, dokumentų sąrašas pasikeis išsaugojus.',
+        need: 'Trūksta: {n}', allOk: 'Viskas tvarkoje', byRole: 'Pagal pareigas', docs: 'Dokumentai ir skiepai', docsNote: 'Tikrinama pagal galiojimo datą. Pasas turi galioti dar bent 6 mėn., kitaip narys vykti negali. Apie besibaigiantį pasą perspėjama likus 12 mėn.', openCrew: 'Tvarkyti Personale', openCard: 'Kortelė', docsHidden: 'Vardus ir dokumentus mato tik turintys teisę moduliui „Personalas“.',
+        stockNote: 'Žymima ranka, kol nėra Inventoriaus modulio.', iranga: 'Įranga', atsargos: 'Vaistai ir atsargos', add: 'Pridėti', offTag: 'nebe komandoje',
+        kinds: { pasas: 'Pasas', skiepai: 'Skiepai', licencija: 'Medicinos licencija' },
         states: { nera: 'nepateikta', pasibaiges: 'nebegalioja', atnaujinti: 'reikia atnaujinti', baigiasi: 'galioja iki {date}', trumpas: 'galioja iki {date}, mažiau nei 6 mėn.', be_datos: 'nenurodyta, iki kada galioja', gerai: 'gerai' }, item: 'Kas turi būti paruošta', note: 'Pastaba', done: 'Paruošta', remove: 'Pašalinti', removeSure: 'Ar tikrai pašalinti „{name}“?', by: '{by}, {date}',
       },
       poll: {
@@ -111,7 +111,7 @@ window.TEKSTAI = {
         channels: { sms: 'SMS', pastas: 'El. paštas', skambutis: 'Skambutis, tekstą perskaito balsas', whatsapp: 'WhatsApp (planuojama vėliau)' }, short: { sms: 'SMS', pastas: 'el. paštas', whatsapp: 'WhatsApp', skambutis: 'skambutis', ranka: 'įrašyta ranka' },
         text: '{drill}LEMT: {name}, {country}. Ar galite vykti? {rots}. Atsakykite kiekvienai rotacijai: galiu, negaliu arba dar nežinau.', last: 'Paskutinė apklausa: {date}, {by}. {ways}. Žmonių: {n}.',
         now: 'Apklausos dabar', nowNote: 'Misijos, į kurias dar neišvykta.', nowNone: 'Dabar apklausų nėra. Jos atsiras sukūrus misiją.',
-        answers: { gali: 'Gali', nezino: 'Dar nežino', negali: 'Negali' }, wait: 'Neatsakė', noDocs: 'dokumentai netvarkingi', empty: 'Narių dar nėra. Juos pridėsite skiltyje „Parengtis“.',
+        answers: { gali: 'Gali', nezino: 'Dar nežino', negali: 'Negali' }, wait: 'Neatsakė', noDocs: 'dokumentai netvarkingi', empty: 'Narių dar nėra. Juos pridėsite modulyje „Personalas“.',
       },
       logs: { callout: 'išsiuntė parodomąją apklausą ({what}), žmonių: {n}', rotationNew: 'pridėjo {n} rotaciją ({from} – {to})', rotation: 'pakeitė {n} rotacijos datas ({from} – {to})', created: 'sukūrė misiją', edited: 'pakeitė: {what}', stage: 'pakeitė etapą: „{from}“ → „{to}“' }, fields: { name: 'pavadinimą', country: 'šalį', place: 'vietą', notified_on: 'žinios datą', situation: 'aprašymą', requested_at: 'prašymo gavimo laiką', comp: 'komandos sudėtį', tz: 'laiko juostą', clocks: 'laikrodžius' },
     },
