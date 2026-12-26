@@ -3,12 +3,24 @@ Object.assign(window.TEKSTAI.lt, {
   sit: {
     edit: 'Redaguoti', done: 'Baigti', editTitle: 'Kas rodoma ir kokia tvarka', editNote: 'Keičiate tik savo langą. Kitiems niekas nepasikeis.', up: 'Aukščiau: {name}', down: 'Žemiau: {name}', reset: 'Grąžinti pradinę tvarką',
     open: 'Atidaryti modulį', openMission: 'Atidaryti misiją', openBadge: 'Atidaryti pažymėjimą', others: 'Kitos aplikacijos', allHidden: 'Visi moduliai paslėpti. Juos įjungsite mygtuku „Redaguoti“.',
+    views: { sit: 'Situacija', mis: 'Misija' }, viewsAria: 'Pradžios lango vaizdas', firstQ: 'Kas atsidaro prisijungus',
     mine: 'Mano informacija', old: 'Naujausių duomenų gauti nepavyko, rodomi ankstesni.',
     /* antraštė */
     cannot: 'Šiandien išvykti dar negalėtume', can: 'Šiandien galėtume išvykti', canWhy: 'Pagal sistemos duomenis žmonių pakanka, dėžės patikrintos.', partly: 'Jūsų matomuose moduliuose kliūčių nėra', away: '{stage}', awayWhy: '„{name}“ jau vyksta.', today: 'Kas šiandien svarbu',
     dashed: 'Punktyru pažymėta, ko dar trūksta.', hiddenToo: 'Paslėpti moduliai: {list}.',
     each: 'Vienas piešinėlis reiškia {n}.',
     people: ['{n} žmogų', '{n} žmones', '{n} žmonių'], boxesOf: ['{n} dėžę', '{n} dėžes', '{n} dėžių'],
+    /* vaizdas „Misija“: [trumpas etapo pavadinimas, kas jame svarbu] */
+    path: {
+      stages: { pranesimas: ['Pranešimas', 'Ar galime vykti'], mobilizacija: ['Mobilizacija', 'Ko dar trūksta, kad išvyktume'], vykimas: ['Vykimas', 'Kas svarbu kelyje'], atvykimas: ['Atvykimas', 'Kas svarbu atvykus'], veikla: ['Veikla', 'Kas svarbu dirbant'], perdavimas: ['Perdavimas', 'Kas svarbu perduodant'], grizimas: ['Grįžimas', 'Kas svarbu grįžtant'], po: ['Po misijos', 'Kas svarbu namuose'] },
+      none: 'Misijų šiuo metu nėra', noneText: 'Atsiradus misijai ar pratyboms, čia matysite jų kelią nuo pranešimo iki grįžimo.', all: 'Visos misijos', aria: 'Misijos etapai',
+      now: 'Dabartinis etapas', nowFrom: 'Dabartinis etapas, prasidėjo {date}', past: 'Etapas baigtas', next: 'Etapas dar neprasidėjo', go: 'Išvykimas {date}', noGo: 'Išvykimo laikas dar nenurodytas.',
+      left: ['Liko {n} diena', 'Liko {n} dienos', 'Liko {n} dienų'], today: 'Išvykimas šiandien', late: 'Išvykimas vėluoja', of: '{n} iš {all}', stageOf: '{n} etapas iš {all}', open: 'Atidaryti', openOf: 'Atidaryti: {name}',
+      hidden: 'Šio etapo moduliai paslėpti arba jų nematote.', side: 'Ne misijos reikalai', noSide: 'Čia nieko nerodoma.',
+      answered: 'Nariai atsakė, ar gali vykti.', notice: 'Žinia gauta {date}', docs: 'Atlikti kelionės dokumentų darbai.', noDocs: 'Kelionės dokumentų darbų sąrašas dar tuščias.', arrival: 'Atlikti darbai atvykus.', noArrival: 'Darbų atvykus sąrašas dar tuščias.',
+      legs: 'Įveiktos kelionės atkarpos.', noLegs: 'Kelionės planas dar neįrašytas.', cargo: 'Misijos dėžės priimtos vietoje.', noCargo: 'Misijai dėžių dar nepriskirta.', ok: 'Parinktų žmonių dokumentai tinka vykti.', noPicks: 'Žmonių dar neparinkta.',
+      work: 'Klinika, išvykos ir dienos darbai misijos lange.', hand: 'Pacientų ir darbų perdavimas vietos tarnyboms.', back: 'Grįžimo kelionė ir žmonių priežiūra.', check: 'Sutikrinkite grįžtančias dėžes ir trūkumus.', leave: 'Nuspręskite, kas paliekama vietoje, o kas grįžta.', report: 'Ataskaitos ir pamokos.', costs: 'Misijos išlaidos ir pirkimai.',
+    },
     kom: {
       none: 'Narių dar nėra', noneWhy: 'Pridėkite komandos narius Personalo modulyje.', noComp: 'Nenustatyta sudėtis', noCompWhy: 'Nurodykite, kiek ir kokių žmonių reikia.',
       lack: ['Trūksta {n} žmogaus', 'Trūksta {n} žmonių', 'Trūksta {n} žmonių'], lackWhy: 'Dar trūksta: {list}.', unfit: ['{n} vykti negali', '{n} vykti negali', '{n} vykti negali'], unfitWhy: 'Yra parinktų žmonių, kurių dokumentai vykti neleidžia.',

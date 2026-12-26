@@ -118,6 +118,20 @@ select bandymas.lygu(bandymas.h('inv'), '{"warn": 30, "boxes": 2, "checked": 1, 
 select bandymas.kaip('b.visi');
 select bandymas.lygu(bandymas.h('inv'), '{"warn": 30, "boxes": 2, "checked": 1, "ships": 1, "expired": 2, "soon": 1, "short": 2, "hidden": false}'::jsonb, 'turintis teise mato visas');
 
+-- Misijos kelias: etapu datos, keliones, darbai, krovinys
+select public.set_mission_stage(bandymas.g('m'), 'pranesimas', 'mobilizacija');
+select bandymas.lygu(array(select jsonb_object_keys(bandymas.h('mis.since')) order by 1), array['mobilizacija', 'pranesimas'], 'zinoma, kada etapas prasidejo');
+select bandymas.lygu(bandymas.h('mis.areas'), '{"docs": [1, 2]}'::jsonb, 'darbai pagal sriti');
+select bandymas.lygu(jsonb_build_array(bandymas.h('mis.legs'), bandymas.h('mis.came')), '[1, 0]'::jsonb, 'keliones atkarpos');
+reset role;
+insert into public.inv_ships (id, team_id, name, mission_id) values ('b-s', 'b1', 'B misijos siunta', bandymas.g('m'));
+insert into public.inv_ship_boxes (ship_id, box_id) values ('b-s', 'b-d1'), ('b-s', 'b-d2');
+insert into public.inv_moves (box_id, ship_id, action, place, by_name) values ('b-d1', 'b-s', 'received', 'B', 'b'), ('b-d2', 'b-s', 'loaded', 'B', 'b');
+select bandymas.kaip('b.visi');
+select bandymas.lygu(bandymas.h('cargo'), '{"got": 1, "boxes": 2}'::jsonb, 'priimtos misijos dezes');
+select bandymas.kaip('b.inv');
+select bandymas.lygu(bandymas.h('cargo'), null::jsonb, 'misijos nematantis krovinio negauna');
+
 -- 5. Atranka ir projektai
 reset role;
 insert into public.candidates (id, team_id, name, role, stage, status) values ('b-k1', 'b1', 'B kandidatas', 'logistas', 'dokumentai', 'active'), ('b-k2', 'b1', 'B baigęs', 'logistas', 'dokumentai', 'ended');
@@ -131,10 +145,11 @@ select bandymas.lygu(bandymas.h('proj') - 'year', '{"plan": 200, "bought": 60, "
 
 -- 6. Kiekvieno sava tvarka
 select public.save_home('b1', '{inv,kom}', '{atr}');
-select bandymas.lygu(bandymas.h('layout'), '{"order": ["inv", "kom"], "hidden": ["atr"]}'::jsonb, 'tvarka isimenama');
-select public.save_home('b1', '{kom,inv}', '{}');
-select bandymas.lygu(bandymas.h('layout'), '{"order": ["kom", "inv"], "hidden": []}'::jsonb, 'tvarka pakeiciama');
+select bandymas.lygu(bandymas.h('layout'), '{"order": ["inv", "kom"], "hidden": ["atr"], "first": "sit"}'::jsonb, 'tvarka isimenama');
+select public.save_home('b1', '{kom,inv}', '{}', 'mis');
+select bandymas.lygu(bandymas.h('layout'), '{"order": ["kom", "inv"], "hidden": [], "first": "mis"}'::jsonb, 'tvarka pakeiciama');
 select bandymas.draudziama($$select public.save_home('b1', '{kazkas}', '{}')$$, 'bad_request', 'nezinomo modulio neissaugo');
+select bandymas.draudziama($$select public.save_home('b1', '{}', '{}', 'kazkas')$$, 'bad_request', 'nezinomo vaizdo neissaugo');
 select bandymas.draudziama($$select public.save_home('b1', null, '{}')$$, 'bad_request', 'tuscios tvarkos neissaugo');
 select bandymas.kaip('b.kom');
 select bandymas.lygu(bandymas.h('layout'), null::jsonb, 'kitam zmogui tvarka nepasikeicia');
