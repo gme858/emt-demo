@@ -197,7 +197,9 @@ async function checkForm() {
 }
 /* nuotrauka parodoma čia pat, PDF atidaromas naujame skirtuke; į kompiuterį niekas neišsaugoma */
 async function showFile(b) {
-  const c = open1(), tab = card.docs.find(d => d.id === b.dataset.id).file_name.toLowerCase().endsWith('.pdf') ? window.open('', '_blank') : null; b.disabled = true;
+  const c = open1();
+  if (!await api.code.fresh()) try { await window.KODAS(); } catch { return; }
+  const tab = card.docs.find(d => d.id === b.dataset.id).file_name.toLowerCase().endsWith('.pdf') ? window.open('', '_blank') : null; b.disabled = true;
   try {
     const f = await api.selection.file(c.id, b.dataset.id);
     if (f.type.startsWith('image/')) { tab?.close(); $('scan').innerHTML = `<img class="scan" alt="${esc(f.name)}" src="data:${esc(f.type)};base64,${esc(f.data)}">`; return; }
@@ -229,7 +231,7 @@ function finish() {
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const redraw = () => { const y = scrollY; drawSettings(); scrollTo(0, y); };
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), add: () => editCandidate(), edit: () => editCandidate(card.data), next: nextStage, stage: pickStage, invite, finish, doc: b => checkDoc(b.dataset.id), file: showFile, form: () => checkForm().catch(e => { toast(errT(e)); quiet(); }), health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), saveSet: saveSettings,
+  start, out: () => api.signOut(), close: () => dlg.close(), add: () => editCandidate(), edit: () => editCandidate(card.data), next: nextStage, stage: pickStage, invite, finish, doc: b => checkDoc(b.dataset.id), file: showFile, form: () => checkForm().catch(e => { if (e.code === 'cancelled') return; toast(errT(e)); quiet(); }), health: b => window.ANKETA.health(b).catch(e => e.code === 'cancelled' || toast(errT(e))), saveSet: saveSettings,
   end: () => form(T('atr.endSure'), `<p>${a('endText', { name: open1().name })}</p>`, [[T('atr.endYes'), 'c', async () => { await api.selection.end(here(), true); await saved(); }]]),
   resume: () => api.selection.end(here(), false).then(saved, e => { toast(errT(e)); quiet(); }),
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },

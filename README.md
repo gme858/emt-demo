@@ -38,6 +38,20 @@ Pradžios langas (`app.html`, adresas `/app`) – prisijungimas, aplikacijų per
 - Teisių pakeitimai įrašomi į žurnalą, jo įrašų ištrinti negalima. Pakeitus savo paties teises, kiti sistemos administratoriai gauna pranešimą.
 - Misijos vadovo ir kitos misijos rolės atsiras su Misijų moduliu (`private.strong` funkcijoje jiems paliktas kodas iš telefono).
 
+### Pradžios langas „Situacija“
+
+Prisijungus rodoma, kas trukdo išvykti ir ko laukia kiekvienas modulis. Personalas pavaizduotas žmonėmis, Inventorius dėžėmis, Misijos sunkvežimiu ir t. t., punktyru pažymėta, ko dar trūksta. Failai `pradzia.js`, `pradzia.css`, `pradzia.tekstai.js`, funkcijos `home_state` ir `save_home`, lentelė `home_layouts`.
+
+- Skaičiai ateina tik iš modulių, kuriuos žmogus mato. Narių, kandidatų ir prekių vardų šioje dalyje nėra.
+- Kai yra misija, į kurią dar neišvykta, skaičiuojami jai parinkti žmonės, be misijos – kiek standartinės sudėties pareigybių turi galintį vykti narį.
+- „Redaguoti“: kiekvienas pasirenka, kas rodoma ir kokia tvarka, tik sau. Paslėpto modulio kliūtis vis tiek paminima antraštėje.
+- Naujam moduliui: dalis funkcijoje `home_state`, jo kodas funkcijoje `save_home`, `READ` ir `ART` faile `pradzia.js`, tekstai.
+- Kol migracija nepaleista, rodomos ankstesnės aplikacijų plytelės.
+
+Bandymai: `supabase/tests/pradzia.sql`.
+
+### Teisių bandymai
+
 Teises tikrina duomenų bazė, ne tik puslapis. Taisyklių bandymai: `supabase/tests/teises.sql`. Keitus taisykles, juos būtina paleisti bandomojoje duomenų bazėje.
 
 Savarankiškos registracijos nėra, el. paštas nenaudojamas: administratorius sukuria paskyrą ir perduoda laikiną slaptažodį, o žmogus prisijungęs susikuria savo.
@@ -56,6 +70,26 @@ Laikas: `missions.tz` – misijos vietos laiko juosta (pasirenkama kuriant misij
 
 `personalas.html` (`personalas.js`, `personalas.css`, `personalas.tekstai.js`, modulis `kom`) – narių sąrašas ir nario kortelė `#<narys>`: pareigos, kontaktai, artimieji, dokumentai, pakeitimų žurnalas. Tai vienintelis narių sąrašas: Misijos ima iš jo, savo nekuria. Matantys gauna vardus, pareigas ir dokumentų būseną, kontaktus – tik galintys keisti (`crew_card`). Nuotrauką (`crew_photos`, `crew_photo`, `save_crew_photo`) mato matantys kortelę, keičia galintys keisti; langas ją apkarpo į kvadratą (1000 × 1000 taškų JPG; rodoma apskrita, kaip LEMT gairių komandos pažymėjime) ir pašalina originale buvusius vietos duomenis, saugoma tik dabartinė. Dokumentų kopijos (`crew_files`, funkcijos `crew_file_list`, `crew_file`, `add_crew_file`, `drop_crew_file`): PDF arba nuotrauka iki 5 MB, atidaro galintys keisti, sveikatos dokumentus (`doc_kinds.health`) – tik turintys teisę `svk`; kiekvienas atidarymas įrašomas į `crew_log`. Galinčiam keisti Personalą privalomas kodas iš telefono. Dokumentų taisyklės yra `doc_kinds`: `travel` – be jo vykti negalima, `yearly` – atnaujinamas kasmet, `dated` – būtina galiojimo data, `optional` – gali ir nebūti. Žurnale (`crew_log`, pildo trigeriai) asmens duomenų reikšmių nėra. Pilnos nario anketos ir mokymų dar nėra. Pramanytos kortelės: `demo/korteles.sql`. Bandymai: `supabase/tests/personalas.sql`.
 
+Nario pažymėjimas: `pazymejimas.js` piešia abi puses (SVG, 54 × 85,6 mm) pagal LEMT gaires 6.6, visi užrašai angliški, tą patį vaizdą naudoja nario kortelė, spausdinimas ir paties nario langas `mano.html`. Lentelės `badge_setup` (komandos tekstai, logotipas `lib/<logo>-en.svg`, grąžinimo adresas; be eilutės komanda pažymėjimų neturi) ir `crew_badges` (numeris, datos). Išduoda `issue_badge`, reikia nuotraukos; narys savo pažymėjimą gauna per `my_badge`, kai jo paskyra susieta (`crew.user_id`: tapus nariu per Atranką savaime, kitiems – `link_crew_account`, tik modulio administratorius, nes susieta paskyra laikoma nario ir misijose). Kandidatas pažymėjimo negauna. Misijos rolių kortelės (`personalas.html#roliu-korteles`): rolė ir kontaktai iš `badge_setup`, be asmens duomenų. Spausdinant pasirenkama kryptis (vertikali arba horizontali), visų narių pažymėjimai spausdinami lange `personalas.html#spausdinti` (`team_badges`).
+
+### Jautrių duomenų peržiūra
+
+Dokumentų kopijos, pilnos anketos ir sveikatos duomenys atiduodami tik per 10 min. nuo kodo iš telefono įvedimo. Kiekviena tokia funkcija, patikrinusi teisę, kviečia `private.open_gate(komanda)`: ji tikrina kodo laiką (JWT `amr`), atidarymų ribą (30 per valandą, 100 per parą) ir pasiekus ribą praneša kitiems sistemos administratoriams. `private.crew_file_data` ją kviečia pati, todėl misijos aplankams jos kartoti nereikia, tačiau **teises turi patikrinti kviečianti funkcija**.
+
+Lange: `kodas.js` paprašo kodo, `backend.js` funkcija `sure` po to užklausą pakartoja. Prieš atidarant naują skirtuką kodo laikas patikrinamas su `EMT.code.fresh()`. Pats narys ar kandidatas įkelto failo atidaryti negali, priimtos anketos atsakymų taip pat nebemato.
+
+### Šifravimas
+
+Dokumentų kopijos (`crew_files`, `candidate_docs`), misijos aplankų failai (`mission_doc_files`) ir pilnos anketos atsakymai (`member_forms.sealed`, `sealed_health`) bazėje laikomi tik užšifruoti (AES-256-GCM). Raktą turi tik serverio funkcija `supabase/functions/saugykla`.
+
+- **Įdiegimas:** 1) `raktas.html` sukurkite raktą ir padėkite atsargines kopijas, 2) įrašykite jį „Supabase“ → „Edge Functions“ → „Secrets“ vardu `LEMTIS_RAKTAS`, 3) įdiekite funkciją `saugykla`, išjungę „Verify JWT“, 4) paleiskite migraciją `20270402000000_sifravimas.sql`. **Praradus raktą, dokumentų atkurti neįmanoma.**
+- Funkcija teisių nesprendžia: bazę kviečia prisijungusio žmogaus vardu, o teises, kodą ir ribas tikrina bazė. Kreipiantis tiesiai į bazę gaunamas tik šifruotas turinys.
+- Naujas modulis: lentelės stulpeliui `check (private.sealed_type(data) is not null)`, tipą imti iš `private.sealed_type`, funkcijos vardą įrašyti į `DO` faile `saugykla/index.ts` (`file` arba `put`), naršyklėje kviesti per `safe`.
+- **Nuo ko saugo:** nuo pavogtos bazės, jos atsarginės kopijos ar skaitymo prieigos. **Nuo ko nesaugo:** nuo perimtos „Supabase“ paskyros (ten ir raktas) arba įsilaužėlio, kuris bazę gali ir keisti: jis galėtų susikurti sau teises.
+- Nešifruojama: vardai, pareigos, kontaktai, galiojimo datos, failų pavadinimai, nuotraukos, pasirašyti komandos sudėties lapai.
+- Keičiant raktą, senas laikinai įrašomas `LEMTIS_RAKTAS_SENAS`. Senų įrašų peršifravimo dar nėra.
+- „LEMTis dėžėje“ funkcijos nėra, narių dokumentai į dėžę nekeliauja.
+
 ### Atranka
 
 `atranka.html` (modulis `atr`) – kandidatų sąrašas, kandidato kortelė ir nustatymai; `kandidatas.html` – paties kandidato puslapis. Teisė: mato (vardai ir etapai), keičia (veda atranką), administruoja (dar ir nustato etapus bei dokumentų sąrašą). Vedančiam atranką privalomas kodas iš telefono (`private.strong`).
@@ -67,10 +101,10 @@ Laikas: `missions.tz` – misijos vietos laiko juosta (pasirenkama kuriant misij
 
 #### Pilna nario anketa
 
-Kandidatas ją pildo savo puslapyje dalimis nuo komandos pasirinkto etapo; vedantis atranką priima arba grąžina. Lentelė `member_forms`, funkcijos `my_form`, `save_my_form`, `candidate_form`, `check_form`, `crew_form`, `form_health`.
+Kandidatas ją pildo savo puslapyje dalimis nuo komandos pasirinkto etapo; vedantis atranką priima arba grąžina. Lentelė `member_forms`, funkcijos `my_form`, `check_my_form`, `store_form`, `candidate_form`, `check_form`, `crew_form`, `form_health`.
 
 - Dalys ir klausimai yra komandos nustatymas (`selection_setup`: `form`, `form_stage`), kode jų nėra. Klausimas su `map` tapus nariu įrašomas į nario kortelę.
-- Sveikatos dalys (`health`) saugomos atskirame stulpelyje. Jas mato tik turintys teisę „Narių sveikata“ (modulis `svk`, lygiai tik nemato ir mato), kurią duoda tik sistemos administratorius ir kuriai būtinas kodas iš telefono. Vedantis atranką mato tik tai, kad jos užpildytos. Kiekvienas atidarymas įrašomas į `candidate_log`.
+- Sveikatos dalys (`health`) saugomos atskirame stulpelyje (`sealed_health`). Jas mato tik turintys teisę „Narių sveikata“ (modulis `svk`, lygiai tik nemato ir mato), kurią duoda tik sistemos administratorius ir kuriai būtinas kodas iš telefono. Vedantis atranką mato tik tai, kad jos užpildytos. Kiekvienas atidarymas įrašomas į `candidate_log`.
 - Nutraukus atranką atsakymai ištrinami. Tapus nariu anketa lieka prie nario (`member_forms.crew_id`).
 - Rodymas bendras: `anketa.js`, tekstai `anketa.tekstai.js`.
 
@@ -109,7 +143,7 @@ Misijos dalis `dokumentai.html#<misija>[/<aplankas>]`, be misijos rodomas žmogu
 - Lygiai: nemato, mato, papildo (taiso ir trina tik savo), taiso visus, trina visus. Aplankas turi teisę visiems misijos nariams ir atskiras teises žmonėms; poaplankis be savo nustatymo naudoja aukštesnio.
 - Misijos narys yra patvirtinęs dalyvavimą arba esantis pateiktoje sudėtyje. Jam nereikia Misijų modulio teisės. Vien matantys misiją aplankų nemato, galintys ją keisti tvarko viską.
 - Sistemos padedami dokumentai (`private.folder_auto`): pasirašyta komandos sudėtis, narių pasų ir vairuotojo pažymėjimų kopijos iš Personalo. Naujo modulio dokumentai pridedami čia. Sveikatos dokumentų aplankuose nėra.
-- Narių dokumentų aplankai yra griežti (`strict`): numatytai prieinami tik galintiems keisti misiją, failams atidaryti būtinas kodas iš telefono.
+- Narių dokumentų aplankai yra griežti (`strict`): numatytai prieinami tik galintiems keisti misiją, failams atidaryti būtinas ką tik (per 10 minučių) įvestas kodas iš telefono, galioja ta pati atidarymų riba (`private.open_gate`), atidarymas įrašomas į aplankų žurnalą.
 - Failai iki 5 MB, tipas tikrinamas pagal turinį. Nauja versija senosios neištrina, ištrintą dokumentą gali grąžinti galintys keisti misiją.
 - Pacientų duomenų į aplankus nekelti.
 
@@ -187,4 +221,4 @@ Prie kiekvieno tiekėjo žymima užklausos būsena (nereikia, reikia susisiekti,
 
 ## Repozitorijos failai
 
-`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).
+`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js`, `pradzia.*` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).

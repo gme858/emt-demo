@@ -11,7 +11,7 @@ const modName = id => T('modules')[id]?.[0] || id, LEVELS = T('levels');
 /* teisė, kuri turi tik du lygius: nemato ir mato */
 const levelsOf = m => ['svk', 'kvs'].includes(m) ? LEVELS.slice(0, 2) : LEVELS;
 
-let access = null, team = null, notices = [], people = [], items = [], picked = '', logRows = [], logMore = false;
+let access = null, team = null, notices = [], people = [], items = [], picked = '', logRows = [], logMore = false, badge = null;
 
 /* biudžeto nuorodos, išsaugotos iki pradžios lango atsiradimo */
 if (['#apzvalga', '#planas', '#prekes', '#istorija'].includes(location.hash)) return location.replace('biudzetas.html' + location.hash);
@@ -81,8 +81,10 @@ async function start() {
     if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
     /* prisijungus iš projekto eigos lango, grįžtama į jį */
     if (location.hash === '#d4shboard' && team.sys) return location.replace('d4shboard');
+    /* narys iš pradžios lango atsidaro savo pažymėjimą; nepavykus jo gauti, langas veikia kaip įprasta */
+    badge = await api.crew.myBadge(false).catch(e => (console.warn(e), null));
     /* kandidatas teisių dar neturi, jo vieta – savo atrankos puslapis */
-    if (!APLIKACIJOS(team).length && await api.selection.mine()) return location.replace('kandidatas.html');
+    if (!APLIKACIJOS(team).length && !badge && await api.selection.mine()) return location.replace('kandidatas.html');
     notices = await api.notices();
     /* misijos, kuriose žmogus dalyvauja; jei jų sužinoti nepavyksta, pradžios langas vis tiek atsidaro */
     missions = (await api.folders.mine().catch(e => { console.warn(e); return []; })).filter(m => m.member || !APLIKACIJOS(team).some(a => a.id === 'mis'));
@@ -100,7 +102,8 @@ const isAdmin = () => team.sys || Object.values(team.levels).includes(3);
 const hasBoxes = () => team.sys && !window.EMT_CONFIG?.base;
 const page = () => { const h = location.hash.slice(1); return h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : 'home'; };
 
-function shell(title, body) {
+/* wide – juosta per visą lango plotį virš turinio */
+function shell(title, body, wide = '') {
   const here = page(), n = notices.length, cur = on => on ? ' aria-current="page"' : '';
   const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
   $('app').innerHTML = `<header class="top">
@@ -109,7 +112,7 @@ function shell(title, body) {
     <h1>${esc(title)}</h1>
     <button class="b" data-do="work">${t('work')} <span class="n ${n ? 'on' : ''}">${n}</span></button>
     <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>
-  </header><main>${body}</main>`;
+  </header>${wide}<main>${body}</main>`;
 }
 function tiles(list, live) {
   return `<div class="tiles">${list.map(a => {
@@ -117,16 +120,35 @@ function tiles(list, live) {
     return a.href && live ? `<a class="${cls}" href="${esc(a.href)}">${inner}</a>` : `<div class="${cls}">${inner}</div>`;
   }).join('')}</div>`;
 }
-function drawHome() {
-  const list = APLIKACIJOS(team);
-  shell(T('system'), `${notices.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${t('waitingCount', { n: notices.length })}</span></a>` : ''}
-    <h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : missions.length ? '' : `<p class="box">${t('noApps')}</p>`}${missions.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${missions.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : ''}`);
+/* „Situacija“: moduliai pavaizduoti savo daiktais (pradzia.js). home: null – dar negauta, false – šioje aplinkoje neįjungta arba nepavyko */
+let home = null;
+async function drawHome() {
+  if (!home) shell(T('system'), `<p class="mut">${t('loading')}</p>`); else paintHome();
+  try { await saving; const next = await api.home.load(team.id); home = next && PRADZIA.any(next) ? next : false; }
+  catch (e) { console.warn(e); if (home) toast(T('sit.old')); else home = false; }
+  if (page() === 'home') paintHome();
+}
+function paintHome() {
+  const list = APLIKACIJOS(team), links = { ...Object.fromEntries(list.map(a => [a.id, a.href])), man: badge ? 'mano' : null }, key = document.activeElement?.dataset?.key;
+  const scene = home ? PRADZIA.draw(home, links) : null, rest = scene ? list.filter(a => !scene.shown.includes(a.id)) : list;
+  const wait = notices.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${t('waitingCount', { n: notices.length })}</span></a>` : '';
+  const mine = badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : '';
+  const own = missions.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${missions.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : '';
+  if (scene) shell(T('system'), `${wait}${scene.about}${mine}${own}${rest.length ? `<h2>${t('sit.others')}</h2>${tiles(rest, true)}` : ''}`, scene.top);
+  else shell(T('system'), `${wait}${mine}<h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : missions.length ? '' : `<p class="box">${t('noApps')}</p>`}${own}`);
+  if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+}
+/* išdėstymas rodomas iškart, o saugomas iš eilės; nepavykus grįžtama prie to, kas įrašyta bazėje */
+let saving = Promise.resolve();
+function arrange(layout) {
+  home.layout = layout; paintHome();
+  saving = saving.then(() => api.home.save(team.id, layout)).catch(e => { toast(errT(e)); return api.home.load(team.id).then(next => { home = next; if (page() === 'home') paintHome(); }, () => {}); });
 }
 function drawWork() {
   shell(T('work'), `<div><h2>${t('workTitle')}</h2><p class="mut">${t('workText')}</p></div>
     <section class="box"><h3>${t('approvals')}</h3><p class="mut">${t('approvalsNone')}</p></section>
     <section class="box"><h3>${t('tasks')}</h3><p class="mut">${t('tasksNone')}</p></section>
-    <section class="box"><h3>${t('notices')}</h3>${notices.map(n => `<div class="li"><div class="grow"><b>${t('ownChange', { who: n.audit_log.by_name })}</b><div class="mut">${esc(logText(n.audit_log))}, ${esc(when(n.audit_log.at))}</div></div><button class="b" data-do="read" data-id="${n.id}">${t('ok')}</button></div>`).join('') || `<p class="mut">${t('noticesNone')}</p>`}</section>`);
+    <section class="box"><h3>${t('notices')}</h3>${notices.map(n => `<div class="li"><div class="grow"><b>${t(n.audit_log.action === 'view_limit' ? 'viewLimit' : 'ownChange', { who: n.audit_log.by_name })}</b><div class="mut">${esc(logText(n.audit_log))}, ${esc(when(n.audit_log.at))}</div></div><button class="b" data-do="read" data-id="${n.id}">${t('ok')}</button></div>`).join('') || `<p class="mut">${t('noticesNone')}</p>`}</section>`);
 }
 
 /* ---------- administravimas ---------- */
@@ -306,6 +328,10 @@ function confirmed(key, v, run, critical = false) {
 function closeMenus(except) { for (const m of document.querySelectorAll('.menu')) if (m !== except) { m.lastElementChild.hidden = true; m.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const account = (action, done) => { const p = current(); return async () => { await api.team(action, { team_id: team.id, user_id: p.user_id }); if (done) done(); }; };
 const DO = {
+  homePick: b => { PRADZIA.pick(b.dataset.id); paintHome(); if (innerWidth <= 1000) $('about').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
+  homeEdit: () => { PRADZIA.toggle(); paintHome(); },
+  homeMove: b => arrange(PRADZIA.move(home, b.dataset.id, +b.dataset.by)),
+  homeReset: () => arrange({ order: [], hidden: [] }),
   start, out: () => api.signOut(), close: () => dlg.close(), work: () => { location.hash = 'darbai'; }, older: () => drawLog(true).catch(e => toast(errT(e))),
   boxAdd: addBox, boxLost: b => { const x = boxes.boxes.find(y => y.id === +b.dataset.id); confirmed('boxLost', { name: x.name, mission: x.mission_name }, async () => { try { await api.admin.boxLost(x.mission); toast(T('saved')); } catch (e) { toast(errT(e)); } await drawBoxes().catch(e => toast(errT(e))); }, true); },
   menu: b => { const m = b.parentElement, on = m.lastElementChild.hidden; closeMenus(m); m.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
@@ -325,6 +351,7 @@ addEventListener('click', e => {
 });
 addEventListener('change', e => {
   const x = e.target;
+  if (x.dataset.do === 'homeShow') arrange(PRADZIA.show(home, x.dataset.id, x.checked));
   if (x.dataset.do === 'sys') setSys(x.checked);
   if (x.dataset.do === 'item') { const p = current(); change(() => api.admin.setItem(x.dataset.id, p.user_id, x.value === '' ? null : +x.value)); }
 });

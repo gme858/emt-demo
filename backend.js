@@ -13,6 +13,13 @@ window.EMT = (() => {
     /* duomenų bazės funkcijos klaidos tekste grąžina trumpą kodą, pvz., two_admins */
     throw fail(error.code === '23505' ? 'exists' : error.code === '42501' ? 'denied' : error.code === 'P0001' ? error.message : 'unavailable', error.message);
   };
+  /* jautrių duomenų bazė neatiduoda, jei kodas iš telefono įvestas seniau nei prieš 10 min.: tada paprašoma kodo ir kartojama */
+  const sure = async ask => { try { return ok(await ask()); } catch (e) { if (e.code !== 'fresh_code' || !window.KODAS) throw e; await window.KODAS(); return ok(await ask()); } };
+  /* failai ir anketos bazėje užšifruoti, todėl eina per serverio funkciją „saugykla“: tik ji turi raktą */
+  const safe = (fn, args = {}) => sure(async () => {
+    const { data, error } = await sb.functions.invoke('saugykla', { body: { fn, args } });
+    return error ? { error: { message: error.message } } : data.error ? { error: { code: 'P0001', message: data.error } } : { data: data.data };
+  });
   const emit = c => { for (const s of subs) if (!c || s.c === c) s.fn(snap(s.c)); };
   const snap = c => { const docs = [...rows.values()].filter(r => r.coll === c).map(r => ({ id: r.id, data: () => structuredClone(r.data) })); return { docs, size: docs.length, metadata: { fromCache: false } }; };
 
@@ -105,6 +112,8 @@ window.EMT = (() => {
     code: {
       /* ok – kodo nereikia arba jau įvestas, ask – reikia įvesti */
       state: async () => { const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (error) throw authErr(error); return data.nextLevel === 'aal2' && data.currentLevel !== 'aal2' ? 'ask' : 'ok'; },
+      /* ar kodas įvestas neseniai; minutė paliekama atsargai */
+      fresh: async () => { const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); return !!data?.currentAuthenticationMethods?.some(m => ['totp', 'mfa/webauthn'].includes(m.method) && m.timestamp * 1000 > Date.now() - 540000); },
       enroll: async name => {
         const f = await sb.auth.mfa.listFactors(); if (f.error) throw authErr(f.error);
         /* nebaigtas ankstesnis susiejimas pašalinamas */
@@ -146,6 +155,11 @@ window.EMT = (() => {
       setSys: async (team, user, on) => ok(await sb.rpc('set_sys', { p_team: team, p_user: user, p_on: on })),
       setActive: async (team, user, on) => ok(await sb.rpc('set_active', { p_team: team, p_user: user, p_on: on })),
       setPerson: async (team, user, name, org) => ok(await sb.rpc('set_person', { p_team: team, p_user: user, p_name: name, p_org: org })),
+    },
+    /* pradžios langas: modulių skaičiai pagal teises ir žmogaus išdėstymas; null – šioje aplinkoje dar neįjungta */
+    home: {
+      load: async team => { const r = await sb.rpc('home_state', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      save: async (team, l) => ok(await sb.rpc('save_home', { p_team: team, p_order: l.order, p_hidden: l.hidden })),
     },
     /* „LEMTis dėžė“: kurio laiko duomenis žmogus mato; null – dėžės nėra arba jos čia neįjungtos */
     base: async id => { const r = await sb.rpc('base_state', { p_id: id }); return r.error?.code === 'PGRST202' ? undefined : ok(r); },
@@ -195,13 +209,13 @@ window.EMT = (() => {
       save: async (id, f) => ok(await sb.rpc('folder_save', { p_id: id, p_folder: f.id ?? null, p_parent: f.parent ?? null, p_version: f.version ?? null, p_name: f.name, p_expected: f.expected })),
       remove: async (folder, version) => ok(await sb.rpc('folder_remove', { p_folder: folder, p_version: version })),
       rights: async (folder, version, base, people) => ok(await sb.rpc('folder_set_rights', { p_folder: folder, p_version: version, p_base: base, p_rights: people })),
-      add: async (folder, d) => ok(await sb.rpc('doc_add', { p_folder: folder, p_title: d.title, p_slot: d.slot, p_name: d.name, p_data: d.data })),
-      version: async (doc, version, name, data) => ok(await sb.rpc('doc_new_version', { p_doc: doc, p_version: version, p_name: name, p_data: data })),
+      add: (folder, d) => safe('doc_add', { p_folder: folder, p_title: d.title, p_slot: d.slot, p_name: d.name, p_data: d.data }),
+      version: (doc, version, name, data) => safe('doc_new_version', { p_doc: doc, p_version: version, p_name: name, p_data: data }),
       saveDoc: async (doc, version, d) => ok(await sb.rpc('doc_save', { p_doc: doc, p_version: version, p_title: d.title, p_slot: d.slot, p_folder: d.folder })),
       removeDoc: async (doc, version) => ok(await sb.rpc('doc_remove', { p_doc: doc, p_version: version })),
       restore: async (doc, version) => ok(await sb.rpc('doc_restore', { p_doc: doc, p_version: version })),
-      file: async (doc, no) => ok(await sb.rpc('doc_file', { p_doc: doc, p_no: no })),
-      auto: async (id, kind, ref) => ok(await sb.rpc('folder_auto_open', { p_id: id, p_kind: kind, p_ref: ref })),
+      file: (doc, no) => safe('doc_file', { p_doc: doc, p_no: no }),
+      auto: (id, kind, ref) => safe('folder_auto_open', { p_id: id, p_kind: kind, p_ref: ref }),
     },
     /* inventorius: visas matomas sąrašas vienu skaitymu; from – keičiamo įrašo versija */
     stock: {
@@ -237,9 +251,16 @@ window.EMT = (() => {
       photo: async (id, known) => ok(await sb.rpc('crew_photo', { p_id: id, p_known: known })),
       savePhoto: async (id, version, data) => ok(await sb.rpc('save_crew_photo', { p_id: id, p_version: version, p_data: data })),
       files: async id => ok(await sb.rpc('crew_file_list', { p_id: id })),
-      file: async file => ok(await sb.rpc('crew_file', { p_file: file })),
-      addFile: async (id, f) => ok(await sb.rpc('add_crew_file', { p_id: id, p_kind: f.kind || null, p_title: f.title || '', p_name: f.name, p_data: f.data })),
+      file: file => safe('crew_file', { p_file: file }),
+      addFile: (id, f) => safe('add_crew_file', { p_id: id, p_kind: f.kind || null, p_title: f.title || '', p_name: f.name, p_data: f.data }),
       dropFile: async file => ok(await sb.rpc('drop_crew_file', { p_file: file })),
+      badge: async id => ok(await sb.rpc('crew_badge', { p_id: id })),
+      badges: async team => ok(await sb.rpc('team_badges', { p_team: team })),
+      issueBadge: async (id, version, until) => ok(await sb.rpc('issue_badge', { p_id: id, p_version: version, p_until: until })),
+      badgeCards: async team => ok(await sb.rpc('badge_cards', { p_team: team })),
+      badgeContact: async (team, version, contact, emergency) => ok(await sb.rpc('save_badge_contact', { p_team: team, p_version: version, p_contact: contact, p_emergency: emergency })),
+      account: async (id, from, user) => ok(await sb.rpc('link_crew_account', { p_id: id, p_from: from, p_user: user })),
+      myBadge: async photo => ok(await sb.rpc('my_badge', { p_photo: photo })),
       save: async (team, id, from, p) => ok(await sb.rpc('save_crew', { p_team: team, p_id: id, p_from: from, p })),
     },
     /* atranka: kandidatai, jų dokumentai ir komandos nustatymai */
@@ -252,20 +273,21 @@ window.EMT = (() => {
       end: async (id, on) => ok(await sb.rpc('end_candidate', { p_id: id, p_on: on })),
       invite: async id => ok(await sb.rpc('invite_candidate', { p_id: id })),
       check: async (id, doc, version, good, until, comment) => ok(await sb.rpc('check_candidate_doc', { p_id: id, p_doc: doc, p_version: version, p_ok: good, p_until: until || null, p_comment: comment })),
-      file: async (id, doc) => ok(await sb.rpc('candidate_file', { p_id: id, p_doc: doc })),
+      file: (id, doc) => safe('candidate_file', { p_id: id, p_doc: doc }),
       member: async (id, by, on) => ok(await sb.rpc('make_member', { p_id: id, p_approved_by: by, p_approved_on: on })),
       /* paties kandidato puslapis */
       mine: async () => ok(await sb.rpc('my_selection')),
-      send: async (doc, version, v) => ok(await sb.rpc('send_my_doc', { p_doc: doc, p_version: version, p_answer: v.answer || '', p_until: v.until || null, p_name: v.name || '', p_data: v.data || '' })),
+      send: (doc, version, v) => safe('send_my_doc', { p_doc: doc, p_version: version, p_answer: v.answer || '', p_until: v.until || null, p_name: v.name || '', p_data: v.data || '' }),
     },
     /* pilna nario anketa: pildo kandidatas, tikrina vedantis atranką; sveikatos dalis atiduodama atskirai */
     form: {
-      mine: async () => ok(await sb.rpc('my_form')),
-      save: async (version, answers, send) => ok(await sb.rpc('save_my_form', { p_version: version, p_answers: answers, p_send: send })),
-      candidate: async id => ok(await sb.rpc('candidate_form', { p_id: id })),
+      mine: () => safe('my_form'),
+      save: (version, answers, send) => safe('save_my_form', { p_version: version, p_answers: answers, p_send: send }),
+      candidate: id => safe('candidate_form', { p_id: id }),
       check: async (id, version, good, comment) => ok(await sb.rpc('check_form', { p_id: id, p_version: version, p_ok: good, p_comment: comment })),
       crew: async id => ok(await sb.rpc('crew_form', { p_crew: id })),
-      health: async id => ok(await sb.rpc('form_health', { p_form: id })),
+      parts: id => safe('crew_form_parts', { p_crew: id }),
+      health: id => safe('form_health', { p_form: id }),
     },
     /* klinika: lentelės tiesiogiai neskaitomos, duomenų bazė atiduoda tik tai, ką žmogui leidžia jo pareigos klinikoje */
     clinic: {

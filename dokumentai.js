@@ -166,13 +166,15 @@ function rights() {
   const list = $('radd'); list.innerHTML = free();
   list.onchange = () => { const id = list.value; if (!id) return; $('rlist').insertAdjacentHTML('beforeend', row(id, name(people.get(id)), 1)); list.innerHTML = free(); $('rlist').lastElementChild.querySelector('select').focus(); };
 }
-async function show(b, get) {
+async function show(b, get, code) {
+  /* kodo paprašoma prieš atidarant skirtuką, kad langas liktų matomas */
+  if (code && !await api.code.fresh()) try { await window.KODAS(); } catch { return; }
   const inTab = b.textContent === V('open'), tab = inTab ? window.open('', '_blank') : null; b.disabled = true;
   try {
     const f = await get(), url = URL.createObjectURL(new Blob([Uint8Array.from(atob(f.data), x => x.charCodeAt(0))], { type: f.type }));
     if (tab) tab.location = url; else { const a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); }
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-  } catch (e) { tab?.close(); console.warn(e); toast(errT(e)); }
+  } catch (e) { tab?.close(); if (e.code !== 'cancelled') { console.warn(e); toast(errT(e)); } }
   b.disabled = false;
 }
 
@@ -183,8 +185,8 @@ const DO = {
   start, out: () => api.signOut(), close: () => dlg.close(), add: b => add(b.dataset.id), editDoc: b => editDoc(b.dataset.id), drop: b => drop(b.dataset.id), rights, dropFolder,
   newFolder: b => saveFolder(null, b.dataset.id || null), editFolder: () => saveFolder(here(), null),
   restore: b => direct(done('restore', b.dataset.id, here().gone.find(d => d.id === b.dataset.id).version)),
-  open: b => { const [id, no] = b.dataset.id.split('/'); show(b, () => api.folders.file(id, +no)); },
-  auto: b => { const [kind, ...ref] = b.dataset.id.split('/'); show(b, () => api.folders.auto(route().id, kind, ref.join('/'))); },
+  open: b => { const [id, no] = b.dataset.id.split('/'); show(b, () => api.folders.file(id, +no), here().strict); },
+  auto: b => { const [kind, ...ref] = b.dataset.id.split('/'); show(b, () => api.folders.auto(route().id, kind, ref.join('/')), kind === 'crew'); },
   menu: b => { const e = b.parentElement, hide = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !hide; b.setAttribute('aria-expanded', hide); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });
