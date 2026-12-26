@@ -174,6 +174,18 @@ window.EMT = (() => {
       demoCallout: async (id, channels, message) => ok(await sb.rpc('demo_callout', { p_id: id, p_channels: channels, p_message: message })),
       answer: async (id, no, member, answer) => ok(await sb.rpc('set_answer', { p_id: id, p_no: no, p_member: member, p_answer: answer || null })),
     },
+    /* vykimas ir atvykimas: kelionės atkarpos, krepšiai, sąrašai */
+    trip: {
+      state: async id => ok(await sb.rpc('trip_state', { p_id: id })),
+      leg: async (id, no, leg, version, p) => ok(await sb.rpc('trip_save_leg', { p_id: id, p_no: no, p_leg: leg, p_version: version, p })),
+      mark: async (leg, version, what, at) => ok(await sb.rpc('trip_mark_leg', { p_leg: leg, p_version: version, p_what: what, p_at: at })),
+      info: async (id, no, version, text, limit) => ok(await sb.rpc('trip_save_info', { p_id: id, p_no: no, p_version: version, p_info: text, p_limit: limit })),
+      bag: async (id, no, crew, bag, version, p) => ok(await sb.rpc('trip_save_bag', { p_id: id, p_no: no, p_crew: crew, p_bag: bag, p_version: version, p })),
+      pack: async (item, crew, has) => ok(await sb.rpc('trip_pack', { p_item: item, p_crew: crew, p_has: has })),
+      add: async (id, no, kind, names) => ok(await sb.rpc('trip_add', { p_id: id, p_no: no, p_kind: kind, p_names: names })),
+      item: async (item, version, p) => ok(await sb.rpc('trip_save_item', { p_item: item, p_version: version, p })),
+      task: async (task, version, p) => ok(await sb.rpc('trip_save_task', { p_task: task, p_version: version, p })),
+    },
     /* inventorius: visas matomas sąrašas vienu skaitymu; from – keičiamo įrašo versija */
     stock: {
       state: async team => ok(await sb.rpc('inv_state', { p_team: team })),

@@ -88,6 +88,19 @@ Misijos dalis `sudarymas.html#<misija>/<rotacija>`: kas vyksta, kokiomis pareigo
 
 Bandymai: `supabase/tests/sudarymas.sql`.
 
+### Vykimas ir atvykimas
+
+Misijos dalis `vykimas.html#<misija>/<rotacija>/<skirtukas>[/<narys>]`. Lentelės `trip_*`, funkcijos `trip_state`, `trip_save_leg`, `trip_mark_leg`, `trip_save_info`, `trip_save_bag`, `trip_pack`, `trip_add`, `trip_save_item`, `trip_save_task`.
+
+- Kelionė skaidoma atkarpomis (žmonės, krovinys arba kartu), laikas saugomas su išvykimo ir atvykimo vietos juosta. Vėlavimas skaičiuojamas lange.
+- Vykstantieji imami iš komandos sudarymo. Nario misijos profilyje yra krepšiai su svoriu, ką turi pasiimti ir dokumentų būklė iš Personalo. Kopijos čia nelaikomos.
+- Vardus, krepšius ir atsakingus mato tik galintys keisti misiją, kiti mato skaičius.
+- Krovinio svoris imamas iš Inventoriaus siuntų, priskirtų misijai (`private.box_weight`), prie jo pridedami narių krepšiai.
+- Siūlomi sąrašai („Ką pasiimti“, dokumentai, atvykimo darbai) yra tekstuose `vykimas.tekstai.js` ir į bazę patenka tik žmogui pažymėjus.
+- Bazės serveryje („LEMTis dėžėje“) šios dalies dar nėra.
+
+Bandymai: `supabase/tests/vykimas.sql`.
+
 ### Inventorius
 
 Langas `inventorius.html`: dėžės, prekės, galiojimas, siuntos. Lentelės `inv_*`, funkcijos `inv_state` (visas matomas sąrašas), `inv_history`, `inv_save_product`, `inv_save_box`, `inv_save_lot`, `inv_move_lot`, `inv_set_norm`, `inv_check_box`, `inv_save_ship`, `inv_ship_boxes`, `inv_scan`, `inv_save_setup`.

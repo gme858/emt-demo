@@ -220,6 +220,7 @@ async function change(run) { try { await run(); toast(T('saved')); } catch (e) {
 
 function logText({ action, detail: d }) {
   if (d.team) return T('mis.teamLogs.' + d.team.what, { ...d.team, doc: d.team.doc || T('empty') });
+  if (d.trip) return T('mis.tripLogs.' + d.trip.what, d.trip);
   if (action === 'callout') return T('mis.logs.callout', { what: ways(d.channels), n: d.people });
   if (action === 'rotation') return T('mis.logs.' + (d.new ? 'rotationNew' : 'rotation'), { n: d.no, from: d.from || '…', to: d.to || '…' });
   return T('mis.logs.' + action, { from: stageName(d.from), to: stageName(d.to), what: action === 'edited' ? Object.keys(d).map(k => {
