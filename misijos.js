@@ -9,8 +9,10 @@ const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, when = x => L.show(x, L.HOME);
 const stageName = s => T('mis.stages')[s]?.[0] || s;
 
-let access = null, team = null, stages = [], list = [], log = [], poll = null, logOf = '', ready = null;
-const isAdmin = () => team.levels[M] === 3, open1 = () => list.find(x => x.id === location.hash.slice(1));
+let access = null, team = null, stages = [], list = [], log = [], poll = null, brief = null, logOf = '', ready = null;
+const isAdmin = () => team.levels[M] === 3, open1 = () => list.find(x => x.id === location.hash.slice(1).split('/')[0]);
+/* misijos rotacijų langas: #<misija>/rotacijos */
+const onRots = () => location.hash.endsWith('/rotacijos');
 /* parengtis yra visos komandos, todėl jos nemato žmogus, kuriam atverta tik viena misija */
 const seesReady = () => team.levels[M] >= 1, onReady = () => location.hash === '#parengtis' && seesReady();
 
@@ -34,9 +36,9 @@ async function start() {
 async function load() {
   list = await api.missions.list(team.id);
   const x = open1(), here = location.hash;
-  const [rows, answers, state] = await Promise.all([x ? api.missions.log(x.id) : [], x ? api.ready.poll(x.id) : null, onReady() ? api.ready.load(team.id) : null]);
+  const [rows, answers, state, short] = await Promise.all([x ? api.missions.log(x.id) : [], x ? api.ready.poll(x.id) : null, onReady() ? api.ready.load(team.id) : null, x ? api.missions.brief(x.id) : null]);
   if (location.hash !== here) return;
-  log = rows; poll = answers; logOf = x?.id || ''; ready = state; draw();
+  log = rows; poll = answers; brief = short; logOf = x?.id || ''; ready = state; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
 const quiet = () => { if (team && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
@@ -58,7 +60,7 @@ const tabs = () => seesReady() ? `<nav class="tabs">${[['#', T('mis.title'), !on
 function draw() {
   /* perpiešus grąžinamas klaviatūros žymeklis į tą pačią vietą */
   const focus = document.activeElement?.dataset?.key, x = open1();
-  if (x) drawMission(x); else if (onReady()) drawReady(); else drawList();
+  if (x && onRots()) drawRots(x); else if (x) drawMission(x); else if (onReady()) drawReady(); else drawList();
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 function drawList() {
@@ -76,10 +78,38 @@ function drawMission(x) {
     ${logOf === x.id ? clockBox(x) : ''}
     <section class="box"><ol class="st">${stages.map((s, i) => `<li class="${state(x, i)}"${s === x.stage ? ' aria-current="step"' : ''}><span>${i + 1}</span>${esc(stageName(s))}</li>`).join('')}</ol>
       <div class="row cur"><div class="grow"><span class="mut">${m('now')}</span><h3>${esc(stageName(x.stage))}</h3><p>${esc(T('mis.stages')[x.stage]?.[1])}</p>${deadline(x)}<p class="mut">${m('building')}</p></div>${edit ? `<button class="b p" data-do="stage">${m('changeStage')}</button>` : ''}</div></section>
-    <section class="box"><h3>${m('parts')}</h3><p class="mut" style="margin:-6px 0 14px">${m('partsNote')}</p><div class="tiles">${Object.entries(T('mis.partList')).map(([k, [name, about]]) => `<a class="part" href="${k}.html#${esc(x.id)}"><b>${esc(name)}</b><span class="mut">${esc(about)}</span></a>`).join('')}${APLIKACIJOS(team).some(a => a.id === 'inv' && a.href) ? `<a class="part" href="inventorius.html#m/${esc(x.id)}"><b>${esc(T('mis.cargo')[0])}</b><span class="mut">${esc(T('mis.cargo')[1])}</span></a>` : ''}</div></section>
-    ${logOf === x.id ? compBox(x) + pollBox(x) : ''}
-    <section class="box"><h3>${m('about')}</h3><dl>${row(T('mis.country'), x.country)}${row(T('mis.place'), x.place, T('mis.noPlace'))}${logOf === x.id ? row(T('mis.tz'), L.label(poll.time.tz)) : ''}${row(T('mis.notified'), x.notified_on)}${row(T('mis.situation'), x.situation, T('mis.noSituation'))}</dl></section>
+    ${parts(x)}
+    <section class="box"><div class="row"><h3 class="grow">${m('about')}</h3>${logOf === x.id && brief.can_set ? `<button class="b" data-do="lead">${m(brief.lead ? 'setLead' : 'addLead')}</button>` : ''}</div><dl>${logOf === x.id ? row(T('mis.lead'), brief.lead, T('mis.noLead')) : ''}${row(T('mis.country'), x.country)}${row(T('mis.place'), x.place, T('mis.noPlace'))}${logOf === x.id ? row(T('mis.tz'), L.label(poll.time.tz)) : ''}${row(T('mis.notified'), x.notified_on)}${row(T('mis.situation'), x.situation, T('mis.noSituation'))}</dl></section>
     <section class="box"><h3>${m('log')}</h3><p class="mut" style="margin:-6px 0 10px">${m('logNote')}</p>${logOf === x.id ? log.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b> ${esc(logText(r))}</span></div>`).join('') : `<p class="mut">${t('loading')}</p>`}</section>`);
+}
+/* misijos dalys pagal grupes */
+const PARTS = { administravimas: ['rotacijos', 'dokumentai'], klinika: ['klinika'], logistika: ['inventorius', 'vykimas'] };
+function parts(x) {
+  const id = esc(x.id), href = { rotacijos: `#${id}/rotacijos`, inventorius: `inventorius.html#m/${id}` }, can = k => k !== 'inventorius' || APLIKACIJOS(team).some(a => a.id === 'inv' && a.href);
+  return `<div class="groups">${Object.entries(PARTS).map(([g, list]) => `<section class="box"><h3>${esc(T('mis.partGroups')[g])}</h3><div class="plist">${list.filter(can).map(k => { const [name, about] = T('mis.partList')[k];
+    return `<a class="part" href="${href[k] || `${k}.html#${id}`}"><b>${esc(name)}</b><span class="mut">${esc(about)}</span>${k === 'rotacijos' && logOf === x.id ? brief.rotations.map(r => `<span class="rline"><b>${p('rot', { n: r.no })}</b> ${esc(rotState(r))}${r.asks ? ` <span class="tag soon">${m('rots.asks', { n: r.asks })}</span>` : ''}</span>`).join('') : ''}</a>`; }).join('')}</div></section>`).join('')}</div>`;
+}
+/* ---------- rotacijos ---------- */
+const rotState = r => r.gone ? T('mis.rots.gone', { date: L.show(r.gone, L.HOME).slice(0, 10), n: r.have }) : r.status === 'draft' ? T('mis.rots.' + (r.have ? 'forming' : 'empty'), { n: r.have, all: brief.need }) : T('mis.rots.' + r.status, { n: r.have });
+function drawRots(x) {
+  shell(`<a class="back" href="#${esc(x.id)}">← ${m('rots.back', { name: x.name })}</a>
+    ${x.kind === 'pratybos' ? `<p class="drill"><b>${m('drill')}.</b> ${m('drillNote')}</p>` : ''}
+    <div class="head"><h2>${m('rots.title')}</h2><p class="mut">${esc([x.name, x.country].join(' · '))}</p></div>
+    ${logOf !== x.id ? `<p class="mut">${t('loading')}</p>` : `${!brief.lead && brief.rotations.some(r => r.gone) ? `<p class="tip warn">${m('rots.noLead')}</p>` : ''}
+    <div class="ms">${brief.rotations.map(r => `<a class="m" href="sudarymas.html#${esc(x.id)}/${r.no}"><span><b>${p('rot', { n: r.no })}</b><span class="mut">${esc(rotDates(poll.rotations.find(q => q.no === r.no)))}</span></span><span>${esc(rotState(r))}${r.asks ? `<br><span class="tag soon">${m('rots.asks', { n: r.asks })}</span>` : ''}</span></a>`).join('')}</div>
+    ${pollBox(x)}${compBox(x)}`}`);
+}
+const rotDates = r => r?.from || r?.to ? `${r.from || '…'} – ${r.to || '…'}` : T('mis.poll.noDates');
+/* vadovo keitimas perklausiamas */
+function editLead(x) {
+  const was = brief.lead_id || '';
+  form(T('mis.lead'), `<p class="mut">${m('leadNote')}</p><label>${m('lead')}<select class="f" name="lead"><option value="">${m('leadNone')}</option>${brief.people.map(u => `<option value="${esc(u.id)}"${u.id === was ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>`, T('save'), async data => {
+    const to = data.get('lead'); if (to === was) return;
+    const go = async () => { await api.missions.lead(x.id, was, to); toast(T('saved')); await load(); };
+    if (!was) return go();
+    form(T('mis.leadSure'), `<p>${m('leadSureText', { from: brief.lead || T('mis.noLead'), to: brief.people.find(u => u.id === to)?.name || T('mis.noLead') })}</p>`, T('mis.leadYes'), go);
+    return true;
+  });
 }
 /* ---------- laikrodžiai ---------- */
 const K = (key, v) => m('clocks.' + key, v), clockName = tz => T('mis.clocks.names')[tz] || L.label(tz).replace(/ \(UTC.*/, '');
@@ -158,7 +188,6 @@ function pollBox(x) {
   return `<section class="box"><div class="row"><h3 class="grow">${p('title')}</h3>${edit && poll.rotations.length < 9 ? `<button class="b" data-do="rotation">${p('add')}</button>` : ''}${edit && poll.demo && crew.length ? `<button class="b p" data-do="send">${p('send')}</button>` : ''}</div><p class="mut">${p('note')}</p>
     ${last ? `<p class="tip">${p('last', { date: when(last.at), by: last.by, ways: ways(last.channels), n: last.people })} ${p('sendDemo')}</p>` : ''}
     ${rotCards(poll.rotations, poll.roles, poll.total, edit, poll.comp)}
-    ${edit && crew.length ? `<p><a class="b go" href="sudarymas.html#${esc(x.id)}">${p('build')}</a></p>` : ''}
     ${!crew ? `<p class="mut">${p('hidden')}</p>` : !crew.length ? `<p>${p('empty')}</p>` : crew.map(c => `<div class="li who"><span class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(roleName(c.role))}</span>${c.ok ? '' : ` <span class="tag">${p('noDocs')}</span>`}</span>
       ${poll.rotations.map(r => { const g = c.answers[r.no], a = g?.answer || ''; return `<label class="mut">${p('rot', { n: r.no })}<select class="f a-${a}" data-do="answer" data-id="${esc(c.id)}" data-no="${r.no}" data-key="a${esc(c.id)}${r.no}"><option value="">${p('wait')}</option>${Object.entries(T('mis.poll.answers')).map(([k, name]) => `<option value="${k}"${k === a ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>${g ? `<span>${esc(T('mis.poll.short')[g.channel])}</span>` : ''}</label>`; }).join('')}</div>`).join('')}</section>`;
 }
@@ -310,7 +339,7 @@ function changeStage(x) {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), create: newMission, addfold: addFolder, subfold: addFolder, step1: () => step(1), edit: () => { if (logOf === open1().id) editMission(open1()); }, stage: () => changeStage(open1()),
+  start, out: () => api.signOut(), close: () => dlg.close(), create: newMission, addfold: addFolder, subfold: addFolder, step1: () => step(1), edit: () => { if (logOf === open1().id) editMission(open1()); }, stage: () => changeStage(open1()), lead: () => editLead(open1()),
   comp: () => { const x = open1(); editComp(T('mis.comp.title'), poll.comp, poll.roles, poll.groups, (from, to) => api.missions.comp(x.id, from, to)); },
   teamComp: () => editComp(T('mis.comp.team'), ready.comp, ready.roles.map(r => r.id), readyGroups(), (from, to) => api.missions.teamComp(team.id, from, to)),
   extra: () => { $('cextra').insertAdjacentHTML('beforeend', extraRow()); $('cextra').lastElementChild.querySelector('input').focus(); $('dform').oninput(); },
