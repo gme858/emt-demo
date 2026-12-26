@@ -6,15 +6,29 @@ LEMTis serveris misijos bazėje, veikiantis be interneto. Žmonės prie jo jungi
 
 ## Kaip tai veikia
 
-Kiekvienu metu misiją keičia tik viena pusė:
+Misija perduodama **dalimis**. Kiekvieną dalį vienu metu keičia tik viena pusė, kita ją mato:
 
-1. **Parengta.** Sistemos administratorius debesyje („Administravimas“ → „Misijos serveriai“) paruošia serverį misijai ir gauna kodą. `./lemtis.sh paimti` įrašo misiją į serverį. Misija toliau keičiama debesyje, o serveris kas minutę pats pasiima naujausią versiją.
-2. **Misijoje.** Išvykstant misijos lange spaudžiama „Perduoti misijos serveriui“ (arba paleidžiama `./lemtis.sh perimti`). Nuo tada misija keičiama tik serveryje. Debesyje ji matoma, bet neredaguojama.
-3. **Grąžinta.** Mygtukas „Grąžinti į debesį“ (arba `./lemtis.sh grazinti`) išsiunčia likusius įrašus ir sulygina abi puses. Tik joms sutapus debesyje vėl galima dirbti, o serveris užsirakina.
+| Dalis | Kas į ją įeina |
+|---|---|
+| Administravimas (`mis`) | Misijos duomenys ir eiga, rotacijos, komandos sudarymas |
+| Veikla vietoje (`vei`) | Išvykos ir budėjimas, trumpi išėjimai, užduotys, įvykių registras ir incidentai |
+| Klinika (`kli`) | Pacientų kortelės, klinikos pareigos, dienos ataskaita |
 
-Mygtukus mato misijos vadovas ir sistemos administratorius: misijos lange svetainėje ir serveryje, administratorius dar ir sąraše „Misijos serveriai“. Kiekvienam reikia dviejų patvirtinimų. Mygtukas tik įrašo prašymą, o įvykdo jį pats serveris, kai kitą kartą susisiekia (paprastai per 1–2 min.), todėl prašymą dar galima atšaukti. Serveris, įdiegtas su ankstesne versija, mygtukų nesupranta. Grąžintą misiją tam pačiam serveriui perduoti iš naujo mygtuku negalima: reikia naujo kodo ir iš naujo įdiegto serverio.
+1. **Parengta.** Sistemos administratorius debesyje („Administravimas“ → „Misijos serveriai“) paruošia serverį misijai ir gauna kodą. `./lemtis.sh paimti` įrašo misiją į serverį. Misija toliau keičiama debesyje, o serveris kas minutę pats pasiima, kas pasikeitė.
+2. **Perduota.** Misijos lange spaudžiama „Perduoti misijos serveriui“ ir pažymimos dalys, pavyzdžiui, tik klinika. Jas nuo tada keičia tik serveris, o kitos lieka keičiamos debesyje ir serveryje toliau atsinaujina. `./lemtis.sh perimti` perduoda visas.
+3. **Grąžinta.** „Grąžinti į debesį“ (arba `./lemtis.sh grazinti`) išsiunčia likusius įrašus ir sulygina pažymėtas dalis. Tik joms sutapus debesyje jas vėl galima keisti. Tam pačiam serveriui dalis galima perduoti iš naujo, diegti nereikia. Kai serverio nebereikia, sąraše spaudžiama „Atsieti serverį“.
 
-Misijos metu, kai yra ryšys, duomenys kas minutę keliauja abiem kryptimis, bet kiekvieną jų rūšį keičia tik viena pusė:
+Mygtukus mato misijos vadovas ir sistemos administratorius. Kiekvienam reikia dviejų patvirtinimų. Mygtukas tik įrašo prašymą, o įvykdo jį pats serveris, kai kitą kartą susisiekia (paprastai per 1–2 min.), todėl prašymą dar galima atšaukti.
+
+**Priminimas.** Jei serveris susietas, bet nieko dar neperimta, nuo 3 dienų iki išvykimo (pirmos rotacijos pradžios) misijos lange ir serverių sąraše rodomas įspėjimas.
+
+**Dingo internetas, o dalis neperduota.** Kai debesis neatsako 5 min., serverio lange atsiranda „Pradėti be ryšio“. Pažymėtas dalis iškart galima keisti serveryje. Ryšiui grįžus:
+
+- jei debesyje tos dalies niekas nekeitė, ji perduodama serveriui savaime;
+- jei keitė, debesyje dalis užrakinama, serveryje dirbama toliau, o misijos vadovas mato skirtumus ir nusprendžia. Nauji abiejų pusių įrašai lieka visada. Pasirenkama tik dėl tų, kurie pakeisti abiejose pusėse. Nepasirinktas variantas padedamas į `deze.set_aside`.
+- Jei tas pats paciento ar laiško numeris duotas abiejose pusėse, debesies įrašas gauna kitą numerį.
+
+Misijos metu, kai yra ryšys, duomenys kas minutę keliauja abiem kryptimis, bet kiekvieną jų rūšį keičia tik viena pusė. Lentelė rodo, kaip yra perdavus visas dalis; misijos žurnalą pildo abi pusės:
 
 | Kas | Kur keičiama | Kryptis |
 |---|---|---|
@@ -54,20 +68,20 @@ Kad prisijungtų telefonai, vietoj `localhost` nurodykite kompiuterio vardą tin
 
 Reikia „Docker Engine“ su „compose“ ir interneto pirmam įdiegimui. `./lemtis.sh idiegti lemtis.local` (galima kelis adresus per kablelį). Įsijungus kompiuteriui viskas pasileidžia savaime.
 
-Debesyje vieną kartą paleidžiami `sql/bendra.sql`, `sql/debesis.sql`, `sql/debesis-istorija.sql`, `sql/debesis-istorija-visa.sql` ir `sql/debesis-mygtukai.sql`. Sinchronizavimo istorija netrinama.
+Debesyje vieną kartą paleidžiami `sql/bendra.sql`, `sql/debesis.sql`, `sql/debesis-istorija.sql`, `sql/debesis-istorija-visa.sql`, `sql/debesis-mygtukai.sql`, `sql/debesis-veikla.sql`, `sql/bendra-dalys.sql` ir `sql/debesis-dalys.sql` (šia tvarka). Sinchronizavimo istorija netrinama.
 
 | Komanda | Ką daro |
 |---|---|
 | `idiegti [adresas]` | Įdiegia tuščią serverį |
 | `pramanyti` | Sukuria pramanytą misiją be debesies |
 | `paimti <debesies adresas> <viešas raktas>` | Paklausia serverio kodo, paima misiją ir toliau ją atnaujina |
-| `perimti` | Išvykstant: misiją nuo šiol keičia tik misijos serveris |
+| `perimti` | Išvykstant: visas dalis nuo šiol keičia tik misijos serveris |
 | `paskyros` | Išrašo naujų žmonių laikinus slaptažodžius |
 | `sertifikatas` | Išsaugo sertifikatą telefonams |
 | `busena`, `siusti` | Ar viskas veikia; išsiųsti dabar |
 | `saugoti <aplankas>` | Kas minutę daro užšifruotą kopiją (60 naujausių) |
 | `kopija [aplankas]`, `atkurti <failas>` | Viena kopija; darbo perėmimas atsarginiame serveryje |
-| `grazinti` | Baigia misiją ir grąžina ją į debesį |
+| `grazinti` | Grąžina į debesį visas dalis |
 | `isjungti`, `ijungti`, `pasalinti` | Sustabdo, paleidžia, ištrina serverį |
 
 **Pacientų kortelės.** DEMO aplinkoje jos keliauja į debesį kaip ir kiti misijos įrašai ir matomos Klinikos lange (Giedriaus sprendimas 2026-12-26, tik pramanyti pacientai). Kitur `base_prepare` tai atmeta, kol nėra įstaigos sprendimo: debesį pasiekia tik dienos skaičiai.
@@ -82,7 +96,8 @@ Joje iš anksto paleidžiamas tik `idiegti`. Sugedus pagrindinei: ją išjunkite
 
 ## Ribos
 
-- Serveryje viena misija. Kitai reikia `pasalinti` ir `idiegti`.
+- Serveryje viena misija. Kai viskas grąžinta, `paimti` su nauju kodu įrašo kitą. Jei pacientų kortelės į debesį nesiųstos, serveris to neleidžia, nes jos yra tik jame.
+- Nauja misijos lentelė, kuri turi keliauti į serverį, įrašoma į `deze.tables` su dalimi (`part`).
 - LEMTis versija debesyje ir serveryje turi sutapti (tikrinamos lentelės). Misijos metu debesies lentelių nekeisti.
 - Kompiuterio diską būtina užšifruoti („FileVault“, „LUKS“): duomenų bazė pačiame diske nešifruojama.
 - Neišbandyta: tikras „Wi-Fi“ ir telefonai, elektros dingimas, kelių dienų darbas.
@@ -90,4 +105,4 @@ Joje iš anksto paleidžiamas tik `idiegti`. Sugedus pagrindinei: ją išjunkite
 
 ## Bandymai
 
-`bandymai/bandymas.sh` šiame kompiuteryje paleidžia pramanytą „debesį“ ir tris misijos serverius ir pereina visą kelią: parengtį, perdavimą, darbą, atnaujinimą abiem kryptimis, nutrūkusį ryšį, gedimą, grąžinimą. Keitus `sql`, `siusti.sh`, `lemtis.sh` arba misijų ir klinikos lenteles, paleisti būtina.
+`bandymai/bandymas.sh` šiame kompiuteryje paleidžia pramanytą „debesį“ ir tris misijos serverius ir pereina visą kelią: parengtį, perdavimą, darbą, atnaujinimą abiem kryptimis, nutrūkusį ryšį, gedimą, grąžinimą, perdavimą dalimis, darbą pradėjus be ryšio ir abiejose pusėse keistų įrašų sujungimą. Keitus `sql`, `siusti.sh`, `lemtis.sh` arba misijų ir klinikos lenteles, paleisti būtina.

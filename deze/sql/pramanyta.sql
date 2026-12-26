@@ -10,5 +10,5 @@ select public.create_mission('lt-emt', 'pratybos', 'Dėžės bandymas', 'Venesue
 select public.clinic_open(:'m', 'BAZ', (select user_id from public.members where username = 'vadovas'));
 select public.set_clinic_staff(:'m', user_id, null, username) from public.members where username in ('medikas', 'registracija');
 update public.members set must_change = true where username = 'vadovas';
-insert into deze.me (box, name, mission_id, team_id, patients, state) values (0, 'Bandomoji dėžė', :'m', 'lt-emt', false, 'misijoje');
+insert into deze.me (box, name, mission_id, team_id, patients, parts) values (0, 'Bandomoji dėžė', :'m', 'lt-emt', false, deze.all_parts());
 commit;
