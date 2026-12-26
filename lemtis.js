@@ -258,16 +258,28 @@ async function drawLog(more) {
 let boxes = null;
 async function drawBoxes() {
   if (!boxes) shell(T('admin'), tabs('boxes') + `<p class="mut">${t('loading')}</p>`);
-  boxes = await api.admin.boxes(team.id);
+  const [list, syncs] = await Promise.all([api.admin.boxes(team.id), api.admin.boxSyncs(team.id)]); boxes = list;
   if (page() !== 'boxes') return;
   const b = (k, v) => t('boxes.' + k, v);
+  /* kiek kokios rūšies įrašų keliavo; žurnalas minimas tik tada, kai daugiau nieko nebuvo */
+  const what = s => {
+    if (s.first) return b('syncFirst');
+    const all = Object.entries(T('boxes.kinds')).map(([k, [name, from]]) => [k, name, from.reduce((n, f) => n + (s.items[f] || 0), 0)]).filter(x => x[2]), main = all.filter(x => x[0] !== 'log');
+    return esc((main.length ? main : all).map(x => `${x[1]} ${x[2]}`).join(', '));
+  };
+  const sync = x => {
+    const l = syncs[x.id]; if (!l?.length) return '';
+    const line = s => `<b>${b('dirs.' + s.dir)}</b> ${what(s)}`;
+    return `<div class="sync">${b('syncLast', { at: when(l[0].at) })} ${line(l[0])}${l.length > 1 ? `<details data-box="${x.id}"${openSync.has(String(x.id)) ? ' open' : ''}><summary>${b('syncAll')}</summary>${l.slice(1).map(s => `<div><span class="mut">${esc(when(s.at))}</span> ${line(s)}</div>`).join('')}</details>` : ''}</div>`;
+  };
+  const openSync = new Set([...document.querySelectorAll('details[data-box][open]')].map(d => d.dataset.box));
   const row = x => {
     const ready = x.state === 'ruosiama' && x.seen_at, shown = ready ? 'parengta' : x.state;
     const quiet = (x.state === 'misijoje' || ready) && new Date(boxes.now) - new Date(x.seen_at) > 6e5, seen = x.seen_at ? when(x.seen_at) : T('boxes.never');
     const text = x.state === 'ruosiama' ? (ready ? b('ready', { at: x.fresh_at ? when(x.fresh_at) : T('boxes.never') }) : b('waitingFor', { at: when(x.made_at) })) : x.state === 'grizo' ? b('back', { at: when(x.back_at) }) : x.state === 'prarasta' ? b('lostAt', { at: when(x.back_at), seen })
       : `${b('seen', { at: seen })} ${x.waiting ? b('waiting', { n: x.waiting }) : quiet ? '' : b('synced')}${x.fresh_at ? ' ' + b('fresh', { at: when(x.fresh_at) }) : ''}`;
     return `<div class="li"><div class="grow"><b>${esc(x.name)}</b> <span class="tag st-${shown}">${b('states.' + shown)}</span>${x.spare && x.state === 'misijoje' ? ` <span class="mut">${b('spare')}</span>` : ''}
-      <div>${b('mission', { name: x.mission_name })}</div><div class="mut">${text}${x.patients ? ' ' + b('patients', { n: x.patients }) : ''}</div>
+      <div>${b('mission', { name: x.mission_name })}</div><div class="mut">${text}${x.patients ? ' ' + b('patients', { n: x.patients }) : ''}</div>${sync(x)}
       ${quiet ? `<div class="tip"><b>${b('quiet')}</b> ${b('quietNote')}</div>` : ''}</div>
       ${['misijoje', 'ruosiama'].includes(x.state) ? `<button class="b" data-do="boxLost" data-id="${x.id}">${b('lost')}</button>` : ''}</div>`;
   };

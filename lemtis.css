@@ -22,6 +22,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disa
 .f{width:100%;height:50px;padding:0 14px;border:1.5px solid var(--edge);border-radius:10px;background:#fff}
 label .f{margin-top:6px}
 
+.sync{margin-top:8px;font-size:16px}.sync details{margin-top:4px}.sync summary{cursor:pointer;width:fit-content;min-height:32px;line-height:32px;color:var(--green);text-decoration:underline}.sync details div{padding:4px 0}
 .baze{background:#e7eaf4;padding:8px clamp(16px,3vw,32px);font-size:15px}.baze.warn{background:#fbe9df;color:#6e2600}
 .demo{background:var(--pale);padding:8px clamp(16px,3vw,32px);font-size:15px}
 .err{color:var(--crit);font-weight:600}

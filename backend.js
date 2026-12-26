@@ -146,6 +146,7 @@ window.EMT = (() => {
       },
       /* „LEMTis dėžės“; null – šioje aplinkoje dar neįjungtos */
       boxes: async team => { const r = await sb.rpc('base_boxes', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      boxSyncs: async team => { const r = await sb.rpc('base_syncs', { p_team: team }); return r.error?.code === 'PGRST202' ? {} : ok(r); },
       boxPrepare: async (mission, name) => ok(await sb.rpc('base_prepare', { p_id: mission, p_name: name })),
       boxLost: async mission => ok(await sb.rpc('base_lost', { p_id: mission })),
       log: async (team, before) => { let q = sb.from('audit_log').select('*').eq('team_id', team).order('id', { ascending: false }).limit(100); if (before) q = q.lt('id', before); return ok(await q); },
