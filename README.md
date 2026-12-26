@@ -50,6 +50,18 @@ Savarankiškos registracijos nėra, el. paštas nenaudojamas: administratorius s
 
 Komandos sudėtis: standartinė laikoma `team_comp` (keičia modulio administratorius lange „Parengtis“), nauja misija gauna jos kopiją (`missions.comp`), kurią laisvai keičia galintys keisti misiją. Skaičius neribojamas; `team_comp.least` tik įspėja misijose. Įrašius pagalbos prašymo laiką, rodomas 72 val. terminas.
 
+### Klinika
+
+`klinika.html#<misija>` (`klinika.js`, `klinika.css`, `klinika.tekstai.js`) – viena iš misijos dalių, atidaroma misijos lange iš sąrašo „Misijos dalys“ (kita dalis pridedama `tekstai.js` sąraše `mis.partList`). Dabar yra registracija, skubus pacientas, eilė, rūšiavimas ir kortelės laukų nustatymai; gydytojo, vaistų, išleidimo, MDS ataskaitos ir nuorašo dar nėra.
+
+- **Veikia tik DEMO bazėje** (`public.demo_aplinka`). Tikriems pacientams reikia įstaigos sprendimo, duomenų apsaugos įvertinimo, nepriklausomos saugumo patikros ir kodo iš telefono visai klinikos komandai.
+- Kliniką atidaro ir jos vadovą skiria Misijų modulio administratorius. Pareigos: klinikos vadovas (medicinos grandies vadovas), valdymo grandis (komandos vadovas ir pavaduotojas, tik skaito), medikas, registracija (`clinic_staff`). Nepaskirti žmonės, ir administratoriai, mato tik skaičius.
+- `clinic_*` lentelės tiesiogiai neskaitomos, tik funkcijomis. Žurnale (`clinic_log`) įrašomi pakeitimai ir kortelių atidarymai, jo įrašų ištrinti negalima.
+- Kortelės laukai komandos (`clinic_templates`): kiekvienas pakeitimas yra nauja versija, pradėta kortelė lieka su savo versija. Laukų sąrašas pagal LEMT kortelę – `clinic_field_defs`.
+- Paciento numeris: trys misijos raidės, diena, eilės numeris.
+
+Bandymai: `supabase/tests/klinika.sql`.
+
 ## Priežiūra
 
 - Nemokamas „Supabase“ projektas po savaitės be naudojimo sustabdomas (duomenys lieka). Paleidžiama „Supabase“ skydelyje: „Resume project“.
@@ -90,4 +102,4 @@ Prie kiekvieno tiekėjo žymima užklausos būsena (nereikia, reikia susisiekti,
 
 ## Repozitorijos failai
 
-`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).
+`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).
