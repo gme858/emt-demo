@@ -70,6 +70,8 @@ Debesyje vieną kartą paleidžiami `sql/bendra.sql`, `sql/debesis.sql`, `sql/de
 | `grazinti` | Baigia misiją ir grąžina ją į debesį |
 | `isjungti`, `ijungti`, `pasalinti` | Sustabdo, paleidžia, ištrina serverį |
 
+**Pacientų kortelės.** DEMO aplinkoje jos keliauja į debesį kaip ir kiti misijos įrašai ir matomos Klinikos lange (Giedriaus sprendimas 2026-12-26, tik pramanyti pacientai). Kitur `base_prepare` tai atmeta, kol nėra įstaigos sprendimo: debesį pasiekia tik dienos skaičiai.
+
 ## Atsarginis serveris
 
 Joje iš anksto paleidžiamas tik `idiegti`. Sugedus pagrindinei: ją išjunkite, atsarginėje paleiskite `./lemtis.sh atkurti <naujausia kopija>` ir įrašykite kopijų slaptažodį. Naudotojų slaptažodžiai ir sertifikatas lieka tie patys; atsarginei turi atitekti tas pats tinklo adresas.

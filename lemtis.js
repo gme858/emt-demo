@@ -350,7 +350,7 @@ function addBox() {
   if (!boxes.missions.length) return toast(T('boxes.noMissions'));
   let code = '';
   onClose = () => { drawBoxes().catch(e => toast(errT(e))); };
-  form(T('boxes.addTitle'), field('bname', T('boxes.name'), 'text', 'maxlength="60" autocomplete="off"') + `<label>${t('boxes.pick')}<select class="f" id="bmis"><option value="">${t('boxes.pickOne')}</option>${boxes.missions.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>`, T('boxes.make'), async () => {
+  form(T('boxes.addTitle'), field('bname', T('boxes.name'), 'text', 'maxlength="60" autocomplete="off"') + `<label>${t('boxes.pick')}<select class="f" id="bmis"><option value="">${t('boxes.pickOne')}</option>${boxes.missions.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>${window.EMT_CONFIG.demo ? `<p class="mut">${t('boxes.cards')}</p>` : ''}`, T('boxes.make'), async () => {
     const name = $('bname').value.trim(), id = $('bmis').value;
     if (!name || !id) return T('boxes.bad');
     code = await api.admin.boxPrepare(id, name);
