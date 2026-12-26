@@ -263,6 +263,18 @@ window.EMT = (() => {
       file: (doc, no) => safe('doc_file', { p_doc: doc, p_no: no }),
       auto: (id, kind, ref) => safe('folder_auto_open', { p_id: id, p_kind: kind, p_ref: ref }),
     },
+    /* bendri dokumentai: skaito visa komanda; p – pavadinimas, versija ir iki kada susipažinti */
+    lib: {
+      state: async team => ok(await sb.rpc('lib_state', { p_team: team })),
+      add: (team, p, name, data) => safe('lib_add', { p_team: team, p, p_name: name, p_data: data }),
+      version: (doc, version, p, name, data) => safe('lib_new_version', { p_doc: doc, p_version: version, p, p_name: name, p_data: data }),
+      save: async (doc, version, p) => ok(await sb.rpc('lib_save', { p_doc: doc, p_version: version, p })),
+      active: async (doc, version, on) => ok(await sb.rpc('lib_active', { p_doc: doc, p_version: version, p_on: on })),
+      file: (doc, no) => safe('lib_file', { p_doc: doc, p_no: no }),
+      read: async (doc, no) => ok(await sb.rpc('lib_read', { p_doc: doc, p_no: no })),
+      report: async doc => ok(await sb.rpc('lib_report', { p_doc: doc })),
+      remind: async (doc, n) => ok(await sb.rpc('lib_remind', { p_doc: doc, p_n: n })),
+    },
     /* inventorius: visas matomas sąrašas vienu skaitymu; from – keičiamo įrašo versija */
     stock: {
       state: async team => ok(await sb.rpc('inv_state', { p_team: team })),

@@ -1,0 +1,14 @@
+/* Bendri dokumentai: papildo lemtis.css ir misijos.css */
+.need{display:grid;gap:12px}
+.dn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center;padding:18px 22px;border-radius:14px;background:var(--pale);border-left:8px solid var(--ok);color:inherit;text-decoration:none}a.dn:hover{box-shadow:0 0 0 2.5px var(--green)}
+.dn.soon{background:var(--warnS);border-color:var(--now)}.dn.late{background:var(--badP);border-color:var(--crit)}
+.dn b{font-size:22px;line-height:1.2;overflow-wrap:anywhere}.dn .mut{display:block;margin-top:2px}.dn strong{white-space:nowrap}
+a.li{color:inherit;text-decoration:none}a.li:hover b{text-decoration:underline;text-underline-offset:4px}.li .grow{overflow-wrap:anywhere}.li .grow .mut{display:block}.li b{font-size:18px}
+.tag.none{background:var(--bg);color:var(--mut)}.tag.late{background:var(--badP);color:var(--badT)}
+.read{display:grid;gap:14px}.read .ft2{display:flex;flex-wrap:wrap;gap:12px}.read .ft2 .b{min-height:56px;padding-inline:26px;font-size:18px}.read h3{font-size:22px}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.nums3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}.nums3 div{padding:14px 18px;border-radius:14px;background:var(--bg)}.nums3 strong{display:block;font-size:34px;line-height:1.1}
+.nums3 .good{background:var(--okP)}.nums3 .late{background:var(--badP);color:var(--badT)}
+.gauge{height:12px;border-radius:6px;background:var(--track);overflow:hidden;margin:16px 0}.gauge i{display:block;height:100%;background:var(--okF)}
+.box .tabs{margin:16px 0 6px}.tabs button{min-height:46px;padding:0 18px;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);font-weight:600}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+@media(max-width:620px){.dn{grid-template-columns:minmax(0,1fr);padding:16px}.read .ft2 .b,.box>.row .b{flex:1 1 100%}.tabs button{flex:1 1 auto}.nums3{grid-template-columns:repeat(2,minmax(0,1fr))}}
