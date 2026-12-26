@@ -102,7 +102,7 @@ window.TEKSTAI = {
         title: 'Parengtis', about: 'Ar komanda galėtų šiandien išvykti iš Lietuvos į misiją. Tai galioja nuolat, ne vienai misijai.', people: 'Tvarkingi dokumentai', of: '{n} iš {all}', none: 'nėra įrašų',
         need: 'Trūksta: {n}', allOk: 'Viskas tvarkoje', byRole: 'Pagal pareigas', docs: 'Dokumentai ir skiepai', docsNote: 'Tikrinama pagal galiojimo datą. Pasas turi galioti dar bent 6 mėn., kitaip narys vykti negali. Apie besibaigiantį pasą perspėjama likus 12 mėn.', openCrew: 'Tvarkyti Personale', openCard: 'Kortelė', docsHidden: 'Vardus ir dokumentus mato tik turintys teisę moduliui „Personalas“.',
         stockNote: 'Žymima ranka, kol nėra Inventoriaus modulio.', iranga: 'Įranga', atsargos: 'Vaistai ir atsargos', add: 'Pridėti', offTag: 'nebe komandoje',
-        kinds: { pasas: 'Pasas', skiepai: 'Skiepai', licencija: 'Medicinos licencija' },
+        kinds: { pasas: 'Pasas', skiepai: 'Skiepai', licencija: 'Medicinos licencija', sveikata: 'Sveikatos pažyma' },
         states: { nera: 'nepateikta', pasibaiges: 'nebegalioja', atnaujinti: 'reikia atnaujinti', baigiasi: 'galioja iki {date}', trumpas: 'galioja iki {date}, mažiau nei 6 mėn.', be_datos: 'nenurodyta, iki kada galioja', gerai: 'gerai' }, item: 'Kas turi būti paruošta', note: 'Pastaba', done: 'Paruošta', remove: 'Pašalinti', removeSure: 'Ar tikrai pašalinti „{name}“?', by: '{by}, {date}',
       },
       poll: {

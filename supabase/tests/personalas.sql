@@ -84,11 +84,16 @@ select bandymas.lygu(jsonb_array_length(public.crew_card(bandymas.g('n')) -> 'lo
 -- 3. Dokumentai: vykti trukdo tik būtini
 select bandymas.lygu(bandymas.gali(), 'false', 'be dokumentu vykti negali');
 select public.check_doc(bandymas.g('n'), x, '2099-01-01') from unnest(array['pasas', 'skiepai', 'licencija']) x;
+select bandymas.lygu(bandymas.gali(), 'false', 'be sveikatos pazymos vykti negali');
+select public.check_doc(bandymas.g('n'), 'sveikata', '2099-01-01');
 select bandymas.lygu(bandymas.gali(), 'true', 'pakanka butinu dokumentu');
-select bandymas.lygu(bandymas.dok('sveikata') || ',' || bandymas.dok('vairuotojo'), 'nera,neturi', 'vairuotojo pazymejimas nebutinas');
-select public.check_doc(bandymas.g('n'), 'vaikai', null), public.check_doc(bandymas.g('n'), 'cv', null), public.check_doc(bandymas.g('n'), 'sveikata', '2020-01-01');
-select bandymas.lygu(bandymas.dok('vaikai') || ',' || bandymas.dok('cv') || ',' || bandymas.dok('sveikata'), 'be_datos,gerai,pasibaiges', 'QR kodui reikia datos, CV ne');
+select bandymas.lygu(bandymas.dok('vaikai') || ',' || bandymas.dok('vairuotojo'), 'nera,neturi', 'vairuotojo pazymejimas nebutinas');
+select public.check_doc(bandymas.g('n'), 'vaikai', null), public.check_doc(bandymas.g('n'), 'cv', null);
+select bandymas.lygu(bandymas.dok('vaikai') || ',' || bandymas.dok('cv'), 'be_datos,gerai', 'QR kodui reikia datos, CV ne');
 select bandymas.lygu(bandymas.gali(), 'true', 'kiti dokumentai vykti netrukdo');
+select public.check_doc(bandymas.g('n'), 'sveikata', '2020-01-01');
+select bandymas.lygu(bandymas.gali() || ',' || bandymas.dok('sveikata'), 'false,pasibaiges', 'pasibaigusi sveikatos pazyma vykti trukdo');
+select public.check_doc(bandymas.g('n'), 'sveikata', '2099-01-01');
 select public.check_doc(bandymas.g('n'), 'pasas', (now() + interval '3 months')::date);
 select bandymas.lygu(bandymas.gali() || ',' || bandymas.dok('pasas'), 'false,trumpas', 'paso 6 men. taisykle lieka');
 reset role;
