@@ -256,7 +256,6 @@ window.EMT = (() => {
       item: async (item, version, p) => ok(await sb.rpc('trip_save_item', { p_item: item, p_version: version, p })),
       task: async (task, version, p) => ok(await sb.rpc('trip_save_task', { p_task: task, p_version: version, p })),
     },
-    /* išvykos į užduotis misijos metu */
     /* mokymai: mine ir mark – paties žmogaus kursai, kita – instruktoriui. Migracijos dar nesant, kursų tiesiog nėra */
     training: {
       mine: async () => { const r = await sb.rpc('my_training'); return r.error?.code === 'PGRST202' ? [] : ok(r); },
@@ -271,6 +270,14 @@ window.EMT = (() => {
       to: async (id, version, state) => ok(await sb.rpc('training_set_state', { p_id: id, p_version: version, p_to: state })),
       remind: async (id, version) => ok(await sb.rpc('training_remind', { p_id: id, p_version: version })),
     },
+    job: {
+      state: async id => ok(await sb.rpc('job_state', { p_id: id })),
+      brief: async id => ok(await sb.rpc('job_brief', { p_id: id })),
+      save: async (id, job, version, p) => ok(await sb.rpc('job_save', { p_id: id, p_job: job, p_version: version, p })),
+      add: async (id, list) => ok(await sb.rpc('job_add', { p_id: id, p_list: list })),
+      mark: async (job, day, state, note) => ok(await sb.rpc('job_mark', { p_job: job, p_day: day, p_state: state, p_note: note })),
+    },
+    /* išvykos į užduotis misijos metu */
     outing: {
       state: async id => ok(await sb.rpc('outing_state', { p_id: id })),
       brief: async id => ok(await sb.rpc('outing_brief', { p_id: id })),

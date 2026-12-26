@@ -1,5 +1,5 @@
 /* Nario lango „Aktyvios misijos“ tekstai: papildo tekstai.js */
-Object.assign(window.TEKSTAI.lt, { akt: { outings: 'Išvykos į užduotis',
+Object.assign(window.TEKSTAI.lt, { akt: { jobs: 'Užduotys', outings: 'Išvykos į užduotis',
   title: 'Aktyvios misijos', none: 'Šiuo metu niekur nevykstate', noneText: 'Kai Jūsų dalyvavimas misijoje ar pratybose bus patvirtintas, čia matysite išvykimo laiką, ko trūksta ir ką pasiimti.',
   rot: '{n} rotacija', as: 'Vykstate kaip: {post}', lead: 'Misijos vadovas: {name}', draft: 'Komandos sudėtis dar nepatvirtinta, todėl dar gali keistis.',
   next: 'Išvykimas', road: 'Dabar kelyje', then: 'Kita kelionės dalis', noLegs: 'Išvykimo laikas ir vieta dar nenurodyti.', dates: 'Rotacijos datos: {from} – {to}.', noTime: 'Laikas dar nenurodytas', there: 'Atvykote', thereText: 'Visos kelionės dalys baigtos.',
