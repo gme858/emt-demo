@@ -56,6 +56,12 @@ Laikas: `missions.tz` – misijos vietos laiko juosta (pasirenkama kuriant misij
 
 `personalas.html` (`personalas.js`, `personalas.css`, `personalas.tekstai.js`, modulis `kom`) – narių sąrašas ir nario kortelė `#<narys>`: pareigos, kontaktai, artimieji, dokumentai, pakeitimų žurnalas. Tai vienintelis narių sąrašas: Misijos ima iš jo, savo nekuria. Matantys gauna vardus, pareigas ir dokumentų būseną, kontaktus – tik galintys keisti (`crew_card`). Nuotrauką (`crew_photos`, `crew_photo`, `save_crew_photo`) mato matantys kortelę, keičia galintys keisti; langas ją apkarpo į kvadratą (1000 × 1000 taškų JPG; rodoma apskrita, kaip LEMT gairių komandos pažymėjime) ir pašalina originale buvusius vietos duomenis, saugoma tik dabartinė. Dokumentų kopijos (`crew_files`, funkcijos `crew_file_list`, `crew_file`, `add_crew_file`, `drop_crew_file`): PDF arba nuotrauka iki 5 MB, atidaro galintys keisti, sveikatos dokumentus (`doc_kinds.health`) – tik turintys teisę `svk`; kiekvienas atidarymas įrašomas į `crew_log`. Galinčiam keisti Personalą privalomas kodas iš telefono. Dokumentų taisyklės yra `doc_kinds`: `travel` – be jo vykti negalima, `yearly` – atnaujinamas kasmet, `dated` – būtina galiojimo data, `optional` – gali ir nebūti. Žurnale (`crew_log`, pildo trigeriai) asmens duomenų reikšmių nėra. Pilnos nario anketos ir mokymų dar nėra. Pramanytos kortelės: `demo/korteles.sql`. Bandymai: `supabase/tests/personalas.sql`.
 
+### Jautrių duomenų peržiūra
+
+Dokumentų kopijos, pilnos anketos ir sveikatos duomenys atiduodami tik per 10 min. nuo kodo iš telefono įvedimo. Kiekviena tokia funkcija, patikrinusi teisę, kviečia `private.open_gate(komanda)`: ji tikrina kodo laiką (JWT `amr`), atidarymų ribą (30 per valandą, 100 per parą) ir pasiekus ribą praneša kitiems sistemos administratoriams. `private.crew_file_data` ją kviečia pati, todėl misijos aplankams jos kartoti nereikia, tačiau **teises turi patikrinti kviečianti funkcija**.
+
+Lange: `kodas.js` paprašo kodo, `backend.js` funkcija `sure` po to užklausą pakartoja. Prieš atidarant naują skirtuką kodo laikas patikrinamas su `EMT.code.fresh()`. Pats narys ar kandidatas įkelto failo atidaryti negali, priimtos anketos atsakymų taip pat nebemato.
+
 ### Atranka
 
 `atranka.html` (modulis `atr`) – kandidatų sąrašas, kandidato kortelė ir nustatymai; `kandidatas.html` – paties kandidato puslapis. Teisė: mato (vardai ir etapai), keičia (veda atranką), administruoja (dar ir nustato etapus bei dokumentų sąrašą). Vedančiam atranką privalomas kodas iš telefono (`private.strong`).

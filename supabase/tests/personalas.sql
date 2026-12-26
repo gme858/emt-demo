@@ -12,10 +12,12 @@ begin
   return u;
 end $$;
 create function bandymas.id(vardas text) returns uuid language sql security definer as $$ select user_id from public.members where username = vardas $$;
-create function bandymas.kaip(vardas text, kodas boolean default true) returns void language plpgsql as $$
+-- pries: prieš kiek minučių įvestas kodas iš telefono
+create function bandymas.kaip(vardas text, kodas boolean default true, pries integer default 0) returns void language plpgsql as $$
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', bandymas.id(vardas), 'role', 'authenticated', 'aal', case when kodas then 'aal2' else 'aal1' end)::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', bandymas.id(vardas), 'role', 'authenticated', 'aal', case when kodas then 'aal2' else 'aal1' end,
+    'amr', case when kodas then jsonb_build_array(jsonb_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint - pries * 60)) end)::text, true);
   set local role authenticated;
 end $$;
 create function bandymas.lygu(gauta anyelement, laukta anyelement, kas text) returns void language plpgsql as $$
@@ -164,4 +166,37 @@ update public.crew_docs set checked_on = '2020-05-01' where kind = 'cv' and crew
 select bandymas.draudziama($$update public.crew_log set by_name = 'x'$$, 'log_locked', 'zurnalo pakeisti negalima');
 select bandymas.kaip('b.kom');
 select bandymas.lygu(bandymas.dok('cv'), 'atnaujinti', 'CV atnaujinamas kasmet');
+
+-- Kodas prieš peržiūrą, atidarymų riba ir pranešimas
+select bandymas.kaip('b.kom', true, 11);
+select bandymas.draudziama($$select public.crew_file(bandymas.g('pasas')::uuid)$$, 'fresh_code', 'po 10 min. kodo prasoma is naujo');
+select bandymas.lygu(jsonb_array_length(public.crew_file_list(bandymas.g('n')) -> 'files') > 0, true, 'sarasui naujo kodo nereikia');
+reset role;
+select set_config('request.jwt.claims', jsonb_set(current_setting('request.jwt.claims')::jsonb, '{amr}', '[{"method": "password", "timestamp": 99999999999}]')::text, true);
+set local role authenticated;
+select bandymas.draudziama($$select public.crew_file(bandymas.g('pasas')::uuid)$$, 'fresh_code', 'slaptazodis kodo neatstoja');
+select bandymas.draudziama('select * from private.views', 'permission denied', 'atidarymu skaiciaus lentele neskaitoma');
+select bandymas.draudziama($$select private.open_gate('lt-emt')$$, 'permission denied', 'vartu tiesiogiai nekviecia');
+reset role;
+select bandymas.zmogus('b.sys', '{}', true);
+delete from private.views;
+insert into private.views (team_id, user_id, at) select 'lt-emt', bandymas.id('b.kom'), now() - interval '5 minutes' from generate_series(1, 28);
+select bandymas.kaip('b.kom');
+select public.crew_file(bandymas.g('pasas')::uuid);
+reset role;
+select bandymas.lygu((select count(*)::int from public.audit_log where action = 'view_limit'), 0, 'iki ribos nepranesama');
+select bandymas.kaip('b.kom');
+select public.crew_file(bandymas.g('pasas')::uuid);
+select bandymas.draudziama($$select public.crew_file(bandymas.g('pasas')::uuid)$$, 'view_limit', 'virs 30 per valanda sustabdoma');
+select bandymas.kaip('b.sys');
+select bandymas.lygu((select string_agg(a.action || ' ' || a.target_name, ', ') from public.notices n join public.audit_log a on a.id = n.log_id where n.read_at is null), 'view_limit b.kom', 'sistemos administratoriui pranesta viena karta');
+reset role;
+delete from private.views;
+insert into private.views (team_id, user_id, at) select 'lt-emt', bandymas.id('b.kom'), now() - interval '5 hours' from generate_series(1, 100);
+select bandymas.kaip('b.kom');
+select bandymas.draudziama($$select public.crew_file(bandymas.g('pasas')::uuid)$$, 'view_limit', 'virs 100 per para sustabdoma');
+reset role;
+update private.views set at = now() - interval '25 hours';
+select bandymas.kaip('b.kom');
+select bandymas.lygu(public.crew_file(bandymas.g('pasas')::uuid) ->> 'name', 'Slaptas pasas.pdf', 'po paros vel leidziama');
 rollback;

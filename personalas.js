@@ -96,7 +96,7 @@ function drawCard(c) {
     <section class="box can${!c.active ? '' : c.ok ? ' yes' : ' no'}"><h3>${!c.active ? k('off') : c.ok ? k('can') : k('cannot')}</h3>${c.active && bad.length ? `<p>${k('why', { list: list(bad) })}</p>` : ''}${c.active && soon.length ? `<p>${k('soon', { list: list(soon) })}</p>` : ''}</section>
     <section class="box"><h3>${k('docs')}</h3><p class="mut" style="margin:-6px 0 8px">${k('docsNote')}</p>${c.docs.map(d => `<div class="li"><span class="grow"><b>${esc(kindName(d))}</b>${d.travel ? ` <span class="mut">${k('must')}</span>` : ''}<span class="mut sub">${d.checked ? k('checked', { date: d.checked, by: d.by }) : ''}</span></span><span class="tag ${{ good: 'good', soon: 'soon', bad: '', none: 'none' }[tone(d)]}">${esc(stateText(d))}</span>${edit ? `<button class="b" data-do="doc" data-kind="${d.kind}" data-key="d${d.kind}" aria-label="${k('mark')}: ${esc(kindName(d))}">${k('mark')}</button>` : ''}${fileRow(filesOf(d.kind), kindName(d))}</div>`).join('')}</section>
     ${otherFiles(edit)}
-    ${sheet && (sheet.parts || sheet.see_health) ? `<section class="box"><h3>${t('ank.title')}</h3><div class="row"><p class="grow mut">${t('ank.checked', { date: sheet.checked })}</p><button class="b" data-do="sheet" data-key="sheet">${t('ank.open')}</button></div></section>` : ''}
+    ${sheet && (sheet.answers || (sheet.health && sheet.see_health)) ? `<section class="box"><h3>${t('ank.title')}</h3><div class="row"><p class="grow mut">${t('ank.checked', { date: sheet.checked })}</p><button class="b" data-do="sheet" data-key="sheet">${t('ank.open')}</button></div></section>` : ''}
     ${!edit ? `<p class="tip">${k('hidden')}</p>` : !v ? `<p class="mut">${t('loading')}</p>` : `<section class="box"><h3>${k('contacts')}</h3><dl>${['phone', 'email', 'workplace', 'position', 'langs', 'licence_no'].map(row).join('')}</dl></section>
     <section class="box"><h3>${k('kin')}</h3><p class="mut" style="margin:-6px 0 12px">${k('kinNote')}</p><div class="kins">${[1, 2].map(n => v[`kin${n}_name`] || v[`kin${n}_phone`] || n === 1 ? `<dl>${['name', 'rel', 'phone'].map(f => row(`kin${n}_${f}`)).join('')}</dl>` : '').join('')}</div></section>
     <section class="box"><h3>${k('log')}</h3><p class="mut" style="margin:-6px 0 10px">${k('logNote')}</p>${card.log.map(r => `<div class="li"><span class="mut when">${esc(L.show(r.at, L.HOME))}</span><span class="grow"><b>${esc(r.by || T('kom.system'))}</b> ${esc(logText(r))}</span></div>`).join('')}</section>`}`);
@@ -104,6 +104,7 @@ function drawCard(c) {
 const link = (f, v) => f === 'email' ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : f.endsWith('phone') ? `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>` : esc(v);
 function logText({ action, detail: d }) {
   if (action === 'doc') return T('kom.logs.' + (d.until ? 'docUntil' : 'doc'), { kind: kindName(d), date: d.until });
+  if (action === 'form_open') return T('kom.logs.form_open');
   if (action.startsWith('file')) return T('kom.logs.' + action, { kind: d.kind ? kindName(d) : d.title });
   const w = key => T('kom.logWhat.' + key, key === 'role' ? { from: roleName(d.role.from), to: roleName(d.role.to) } : {});
   if (action === 'edited' && Object.keys(d).length === 1 && 'active' in d) return w(d.active ? 'on' : 'off');
@@ -164,7 +165,10 @@ function dropFile(b) {
 }
 /* nuotrauka parodoma lange, PDF atidaromas naujame skirtuke; į kompiuterį niekas neišsaugoma */
 async function openFile(b) {
-  const f = files.files.find(x => x.id === b.dataset.id), tab = f.type === 'application/pdf' ? window.open('', '_blank') : null; b.disabled = true;
+  const f = files.files.find(x => x.id === b.dataset.id);
+  /* kodo paprašoma prieš atidarant skirtuką, kad langas liktų matomas */
+  if (!await api.code.fresh()) try { await window.KODAS(); } catch { return; }
+  const tab = f.type === 'application/pdf' ? window.open('', '_blank') : null; b.disabled = true;
   try {
     const r = await api.crew.file(f.id);
     if (r.type.startsWith('image/')) {
@@ -231,16 +235,19 @@ function removePhoto() {
   form(T('kom.photo.sure'), `<p>${k('photo.sureText', { name: c.name })}</p>`, T('kom.photo.remove'), async () => { await api.crew.savePhoto(c.id, version, null); toast(T('saved')); await load(); });
 }
 
-function showSheet() {
+async function showSheet(b) {
+  const c = open1(), f = sheet; b.disabled = true;
+  try { f.parts = f.answers ? await api.form.parts(c.id) : []; } catch (e) { console.warn(e); b.disabled = false; if (e.code !== 'cancelled') toast(errT(e)); return; }
+  b.disabled = false; if (open1()?.id !== c.id) return;
   dlg.className = 'wide';
-  dlg.innerHTML = `<div class="in"><h2>${t('ank.title')}: ${esc(open1().name)}</h2><div class="sheet">${window.ANKETA.view(sheet)}</div><p class="err" id="derr" role="alert" hidden></p><div class="ft"><button class="b p" data-do="close">${t('done')}</button></div></div>`;
+  dlg.innerHTML = `<div class="in"><h2>${t('ank.title')}: ${esc(c.name)}</h2><div class="sheet">${window.ANKETA.view(f)}</div><p class="err" id="derr" role="alert" hidden></p><div class="ft"><button class="b p" data-do="close">${t('done')}</button></div></div>`;
   dlg.showModal(); dlg.scrollTop = 0;
 }
 
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
+  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => e.code === 'cancelled' || toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });
