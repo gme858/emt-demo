@@ -333,6 +333,9 @@ window.EMT = (() => {
       saveReg: async (visit, version, p) => ok(await sb.rpc('clinic_save_reg', { p_visit: visit, p_version: version, p })),
       saveTriage: async (visit, version, p) => ok(await sb.rpc('clinic_save_triage', { p_visit: visit, p_version: version, p })),
       move: async (visit, version, to) => ok(await sb.rpc('clinic_move', { p_visit: visit, p_version: version, p_to: to })),
+      finish: async (visit, version, rows) => ok(await sb.rpc('clinic_finish', { p_visit: visit, p_version: version, p_rows: rows })),
+      report: async (id, day) => ok(await sb.rpc('clinic_report', { p_id: id, p_day: day || null })),
+      approve: async (id, day, hash, note, reason) => ok(await sb.rpc('clinic_report_approve', { p_id: id, p_day: day, p_hash: hash, p_note: note, p_reason: reason })),
     },
     /* kas laukia mano sprendimo; null – šioje aplinkoje dar neįjungta */
     work: async team => { const r = await sb.rpc('my_work', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },

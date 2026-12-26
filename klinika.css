@@ -30,3 +30,9 @@ dialog.wide .in{background:#fff}dialog.wide .ft{position:sticky;bottom:0;backgro
   .cnt{grid-template-columns:1fr 1fr}.q{grid-template-columns:minmax(0,1fr) auto}.q .col{grid-column:1/-1;justify-self:start;padding:3px 12px}.act,.act .b{width:100%}
   .fl{grid-template-columns:1fr 1fr}.fl>:first-child{grid-column:1/-1}.staff select{flex:1 1 100%}.set label{flex:1 1 auto}
 }
+.mdsg{display:grid;gap:14px}.mdsg h3{margin:0;font-size:18px}.mdsg h3 .mut{font-weight:400;font-size:16px}
+.dayp{display:grid;gap:6px;max-width:380px;margin:14px 0}.box .tip{margin:12px 0}
+.tw{overflow-x:auto}.rt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.rt caption{text-align:left;color:var(--mut);padding-bottom:8px}
+.rt th,.rt td{padding:9px 8px;border-top:1px solid var(--line);text-align:right;vertical-align:top}.rt th:first-child{text-align:left;padding-left:0}.rt thead th{border-top:0;color:var(--mut);font-weight:600;font-size:15px}.rt tbody th{font-weight:600}.rt .sum th,.rt .sum td{border-top:2px solid var(--edge)}
+.rt .sum th,.rt .sum td{font-size:inherit}.rt .sum th{font-weight:800}
+@media(max-width:620px){.rt th,.rt td{padding-inline:4px}.tw .rt,.rt thead th{font-size:14px}}
