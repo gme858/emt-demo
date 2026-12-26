@@ -156,7 +156,23 @@ reset role;
 select bandymas.draudziama('delete from public.clinic_log', 'log_locked', 'zurnalo istrinti negalima');
 select bandymas.draudziama('update public.clinic_templates set fields = ''[]''', 'log_locked', 'senos lauku versijos nekeiciamos');
 
--- 6. Netekus misijos netenkama ir klinikos
+-- 6. Valdymo grandis: mato viską, nekeičia nieko
+select bandymas.kaip('k.vad', false);
+select public.set_clinic_staff(bandymas.misija(), bandymas.id('k.keicia'), null, 'valdymas');
+select bandymas.kaip('k.keicia', false);
+select bandymas.lygu(public.clinic_card((bandymas.v(1)).id) -> 'data' ->> 'allergy_text', 'Penicilinas', 'valdymo grandis mato visa kortele');
+select bandymas.lygu((public.clinic_card((bandymas.v(1)).id) ->> 'edit') || (bandymas.bukle() -> 'queue' -> 0 ->> 'allergy'), 'falseyra', 'valdymo grandis mato eile, bet kortele tik skaitoma');
+select bandymas.lygu(public.clinic_card((bandymas.v(1)).id) -> 'log', 'null'::jsonb, 'valdymo grandis zurnalo nemato');
+select bandymas.draudziama('select public.clinic_urgent(bandymas.misija(), gen_random_uuid())', 'denied', 'valdymo grandis neregistruoja skubaus');
+select bandymas.draudziama('select bandymas.registruoti()', 'denied', 'valdymo grandis neregistruoja');
+select bandymas.draudziama($$select public.clinic_save_reg((bandymas.v(1)).id, (bandymas.v(1)).version, '{}')$$, 'denied', 'valdymo grandis registracijos nekeicia');
+select bandymas.draudziama($$select public.clinic_save_triage((bandymas.v(1)).id, (bandymas.v(1)).version, '{}')$$, 'denied', 'valdymo grandis nerusiuoja');
+select bandymas.draudziama($$select public.clinic_move((bandymas.v(1)).id, (bandymas.v(1)).version, 'isejo')$$, 'denied', 'valdymo grandis eigos nekeicia');
+select bandymas.draudziama($$select public.set_clinic_staff(bandymas.misija(), bandymas.id('k.reg'), 'registracija', 'medikas')$$, 'denied', 'valdymo grandis zmoniu neskiria');
+select bandymas.kaip('k.vad', false);
+select bandymas.lygu((select count(*) from jsonb_array_elements(public.clinic_card((bandymas.v(1)).id) -> 'log') x where x ->> 'by' = 'k.keicia' and x ->> 'action' = 'opened'), 1::bigint, 'valdymo grandies atidarymas irasytas');
+
+-- 7. Netekus misijos netenkama ir klinikos
 select bandymas.kaip('k.adm');
 select public.set_item_right(bandymas.misija(), bandymas.id('k.med'), 0);
 select bandymas.kaip('k.med', false);

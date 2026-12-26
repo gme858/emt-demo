@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id), api = window.EMT, dlg = $('dlg');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), K = (key, v) => T('klin.' + key, v), k = (key, v) => t('klin.' + key, v);
 const when = x => new Date(x).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' });
-const medic = () => ['medikas', 'vadovas'].includes(st.role), lead = () => st.role === 'vadovas';
+const lead = () => st.role === 'vadovas', works = () => st.role !== 'valdymas';
 const newKey = () => crypto.randomUUID(), SECS = ['reg', 'tri', 'doc', 'proc', 'ref'], FILLED = ['reg', 'tri'];
 
 /* st – klinikos būsena, card – atidaryta kortelė, draft – dar neišsaugoti kortelės laukų nustatymai */
@@ -108,7 +108,7 @@ function drawQueue(id) {
   const block = (s, note = '') => { const rows = list(s); return `<section class="box"><h3>${k('status.' + s)} <span class="mut">${rows.length}</span></h3>${note && rows.length > 1 ? `<p class="mut" style="margin:-6px 0 10px">${note}</p>` : ''}${rows.map(rowOf).join('') || `<p class="mut">${k('none.' + s)}</p>`}</section>`; };
   const gone = list('isejo');
   shell(`${top}${head}<p class="tip warn" style="margin:0">${k('demo')}</p>
-    <div class="act"><button class="b p" data-do="register" data-key="reg">${k('register')}</button><button class="b c" data-do="urgent" data-key="urg">${k('urgent')}</button></div>
+    ${works() ? `<div class="act"><button class="b p" data-do="register" data-key="reg">${k('register')}</button><button class="b c" data-do="urgent" data-key="urg">${k('urgent')}</button></div>` : `<p class="mut">${k('viewOnly')}</p>`}
     ${block('gydytojas', k('order'))}${block('rusiavimas')}${block('vyksta')}
     ${gone.length ? `<section class="box"><h3>${k('counts.isejo')} <span class="mut">${gone.length}</span></h3>${gone.map(rowOf).join('')}</section>` : ''}${counts}`);
 }
@@ -179,14 +179,14 @@ function drawCard() {
   const fixed = ids => ids.map(id => row(fixedName(id), fixedText(id, d[id]))).join(''), rows = s => fillable(c.fields, s).map(f => row(nameOf(f), valueText(f, d[f.id]))).join('');
   const box = (s, act, body, edit = 'edit') => `<section class="box"><div class="row"><h3 class="grow">${k('sec.' + s)}</h3>${act ? `<button class="b" data-do="${act}" aria-label="${k('edit', { what: K('sec.' + s) })}">${t(edit)}</button>` : ''}</div><dl style="margin-top:12px">${body}</dl></section>`;
   const btn = (act, text, cls = '') => `<button class="b ${cls}" data-do="${act}">${k(text)}</button>`, s = c.status, sorted = c.triage && d.allergy;
-  const acts = [c.medic && s === 'rusiavimas' && btn('triage', 'triage', 'p'), c.medic && s === 'gydytojas' && btn('take', 'take', 'p'), c.medic && s === 'vyksta' && btn('putBack', 'putBack'), ['rusiavimas', 'gydytojas'].includes(s) && btn('leave', 'leave'), s === 'isejo' && btn('cameBack', 'cameBack', 'p')].filter(Boolean).join('');
+  const acts = !c.edit ? '' : [c.medic && s === 'rusiavimas' && btn('triage', 'triage', 'p'), c.medic && s === 'gydytojas' && btn('take', 'take', 'p'), c.medic && s === 'vyksta' && btn('putBack', 'putBack'), ['rusiavimas', 'gydytojas'].includes(s) && btn('leave', 'leave'), s === 'isejo' && btn('cameBack', 'cameBack', 'p')].filter(Boolean).join('');
   shell(`${back('#' + st.mission.id, K('toQueue'))}${drill()}
     <div class="row head"><div class="grow"><h2>${esc(d.name || K('noName'))}</h2><p class="mut">${esc(c.no)} · ${esc(who(d))}</p></div>${colorTag(c.triage)}</div>
     <section class="box row"><div class="grow"><b style="font-size:20px">${k('status.' + s)}</b><p class="mut">${k('arrived')} ${esc(when(c.arrived))}${s === 'isejo' ? '' : ` · ${k(s === 'vyksta' ? 'inCare' : 'waits', { t: span(c.since) })}`}</p></div><div class="act">${acts}</div></section>
     ${d.allergy === 'yra' ? `<p class="tip warn" style="margin:0">${k('allergyQ')}: ${esc(d.allergy_text)}</p>` : ''}
     ${c.missing.length ? `<p class="tip warn" style="margin:0">${esc(lackText(c.missing, c.fields))}</p>` : ''}
-    ${c.medic ? box('tri', s !== 'rusiavimas' && s !== 'isejo' ? 'triage' : '', sorted || c.triage ? fixed(['triage', 'allergy']) + (d.allergy === 'yra' ? fixed(['allergy_text']) : '') + rows('tri') : `<dd class="mut" style="grid-column:1/-1">${k('noTriage')}</dd>`) : ''}
-    ${box('reg', 'editReg', fixed(['name', 'age', 'sex', 'why']) + rows('reg') + fixed(['informed']))}
+    ${c.medic ? box('tri', c.edit && s !== 'rusiavimas' && s !== 'isejo' ? 'triage' : '', sorted || c.triage ? fixed(['triage', 'allergy']) + (d.allergy === 'yra' ? fixed(['allergy_text']) : '') + rows('tri') : `<dd class="mut" style="grid-column:1/-1">${k('noTriage')}</dd>`) : ''}
+    ${box('reg', c.edit ? 'editReg' : '', fixed(['name', 'age', 'sex', 'why']) + rows('reg') + fixed(['informed']))}
     <p class="mut">${c.medic ? k('later') + ' ' : ''}${k('cardVersion', { n: c.template })}</p>
     ${c.log ? `<section class="box"><h3>${k('tabLog')}</h3><p class="mut" style="margin:-6px 0 10px">${k('logNote')}</p>${c.log.map(r => logRow(r, c.fields)).join('')}</section>` : ''}`);
 }
@@ -247,7 +247,7 @@ function saveFields() {
   });
 }
 function staffBox() {
-  const order = { vadovas: 0, medikas: 1, registracija: 2 }, list = [...st.people].sort((a, b) => (order[a.role] ?? 3) - (order[b.role] ?? 3));
+  const order = { vadovas: 0, valdymas: 1, medikas: 2, registracija: 3 }, list = [...st.people].sort((a, b) => (order[a.role] ?? 4) - (order[b.role] ?? 4));
   return `<section class="box"><h3>${k('tabStaff')}</h3><p>${k('staffNote')}${st.admin ? '' : ' ' + k('staffLead')}</p><dl style="margin:14px 0">${Object.keys(K('role')).map(r => `<dt>${k('role.' + r)}</dt><dd>${k('roleNote.' + r)}</dd>`).join('')}</dl>
     ${list.map(p => `<div class="li staff"><b class="grow">${esc(p.name)}</b><select class="f" data-staff="${esc(p.id)}" data-key="p${esc(p.id)}" aria-label="${esc(p.name)}" ${!st.admin && p.role === 'vadovas' ? 'disabled' : ''}><option value="">${k('roleNone')}</option>${Object.keys(K('role')).filter(r => st.admin || r !== 'vadovas' || p.role === r).map(r => `<option value="${r}"${r === p.role ? ' selected' : ''}>${k('role.' + r)}</option>`).join('')}</select></div>`).join('')}</section>`;
 }

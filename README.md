@@ -55,7 +55,7 @@ Komandos sudėtis: standartinė laikoma `team_comp` (keičia modulio administrat
 `klinika.html#<misija>` (`klinika.js`, `klinika.css`, `klinika.tekstai.js`) – viena iš misijos dalių, atidaroma misijos lange iš sąrašo „Misijos dalys“ (kita dalis pridedama `tekstai.js` sąraše `mis.partList`). Dabar yra registracija, skubus pacientas, eilė, rūšiavimas ir kortelės laukų nustatymai; gydytojo, vaistų, išleidimo, MDS ataskaitos ir nuorašo dar nėra.
 
 - **Veikia tik DEMO bazėje** (`public.demo_aplinka`). Tikriems pacientams reikia įstaigos sprendimo, duomenų apsaugos įvertinimo, nepriklausomos saugumo patikros ir kodo iš telefono visai klinikos komandai.
-- Kliniką atidaro ir jos vadovą skiria Misijų modulio administratorius. Pareigos: klinikos vadovas, medikas, registracija (`clinic_staff`). Nepaskirti žmonės, ir administratoriai, mato tik skaičius.
+- Kliniką atidaro ir jos vadovą skiria Misijų modulio administratorius. Pareigos: klinikos vadovas (medicinos grandies vadovas), valdymo grandis (komandos vadovas ir pavaduotojas, tik skaito), medikas, registracija (`clinic_staff`). Nepaskirti žmonės, ir administratoriai, mato tik skaičius.
 - `clinic_*` lentelės tiesiogiai neskaitomos, tik funkcijomis. Žurnale (`clinic_log`) įrašomi pakeitimai ir kortelių atidarymai, jo įrašų ištrinti negalima.
 - Kortelės laukai komandos (`clinic_templates`): kiekvienas pakeitimas yra nauja versija, pradėta kortelė lieka su savo versija. Laukų sąrašas pagal LEMT kortelę – `clinic_field_defs`.
 - Paciento numeris: trys misijos raidės, diena, eilės numeris.
