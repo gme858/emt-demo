@@ -176,6 +176,43 @@ select bandymas.lygu(bandymas.st() #>> '{rules,check_min}' || (bandymas.st() #>>
 select bandymas.draudziama($$select public.outing_save_rules(bandymas.g('m'), 0, '{"check_min":20,"contact_min":10,"boss_min":30,"crit_min":60,"new_place":false,"kit":[]}')$$, 'conflict', 'senos versijos taisyklės neįrašomos');
 select bandymas.is('n', array['gyd', 'log'], '{"place":"Visai nauja vieta"}'); select bandymas.kaip('b.keicia'); select bandymas.leisti('n'); select bandymas.lygu((bandymas.o('n')).state, 'allowed', 'išjungus sąlygą į naują vietą leidžia budintis');
 
+-- Trumpi išėjimai ir klinika. Ankstesnės išvykos čia baigiamos, o po bandymų viskas grąžinama
+savepoint trumpi;
+reset role;
+update public.outings set state = 'done' where state = 'out';
+create function bandymas.aw() returns jsonb language sql as $$ select public.away_state(bandymas.g('m')) $$;
+create function bandymas.eina(kas text, rusis text default 'short', vieta text default 'Dušas', min integer default 30) returns void language sql as $$ select public.away_start(bandymas.g('m'), bandymas.g(kas), rusis, vieta, '', min) $$;
+create function bandymas.a(kas text) returns public.away language sql security definer as $$ select * from public.away where mission_id = bandymas.g('m') and crew_id = bandymas.g(kas) order by id desc limit 1 $$;
+select bandymas.kaip('b.sal'); select bandymas.draudziama('select bandymas.aw()', 'mission_not_found', 'nevykstantis narys trumpų išėjimų nemato');
+select bandymas.kaip('b.mato'); select bandymas.lygu(bandymas.aw(), '{"short":0,"clinic":0}'::jsonb, 'stebėtojas mato tik išėjusių skaičius');
+select bandymas.draudziama('select bandymas.eina(''gyd'')', 'denied', 'stebėtojas nežymi');
+select bandymas.kaip('b.gyd'); select bandymas.eina('gyd', 'clinic', '', 480); select bandymas.lygu(bandymas.aw() #>> '{list,0,kind}', 'clinic', 'narys pažymi, kad dirba klinikoje');
+select bandymas.draudziama('select bandymas.eina(''log'')', 'denied', 'narys žymi tik save');
+select bandymas.draudziama('select bandymas.eina(''gyd'', ''short'', '' '')', 'away_place', 'reikia vietos');
+select bandymas.draudziama('select bandymas.eina(''gyd'', ''short'', ''Dušas'', 300)', 'away_time', 'ilgiau nei 4 val. – jau išvyka');
+select public.away_start(bandymas.g('m'), null, 'short', 'Dušas', '', 30);
+select bandymas.lygu(bandymas.aw() - 'rules' - 'list', '{"short":1,"clinic":0}'::jsonb, 'naujas įrašas užbaigia ankstesnį');
+select bandymas.lygu(jsonb_array_length(bandymas.aw() -> 'list'), 1, 'narys mato tik savo dabartinį');
+select public.away_act((bandymas.a('gyd')).id, 60); select bandymas.lygu((bandymas.a('gyd')).back_at > now() + interval '59 min', true, 'grįžimo laikas pratęsiamas');
+select bandymas.kaip('b.log'); select bandymas.lygu(jsonb_array_length(bandymas.aw() -> 'list'), 0, 'kitų narių išėjimų narys nemato');
+select bandymas.draudziama('select public.away_act((bandymas.a(''gyd'')).id)', 'denied', 'svetimo grįžimo narys nežymi');
+select bandymas.kaip('b.gyd'); select public.away_act((bandymas.a('gyd')).id); select public.away_act((bandymas.a('gyd')).id); select bandymas.lygu((bandymas.a('gyd')).ended_how, 'back', 'grįžo, pakartojimas nėra klaida');
+select bandymas.draudziama('select public.away_act((bandymas.a(''gyd'')).id, 30)', 'conflict', 'grįžusio laikas nekeičiamas');
+select bandymas.kaip('b.keicia'); select bandymas.eina('be'); select bandymas.lygu(jsonb_array_length(bandymas.aw() -> 'list'), 3, 'galintis keisti misiją pažymi kitą ir mato paros įrašus');
+select bandymas.draudziama('select bandymas.eina(''sal'')', 'not_going', 'nevykstančio nepažymėsi');
+select bandymas.draudziama('select count(*) from public.away', 'permission denied', 'išėjimų lentelė tiesiogiai neprieinama');
+select bandymas.is('aw', array['be', 'log'], '{"place":"Ligoninė"}'); select bandymas.leisti('aw'); select bandymas.d('aw', 'kit', jsonb_build_object('crew', bandymas.g(x), 'missing', '[]'::jsonb)) from unnest(array['be', 'log']) x; select bandymas.d('aw', 'left');
+select bandymas.lygu((bandymas.a('be')).ended_how, 'outing', 'išvykus į užduotį trumpas išėjimas baigiasi');
+select bandymas.draudziama('select bandymas.eina(''be'')', 'already_out', 'esantis užduotyje trumpam neišeina');
+select bandymas.draudziama($$select public.away_save_rules(bandymas.g('m'), 0, '{"places":["Dušas","dušas"],"contact_min":10,"boss_min":20}')$$, 'away_places', 'vietos nesikartoja');
+select bandymas.draudziama($$select public.away_save_rules(bandymas.g('m'), 0, '{"places":["Dušas"],"contact_min":20,"boss_min":20}')$$, 'away_rules', 'vadovo laikas ilgesnis');
+select public.away_save_rules(bandymas.g('m'), 0, '{"places":["Dušas"," Upė "],"contact_min":10,"boss_min":20}'); select bandymas.lygu(bandymas.aw() #>> '{rules,places}', '["Dušas", "Upė"]', 'vietų sąrašas pakeistas');
+select bandymas.draudziama($$select public.away_save_rules(bandymas.g('m'), 0, '{"places":["Dušas"],"contact_min":10,"boss_min":20}')$$, 'conflict', 'senos versijos išėjimų taisyklės neįrašomos');
+select bandymas.kaip('b.gyd'); select bandymas.draudziama($$select public.away_save_rules(bandymas.g('m'), 1, '{"places":["X"],"contact_min":10,"boss_min":20}')$$, 'denied', 'narys taisyklių nekeičia');
+reset role;
+select bandymas.lygu((select count(*)::int from public.mission_log where mission_id = bandymas.g('m') and detail::text ~ 'Dušas' and not detail ? 'away'), 0, 'į misijos žurnalą išėjimai nerašomi');
+rollback to savepoint trumpi;
+
 -- Žurnalas ir uždarymas
 reset role;
 insert into public.team_modules_off (team_id, module) select team_id, 'mis' from public.module_items where id = bandymas.g('m');

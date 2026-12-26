@@ -242,6 +242,10 @@ window.EMT = (() => {
       save: async (id, outing, version, p, ask) => ok(await sb.rpc('outing_save', { p_id: id, p_outing: outing, p_version: version, p, p_ask: ask })),
       act: async (outing, what, p) => ok(await sb.rpc('outing_act', { p_outing: outing, p_what: what, p })),
       duty: async (id, what, user, duty) => ok(await sb.rpc('duty_act', { p_id: id, p_what: what, p_user: user, p_duty: duty })),
+      away: async id => ok(await sb.rpc('away_state', { p_id: id })),
+      awayStart: async (id, crew, kind, place, note, mins) => ok(await sb.rpc('away_start', { p_id: id, p_crew: crew, p_kind: kind, p_place: place, p_note: note, p_mins: mins })),
+      awayAct: async (away, mins = null) => ok(await sb.rpc('away_act', { p_away: away, p_mins: mins })),
+      awayRules: async (id, version, p) => ok(await sb.rpc('away_save_rules', { p_id: id, p_version: version, p })),
       rules: async (id, version, p) => ok(await sb.rpc('outing_save_rules', { p_id: id, p_version: version, p })),
     },
     folders: {
