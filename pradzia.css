@@ -1,0 +1,35 @@
+/* Pradžios langas „Situacija“ */
+@font-face{font-family:"Sofia Sans Condensed";src:url(lib/sofia-sans-condensed-latin-ext-wght-normal.woff2) format("woff2");font-weight:1 1000;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:"Sofia Sans Condensed";src:url(lib/sofia-sans-condensed-latin-wght-normal.woff2) format("woff2");font-weight:1 1000;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+
+.sit{background:#cfe0e6}
+.sit .w{position:relative;max-width:1280px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+.sit .say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 32px;align-items:start;padding-top:clamp(22px,3.4vw,40px)}
+.sit .say h2{font:800 clamp(38px,6vw,72px)/1 "Sofia Sans Condensed","Sofia Sans",sans-serif;text-wrap:balance}
+.sit .say p{grid-column:1/-1;font-size:20px;max-width:68ch}
+.sit .edit{margin-top:20px;background:#fff;border-radius:16px;padding:20px 24px;display:grid;gap:6px}
+.sit .edit h3{font-size:22px}.sit .edit .li{padding:8px 0;flex-wrap:nowrap;gap:8px}
+.sit .edit label{flex:1 1 auto;display:flex;gap:12px;align-items:center;min-height:46px;font-size:18px;font-weight:600}
+.sit .edit input{flex:none;width:24px;height:24px;accent-color:var(--green)}
+.sit .edit .b{flex:none}.sit .edit .i{width:46px;padding:0;display:grid;place-items:center}
+.scene{position:relative;margin-top:32px}
+.scene:before{content:"";position:absolute;inset:auto 0 0;height:46%;background:#b9c3a4}
+.scene .w{display:flex;flex-wrap:wrap;gap:20px 12px;justify-content:center;padding-bottom:16px}
+.thing{flex:1 1 150px;max-width:340px;padding:0;border:0;border-radius:6px;background:none;display:grid;gap:8px;align-content:end;text-align:center}
+.thing.big{flex:1.5 1 230px}
+.thing svg{width:100%;height:150px;display:block}
+.thing span.tagged{display:grid;gap:2px;align-content:center;min-height:66px;padding:9px 6px;border-radius:6px;line-height:1.2}
+.tagged b{font-size:20px;line-height:1.1}
+.l0{background:var(--crit);color:#fff}.l1{background:#f6d568;color:var(--ink)}.l2{background:var(--green);color:#fff}
+.thing:hover .tagged{text-decoration:underline;text-underline-offset:3px}
+.thing[aria-pressed=true] .tagged{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+.about{display:flex;flex-wrap:wrap;gap:24px 56px;align-items:flex-start;padding:8px 0 12px;scroll-margin-top:12px}
+.about>div{flex:1 1 280px}.about>dl{flex:2 1 520px;margin:0}
+.about h2{font:800 44px/1 "Sofia Sans Condensed","Sofia Sans",sans-serif}
+.about p{font-size:20px;margin:10px 0 18px}.about p.mut{font-size:16px}
+.about a.b{display:inline-flex;align-items:center;text-decoration:none}
+.about dl div{border-top:1.5px solid var(--ink);padding:12px 0;display:flex;gap:20px;align-items:baseline}
+.about dt{flex:0 0 116px;font:800 32px/1 "Sofia Sans Condensed","Sofia Sans",sans-serif}.about dt.risk{color:var(--crit)}
+.about dd{margin:0;font-size:19px}
+@media(max-width:1000px){.scene:before{height:calc(100% - 70px)}}
+@media(max-width:560px){.thing svg{margin-top:var(--gap)}.thing{flex-basis:140px}.thing.big{flex-basis:100%;max-width:none}.about dt{flex-basis:92px}}
