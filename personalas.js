@@ -7,7 +7,7 @@ const t = (key, v = {}) => esc(T(key, v)), k = (key, v) => t('kom.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, roleName = r => T('mis.roles')[r] || r, kindName = d => T('kom.kinds')[d.kind] || d.kind;
 
-let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, cardOf = '', find = '', role = '';
+let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, cards = null, cardOf = '', find = '', role = '';
 const open1 = () => state?.crew.find(c => c.id === location.hash.slice(1)), canEdit = () => state.level >= 2;
 
 let toastTimer = 0;
@@ -29,9 +29,10 @@ async function start() {
 async function load() {
   const next = await api.crew.list(team.id), id = location.hash.slice(1), c = next.level >= 2 && next.crew.some(c => c.id === id) ? await api.crew.card(id) : null;
   const has = next.crew.some(c => c.id === id), old = photo?.id === id ? photo : null;
-  const [f, ph, fs] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id)]) : [null, null, null];
-  state = next; if (location.hash.slice(1) !== id) return;
-  sheet = f; files = fs; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
+  const [f, ph, fs, bg] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id), api.crew.badge(id)]) : [];
+  const cs = await api.crew.badgeCards(team.id); await PAZYMEJIMAS.ready();
+  state = next; cards = cs; if (location.hash.slice(1) !== id) return;
+  sheet = f || null; files = fs || null; badge = bg || null; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
 const quiet = () => { if (team && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
@@ -55,13 +56,13 @@ const roles = c => `${esc(roleName(c.role))}${c.also.length ? `, ${k('alsoShort'
 
 function draw() {
   const focus = document.activeElement?.dataset?.key, x = open1();
-  if (x) drawCard(x); else drawList();
+  if (x) drawCard(x); else if (onRoles()) drawRoles(); else drawList();
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 function drawList() {
   const on = state.crew.filter(c => c.active), good = on.filter(c => c.ok), rest = on.reduce((s, c) => s + todo(c).filter(d => !blocks(c).includes(d)).length, 0);
   const num = (name, n, note = '', bad) => `<div class="rot${bad ? ' lack' : ''}"><span>${name}</span><strong>${n}</strong>${note ? `<span>${note}</span>` : ''}</div>`;
-  shell(`<div class="row head"><h2 class="grow">${k('all')}</h2>${canEdit() ? `<button class="b p" data-do="add">${k('add')}</button>` : ''}</div>
+  shell(`<div class="row head"><h2 class="grow">${k('all')}</h2>${cards ? `<a class="b go" href="#${ROLES}">${k('roles.title')}</a>` : ''}${canEdit() ? `<button class="b p" data-do="add">${k('add')}</button>` : ''}</div>
     ${location.hash.length > 1 ? `<p class="tip warn">${k('gone')}</p>` : ''}
     <div class="rots">${num(k('members'), on.length)}${num(k('ready'), k('of', { n: good.length, all: on.length }), '', good.length < on.length)}${num(k('attention'), rest, k('attentionNote'))}</div>
     ${state.crew.length ? `<section class="box"><div class="filter"><label>${k('search')}<input class="f" type="search" id="find" autocomplete="off" value="${esc(find)}"></label>
@@ -88,6 +89,48 @@ function otherFiles(edit) {
   return `<section class="box"><div class="row" style="margin-bottom:12px"><div class="grow"><h3>${k('files.other')}</h3><p class="mut">${k('files.otherNote')}</p></div>${edit ? `<button class="b" data-do="addFile" data-key="addFile">${k('files.add')}</button>` : ''}</div>
     ${list.map(f => `<div class="li"><span class="grow"><b>${esc(f.title)}</b><span class="mut sub">${k('files.info', { date: L.show(f.at, L.HOME), by: f.by })}</span></span>${edit ? `<button class="b" data-do="dropFile" data-id="${esc(f.id)}" data-key="x${esc(f.id)}" aria-label="${k('files.remove')}: ${esc(f.title)}">${k('files.remove')}</button>` : ''}${fileRow([f], f.title)}</div>`).join('') || `<p class="mut">${k('files.none')}</p>`}</section>`;
 }
+/* pažymėjimas: tik narių, kurie dabar yra komandoje; kandidatai nario kortelės neturi */
+function badgeBox(c, edit) {
+  if (!badge || !c.active) return '';
+  const b = { ...badge, photo: photo?.data }, has = badge.code, account = badge.accounts?.find(a => a.id === badge.account);
+  return `<section class="box"><div class="row"><h3 class="grow" style="margin:0">${k('badge.title')} <span class="tag ${!has ? 'none' : badge.valid ? 'good' : ''}">${k(!has ? 'badge.none' : badge.valid ? 'badge.valid' : 'badge.over', { date: badge.until })}</span></h3>${state.level >= 3 ? `<button class="b" data-do="badgeSet" data-key="badgeSet">${k('badge.settings')}</button>` : ''}</div>
+    <div class="badges"><figure>${PAZYMEJIMAS.front(b)}<figcaption>${k('badge.front')}</figcaption></figure><figure>${PAZYMEJIMAS.back(b)}<figcaption>${k('badge.back')}</figcaption></figure></div>
+    ${!edit ? '' : `${photo?.data ? '' : `<p class="tip warn">${k('badge.needPhoto')}</p>`}<div class="row" style="justify-content:center;margin:18px 0">${photo?.data ? `<button class="b${has && badge.valid ? '' : ' p'}" data-do="badge" data-key="badge">${k(has ? 'badge.again' : 'badge.issue')}</button>` : ''}${has && badge.valid ? `<button class="b" data-do="badgePrint" data-key="badgePrint">${k('badge.print')}</button>` : ''}</div>
+    ${state.level < 3 ? '' : `<div class="li"><span class="grow"><b>${k('badge.account')}</b><span class="mut sub">${account ? k('badge.linked', { name: account.name, user: account.username }) : k('badge.unlinked')}</span></span><button class="b" data-do="account" data-key="account">${k('badge.link')}</button></div>`}`}</section>`;
+}
+function issueBadge() {
+  const c = open1(), b = badge, d = new Date(); d.setFullYear(d.getFullYear() + 2);
+  form(T(b.code ? 'kom.badge.again' : 'kom.badge.issue'), `<p>${k(b.code ? 'badge.againText' : 'badge.issueText', { name: c.name, code: b.code })}</p><label>${k('until')}<input class="f" type="date" name="until" value="${d.toLocaleDateString('lt-LT')}"></label>`, T('kom.badge.issue'), async data => {
+    if (!data.get('until')) return T('kom.needDate');
+    await api.crew.issueBadge(c.id, b.version, data.get('until')); toast(T('kom.badge.done')); await load();
+  });
+}
+function linkAccount() {
+  const c = open1(), b = badge;
+  form(T('kom.badge.account'), `<p>${k('badge.linkText', { name: c.name })}</p><label>${k('badge.pick')}<select class="f" name="user"><option value="">${k('badge.nobody')}</option>${b.accounts.map(a => `<option value="${esc(a.id)}"${a.id === b.account ? ' selected' : ''}>${esc(a.name)} (${esc(a.username)})</option>`).join('')}</select></label>`, T('save'), async data => {
+    await api.crew.account(c.id, b.account, data.get('user') || null); toast(T('saved')); await load();
+  });
+}
+function badgeSettings() {
+  const b = cards, area = (name, rows, max) => `<label>${k('badge.' + name)}<textarea class="f" name="${name}" rows="${rows}" maxlength="${max}" style="height:auto;padding:12px 14px">${esc(b[name])}</textarea></label><p class="mut">${k(`badge.${name}Note`)}</p>`;
+  form(T('kom.badge.settings'), area('contact', 3, 160) + area('emergency', 2, 80), T('save'), async data => {
+    const v = name => data.get(name).replace(/\r/g, '').trim();
+    await api.crew.badgeContact(team.id, b.version, v('contact'), v('emergency')); toast(T('saved')); await load();
+  });
+}
+/* kiekviena pusė spausdinama atskirame 54 × 85,6 mm lape: priekinė, po jos nugarinė */
+function printCards(html) { $('print').innerHTML = html; document.body.classList.add('printing'); setTimeout(() => print(), 300); }
+function printBadge() { const b = { ...badge, photo: photo.data }; printCards(PAZYMEJIMAS.front(b) + PAZYMEJIMAS.back(b)); }
+/* misijos rolių kortelės: bendros visai komandai, asmens duomenų jose nėra */
+const ROLES = 'roliu-korteles', onRoles = () => location.hash === '#' + ROLES && cards;
+function drawRoles() {
+  shell(`<a class="back" href="#">← ${k('all')}</a><div class="row head"><h2 class="grow">${k('roles.title')}</h2>${state.level >= 3 ? `<button class="b" data-do="badgeSet" data-key="badgeSet">${k('badge.settings')}</button>` : ''}</div>
+    <p class="mut">${k('roles.text')}</p>${cards.contact && cards.emergency ? '' : `<p class="tip warn">${k('roles.empty')}</p>`}
+    <section class="box"><div class="row"><h3 class="grow" style="margin:0">${k('roles.back')}</h3><button class="b p" data-do="rolePrint" data-key="rolePrint">${k('roles.printAll', { n: state.roles.length })}</button></div><div class="badges"><figure>${PAZYMEJIMAS.roleBack(cards)}</figure></div></section>
+    <section class="box"><h3>${k('roles.front')}</h3><div class="badges many">${state.roles.map(r => `<figure>${PAZYMEJIMAS.roleFront(r, cards)}<figcaption>${esc(roleName(r))}</figcaption><button class="b" data-do="rolePrint" data-role="${esc(r)}" data-key="p${esc(r)}" aria-label="${k('badge.print')}: ${esc(roleName(r))}">${k('badge.print')}</button></figure>`).join('')}</div></section>`);
+}
+const printRoles = b => printCards((b.dataset.role ? [b.dataset.role] : state.roles).map(r => PAZYMEJIMAS.roleFront(r, cards) + PAZYMEJIMAS.roleBack(cards)).join(''));
+addEventListener('afterprint', () => { document.body.classList.remove('printing'); $('print').innerHTML = ''; });
 function drawCard(c) {
   const edit = canEdit(), bad = blocks(c), soon = todo(c).filter(d => !bad.includes(d) && d.state === 'baigiasi'), v = cardOf === c.id ? card.data.card : null;
   const list = a => a.map(d => kindName(d).toLowerCase()).join(', '), row = f => `<dt>${esc(T('kom.fields')[f])}</dt><dd${v[f] ? '' : ' class="mut"'}>${v[f] ? link(f, v[f]) : k('empty')}</dd>`;
@@ -96,6 +139,7 @@ function drawCard(c) {
     <section class="box can${!c.active ? '' : c.ok ? ' yes' : ' no'}"><h3>${!c.active ? k('off') : c.ok ? k('can') : k('cannot')}</h3>${c.active && bad.length ? `<p>${k('why', { list: list(bad) })}</p>` : ''}${c.active && soon.length ? `<p>${k('soon', { list: list(soon) })}</p>` : ''}</section>
     <section class="box"><h3>${k('docs')}</h3><p class="mut" style="margin:-6px 0 8px">${k('docsNote')}</p>${c.docs.map(d => `<div class="li"><span class="grow"><b>${esc(kindName(d))}</b>${d.travel ? ` <span class="mut">${k('must')}</span>` : ''}<span class="mut sub">${d.checked ? k('checked', { date: d.checked, by: d.by }) : ''}</span></span><span class="tag ${{ good: 'good', soon: 'soon', bad: '', none: 'none' }[tone(d)]}">${esc(stateText(d))}</span>${edit ? `<button class="b" data-do="doc" data-kind="${d.kind}" data-key="d${d.kind}" aria-label="${k('mark')}: ${esc(kindName(d))}">${k('mark')}</button>` : ''}${fileRow(filesOf(d.kind), kindName(d))}</div>`).join('')}</section>
     ${otherFiles(edit)}
+    ${badgeBox(c, edit)}
     ${sheet && (sheet.parts || sheet.see_health) ? `<section class="box"><h3>${t('ank.title')}</h3><div class="row"><p class="grow mut">${t('ank.checked', { date: sheet.checked })}</p><button class="b" data-do="sheet" data-key="sheet">${t('ank.open')}</button></div></section>` : ''}
     ${!edit ? `<p class="tip">${k('hidden')}</p>` : !v ? `<p class="mut">${t('loading')}</p>` : `<section class="box"><h3>${k('contacts')}</h3><dl>${['phone', 'email', 'workplace', 'position', 'langs', 'licence_no'].map(row).join('')}</dl></section>
     <section class="box"><h3>${k('kin')}</h3><p class="mut" style="margin:-6px 0 12px">${k('kinNote')}</p><div class="kins">${[1, 2].map(n => v[`kin${n}_name`] || v[`kin${n}_phone`] || n === 1 ? `<dl>${['name', 'rel', 'phone'].map(f => row(`kin${n}_${f}`)).join('')}</dl>` : '').join('')}</div></section>
@@ -107,6 +151,8 @@ function logText({ action, detail: d }) {
   if (action.startsWith('file')) return T('kom.logs.' + action, { kind: d.kind ? kindName(d) : d.title });
   const w = key => T('kom.logWhat.' + key, key === 'role' ? { from: roleName(d.role.from), to: roleName(d.role.to) } : {});
   if (action === 'edited' && Object.keys(d).length === 1 && 'active' in d) return w(d.active ? 'on' : 'off');
+  if ('badge' in d) return T('kom.logs.badge', { date: d.badge });
+  if ('account' in d) return T('kom.logs.' + (d.account ? 'account' : 'accountOff'));
   if ('photo' in d) return w(d.photo ? 'photo' : 'photoOff');
   const what = Object.keys(d).flatMap(key => key === 'card' ? [...new Set(d.card.map(f => T('kom.logFields')[f]))] : key === 'active' ? w(d.active ? 'on' : 'off') : w(key));
   return T('kom.logs.' + action, { what: what.join(', ') });
@@ -240,13 +286,13 @@ function showSheet() {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
+  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, rolePrint: printRoles, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });
 addEventListener('input', e => { if (e.target.id === 'find') find = e.target.value; else if (e.target.id === 'role') role = e.target.value; else return; $('rows').innerHTML = rows(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; photo = null; files = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
+addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; photo = null; files = null; badge = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
 addEventListener('focus', () => { if (document.activeElement?.id !== 'find') quiet(); }); addEventListener('online', quiet);
 start();
 })();
