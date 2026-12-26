@@ -269,6 +269,31 @@ select bandymas.draudziama($$select bandymas.tvirtinti('', 'x')$$, 'denied', 'va
 select bandymas.lygu(public.clinic_card(bandymas.pac(2)) #> '{data,mds}', '[10,37,45]', 'valdymo grandis korteleje nemato pazeidziamumo zymos');
 select bandymas.kaip('k.adm');
 select bandymas.draudziama('select bandymas.atask()', 'denied', 'nepaskirtas administratorius ataskaitos nemato');
+-- PSO eilučių rinkinys ir skaičiai nuo klinikos pradžios
+select bandymas.kaip('k.med', false);
+select bandymas.draudziama($$select public.set_clinic_mds(bandymas.misija(), 'std', '{Maliarija,"","",""}')$$, 'denied', 'medikas eiluciu rinkinio nekeicia');
+select bandymas.draudziama($$select bandymas.baigti(4, '{9,36,45,48}')$$, 'mds_adult', 'vaikas nezymimas pazeidziamu suaugusiu');
+select bandymas.draudziama($$select bandymas.baigti(1, '{8,36,44,47}')$$, 'mds_child', 'suauges nezymimas pazeidziamu vaiku');
+select bandymas.kaip('k.keicia');
+select bandymas.draudziama($$select public.set_clinic_mds(bandymas.misija(), 'std', '{"","","",""}')$$, 'denied', 'valdymo grandis rinkinio nekeicia');
+select bandymas.kaip('k.vad', false);
+select bandymas.lygu(bandymas.bukle() #>> '{mds,now,kind}', 'ukr', 'is pradziu eilutes kaip LEMT korteleje');
+select bandymas.draudziama($$select public.set_clinic_mds(bandymas.misija(), 'kitas', '{"","","",""}')$$, 'bad_request', 'nezinomo rinkinio nera');
+select bandymas.draudziama($$select public.set_clinic_mds(bandymas.misija(), 'std', '{x}')$$, 'bad_request', 'butinos keturios eilutes');
+select bandymas.lygu(public.set_clinic_mds(bandymas.misija(), 'std', '{" Maliarija ","","",""}'), (bandymas.atask() ->> 'today')::date + 1, 'kai siandien jau yra baigtu, rinkinys galioja nuo rytojaus');
+select bandymas.lygu((bandymas.bukle() #>> '{mds,now,kind}') || (bandymas.bukle() #>> '{mds,next,kind}') || (bandymas.bukle() #>> '{mds,next,extra,0}'), 'ukrstdMaliarija', 'matyti dabartinis ir busimas rinkinys');
+select bandymas.lygu(bandymas.atask() #>> '{mds,kind}', 'ukr', 'siandienos ataskaitos rinkinys nepasikeite');
+reset role;
+set session_replication_role = replica; -- žurnalas nekeičiamas, čia tik „praleidžiama“ diena
+update public.clinic_log set detail = detail || jsonb_build_object('from', (detail ->> 'from')::date - 1) where action = 'mds_set';
+set session_replication_role = origin;
+select bandymas.kaip('k.med', false);
+select bandymas.lygu(public.clinic_card(bandymas.pac(1)) #>> '{mds,kind}', 'std', 'korteleje galiojantis rinkinys');
+select bandymas.draudziama($$select bandymas.baigti(1, '{20,36,44}')$$, 'bad_request', 'eilutes be pavadinimo pazymeti negalima');
+select bandymas.baigti(1, '{17,19,36,44}');
+select bandymas.kaip('k.vad', false);
+select bandymas.lygu(bandymas.atask() #> '{tally,rows,19}', '[0,1,0]', 'EMTCC nurodyta eilute suskaiciuota');
+select bandymas.lygu(bandymas.atask() #> '{event}', '{"all":[1,3,0],"41":[0,1,0],"42":[0,0,0]}', 'nuo pradzios: iki 5 m. ir vyresni');
 -- Diena – kada baigta, ne kada atvyko
 reset role;
 update public.clinic_visits set left_at = left_at - interval '1 day' where id = bandymas.pac(1);
@@ -279,6 +304,8 @@ insert into public.mission_closings (mission_id, closed_at, ended_on, by_name) v
 select bandymas.kaip('k.vad', false);
 select bandymas.draudziama($$select bandymas.tvirtinti('', 'x')$$, 'mission_closed', 'uzdarytoje misijoje ataskaitos tvirtinti negalima');
 select bandymas.lygu(bandymas.atask() #>> '{tally,total}', '3', 'uzdarytoje misijoje ataskaita matoma');
+select bandymas.lygu((bandymas.atask() #>> '{event,all,1}') || '/' || (public.clinic_report(bandymas.misija(), (bandymas.atask() ->> 'day')::date - 1) #>> '{event,all,1}'), '3/1', 'nuo pradzios skaiciuojama iki rodomos dienos');
+select bandymas.draudziama($$select public.set_clinic_mds(bandymas.misija(), 'ukr', '{"","","",""}')$$, 'mission_closed', 'uzdarytoje misijoje rinkinio pakeisti negalima');
 reset role;
 update public.mission_closings set closed_at = null where mission_id = bandymas.misija();
 
