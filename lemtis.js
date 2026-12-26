@@ -11,7 +11,7 @@ const modName = id => T('modules')[id]?.[0] || id, LEVELS = T('levels');
 /* teisė, kuri turi tik du lygius: nemato ir mato */
 const levelsOf = m => ['svk', 'kvs'].includes(m) ? LEVELS.slice(0, 2) : LEVELS;
 
-let access = null, team = null, notices = [], people = [], items = [], picked = '', logRows = [], logMore = false;
+let access = null, team = null, notices = [], people = [], items = [], picked = '', logRows = [], logMore = false, badge = null;
 
 /* biudžeto nuorodos, išsaugotos iki pradžios lango atsiradimo */
 if (['#apzvalga', '#planas', '#prekes', '#istorija'].includes(location.hash)) return location.replace('biudzetas.html' + location.hash);
@@ -81,8 +81,10 @@ async function start() {
     if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
     /* prisijungus iš projekto eigos lango, grįžtama į jį */
     if (location.hash === '#d4shboard' && team.sys) return location.replace('d4shboard');
+    /* narys iš pradžios lango atsidaro savo pažymėjimą; nepavykus jo gauti, langas veikia kaip įprasta */
+    badge = await api.crew.myBadge(false).catch(e => (console.warn(e), null));
     /* kandidatas teisių dar neturi, jo vieta – savo atrankos puslapis */
-    if (!APLIKACIJOS(team).length && await api.selection.mine()) return location.replace('kandidatas.html');
+    if (!APLIKACIJOS(team).length && !badge && await api.selection.mine()) return location.replace('kandidatas.html');
     notices = await api.notices(); route();
   } catch (e) {
     console.error(e);
@@ -117,6 +119,7 @@ function tiles(list, live) {
 function drawHome() {
   const list = APLIKACIJOS(team);
   shell(T('system'), `${notices.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${t('waitingCount', { n: notices.length })}</span></a>` : ''}
+    ${badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : ''}
     <h2>${t('yourApps')}</h2>${list.length ? tiles(list, true) + `<p class="mut">${t('onlyYours')}</p>` : `<p class="box">${t('noApps')}</p>`}`);
 }
 function drawWork() {
