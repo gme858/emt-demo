@@ -158,6 +158,7 @@ function pollBox(x) {
   return `<section class="box"><div class="row"><h3 class="grow">${p('title')}</h3>${edit && poll.rotations.length < 9 ? `<button class="b" data-do="rotation">${p('add')}</button>` : ''}${edit && poll.demo && crew.length ? `<button class="b p" data-do="send">${p('send')}</button>` : ''}</div><p class="mut">${p('note')}</p>
     ${last ? `<p class="tip">${p('last', { date: when(last.at), by: last.by, ways: ways(last.channels), n: last.people })} ${p('sendDemo')}</p>` : ''}
     ${rotCards(poll.rotations, poll.roles, poll.total, edit, poll.comp)}
+    ${edit && crew.length ? `<p><a class="b go" href="sudarymas.html#${esc(x.id)}">${p('build')}</a></p>` : ''}
     ${!crew ? `<p class="mut">${p('hidden')}</p>` : !crew.length ? `<p>${p('empty')}</p>` : crew.map(c => `<div class="li who"><span class="grow"><b>${esc(c.name)}</b> <span class="mut">${esc(roleName(c.role))}</span>${c.ok ? '' : ` <span class="tag">${p('noDocs')}</span>`}</span>
       ${poll.rotations.map(r => { const g = c.answers[r.no], a = g?.answer || ''; return `<label class="mut">${p('rot', { n: r.no })}<select class="f a-${a}" data-do="answer" data-id="${esc(c.id)}" data-no="${r.no}" data-key="a${esc(c.id)}${r.no}"><option value="">${p('wait')}</option>${Object.entries(T('mis.poll.answers')).map(([k, name]) => `<option value="${k}"${k === a ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>${g ? `<span>${esc(T('mis.poll.short')[g.channel])}</span>` : ''}</label>`; }).join('')}</div>`).join('')}</section>`;
 }
@@ -218,6 +219,7 @@ const removeStock = s => form(T('mis.ready.removeSure', { name: s.name }), '', T
 async function change(run) { try { await run(); toast(T('saved')); } catch (e) { console.warn(e); toast(errT(e)); } await load().catch(e => toast(errT(e))); }
 
 function logText({ action, detail: d }) {
+  if (d.team) return T('mis.teamLogs.' + d.team.what, { ...d.team, doc: d.team.doc || T('empty') });
   if (action === 'callout') return T('mis.logs.callout', { what: ways(d.channels), n: d.people });
   if (action === 'rotation') return T('mis.logs.' + (d.new ? 'rotationNew' : 'rotation'), { n: d.no, from: d.from || '…', to: d.to || '…' });
   return T('mis.logs.' + action, { from: stageName(d.from), to: stageName(d.to), what: action === 'edited' ? Object.keys(d).map(k => {

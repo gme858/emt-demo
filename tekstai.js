@@ -85,7 +85,7 @@ window.TEKSTAI = {
         grizimas: ['Grįžimas', 'Kelionė namo, įrangos sutikrinimas, žmonių priežiūra.'],
         po: ['Po misijos', 'Išlaidos, kompensavimas, pamokos, atsargų papildymas.'],
       },
-      parts: 'Misijos dalys', partsNote: 'Kiekviena dalis atidaroma atskirame lange.', partList: { klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, kortelės laukai'] },
+      parts: 'Misijos dalys', partsNote: 'Kiekviena dalis atidaroma atskirame lange.', partList: { sudarymas: ['Komandos sudarymas', 'Kas vyksta, kokiomis pareigomis, sudėties tvirtinimas'], klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, kortelės laukai'] },
       log: 'Misijos žurnalas', logNote: 'Kas ir kada pakeitė, Lietuvos laiku. Įrašų ištrinti negali niekas.',
       roles: { vadovas: 'Komandos vadovas', pavaduotojas: 'Vadovo pavaduotojas', med_vadovas: 'Medicinos vadovas', log_vadovas: 'Logistikos vadovas', rysiai: 'Ryšių karininkas', saugumas: 'Saugumo karininkas', gydytojas: 'Gydytojas', slaugytojas: 'Slaugytojas', paramedikas: 'Paramedikas', logistas: 'Logistas', wash: 'Logistas (WASH)', med_logistas: 'Medicinos logistas' },
       groups: { valdymo: 'Valdymo grupė', klinikine: 'Klinikinė grupė', logistikos: 'Logistikos grupė', kita: 'Kitos pareigos' },
@@ -108,12 +108,13 @@ window.TEKSTAI = {
       },
       poll: {
         title: 'Kas gali vykti', note: 'Klauskite iš karto kelioms rotacijoms. Atsakymą, gautą kitaip, įrašykite patys.', hidden: 'Vardus mato tik galintys keisti šią misiją.', rot: '{n} rotacija', noDates: 'datos nenurodytos', dates: 'Datos', add: 'Pridėti rotaciją', from: 'Nuo', to: 'Iki', can: 'Gali: {n}', canOf: '{name}: {n} iš {all}', canExtra: '{name}: {n}', lack: 'Dar trūksta', full: 'Visoms pareigoms žmonių užtenka.', rest: 'Negali: {no}, nežino: {maybe}, neatsakė: {wait}',
-        send: 'Siųsti apklausą', sendDemo: 'Parodomasis siuntimas: niekas iš tikrųjų neišsiunčiama, o atsakymai sugalvojami.', ways: 'Kaip klausti', message: 'Žinutė', sendGo: 'Siųsti parodomąją', sent: 'Parodomoji apklausa paruošta', pickWay: 'Pasirinkite bent vieną būdą ir parašykite žinutę.',
+        build: 'Parinkti žmones į komandą', send: 'Siųsti apklausą', sendDemo: 'Parodomasis siuntimas: niekas iš tikrųjų neišsiunčiama, o atsakymai sugalvojami.', ways: 'Kaip klausti', message: 'Žinutė', sendGo: 'Siųsti parodomąją', sent: 'Parodomoji apklausa paruošta', pickWay: 'Pasirinkite bent vieną būdą ir parašykite žinutę.',
         channels: { sms: 'SMS', pastas: 'El. paštas', skambutis: 'Skambutis, tekstą perskaito balsas', whatsapp: 'WhatsApp (planuojama vėliau)' }, short: { sms: 'SMS', pastas: 'el. paštas', whatsapp: 'WhatsApp', skambutis: 'skambutis', ranka: 'įrašyta ranka' },
         text: '{drill}LEMT: {name}, {country}. Ar galite vykti? {rots}. Atsakykite kiekvienai rotacijai: galiu, negaliu arba dar nežinau.', last: 'Paskutinė apklausa: {date}, {by}. {ways}. Žmonių: {n}.',
         now: 'Apklausos dabar', nowNote: 'Misijos, į kurias dar neišvykta.', nowNone: 'Dabar apklausų nėra. Jos atsiras sukūrus misiją.',
         answers: { gali: 'Gali', nezino: 'Dar nežino', negali: 'Negali' }, wait: 'Neatsakė', noDocs: 'dokumentai netvarkingi', empty: 'Narių dar nėra. Juos pridėsite modulyje „Personalas“.',
       },
+      teamLogs: { picked: '{no} rotacija: parinko žmonių: {n}', unpicked: '{no} rotacija: pašalino parinktą žmogų', answer: '{no} rotacija: įrašė parinkto žmogaus atsakymą', notice: '{no} rotacija: parodomai pranešė parinktiems ({n}), kitiems ({rest})', sent: '{no} rotacija: pateikė sudėtį tvirtinti, žmonių: {n}', approved: '{no} rotacija: įrašė sudėties patvirtinimą. Patvirtino: {by}, {on}. Dokumentas: {doc}', reopened: '{no} rotacija: atrakino sudėtį, ankstesnis patvirtinimas nebegalioja' },
       logs: { callout: 'išsiuntė parodomąją apklausą ({what}), žmonių: {n}', rotationNew: 'pridėjo {n} rotaciją ({from} – {to})', rotation: 'pakeitė {n} rotacijos datas ({from} – {to})', created: 'sukūrė misiją', edited: 'pakeitė: {what}', stage: 'pakeitė etapą: „{from}“ → „{to}“' }, fields: { name: 'pavadinimą', country: 'šalį', place: 'vietą', notified_on: 'žinios datą', situation: 'aprašymą', requested_at: 'prašymo gavimo laiką', comp: 'komandos sudėtį', tz: 'laiko juostą', clocks: 'laikrodžius' },
     },
 
