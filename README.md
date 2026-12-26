@@ -177,6 +177,19 @@ Išvykusios rotacijos užraktas (migracija `20270701000000_rotaciju_uzraktas.sql
 
 Bandymai: `supabase/tests/rotacijos.sql`.
 
+### Bendri dokumentai
+
+`bendri.html[#<dokumentas>]` (`bendri.js`, `bendri.css`, `bendri.tekstai.js`, modulis `bib`) – SOP, tvarkos, formos visai komandai ir prašymas su jais susipažinti iki termino. Migracija `20270717000000_bendri_dokumentai.sql` (pradžioje surašytos taisyklės), lentelės `lib_docs`, `lib_files`, `lib_reads`, funkcijos `lib_*`. Kiti dokumentai yra kitur: misijos aplankai – `dokumentai.html`, narių asmeniniai – Personale.
+
+- Skaito visa komanda be jokios teisės (`private.lib_people`, lange `team.lib`), kandidatai – ne. Teisė `bib`: „Keičia“ kelia dokumentus ir mato skaičius, „Administruoja“ dar mato vardus, primena ir atsisiunčia ataskaitą. Lygio „Mato“ nėra.
+- Susipažįstama su konkrečia versija. Įkeliant naują pasirenkama, ar prašyti visų iš naujo (`lib_docs.must_no`). „Susipažinau“ priimama tik atidarius naujausią versiją.
+- Vėliau už prašymą atsiradęs žmogus turi bent 14 dienų.
+- Laiškų ir SMS sistema nesiunčia: primenama pradžios lange ir „Mano darbuose“ (`private.work_reads`), o „Priminti“ paruošia laišką administratoriaus pašto programai.
+- Failai šifruojami kaip kiti, todėl pakeitus sąrašą `DO` funkciją `saugykla` reikia įdiegti iš naujo. Kodo iš telefono skaitantiems nereikia, todėl asmens ir pacientų duomenų čia nekelti.
+- Į misijos serverį nekeliauja.
+
+Bandymai: `supabase/tests/bendri.sql`.
+
 ### Komandos sudarymas
 
 Misijos dalis `sudarymas.html#<misija>/<rotacija>`: kas vyksta, kokiomis pareigomis ir kas tai patvirtino. Lentelės `team_sheets`, `team_picks`, `team_notices`, funkcijos `team_state`, `team_pick`, `team_unpick`, `team_answer`, `demo_team_notice`, `team_submit`, `team_approve`, `team_reopen`, `team_file`.

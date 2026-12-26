@@ -25,7 +25,7 @@ window.ZURNALAS = (() => {
   const ask = before => [q.area || null, q.who.trim() || null, q.from || null, q.to || null, before ? { at: before.at, src: before.src, id: before.id } : null];
 
   function line(r, rights) {
-    const where = [r.about, r.detail.ip, device(r.detail.device)].filter(Boolean).join(' · ');
+    const where = [r.about, r.detail.title, r.detail.ip, device(r.detail.device)].filter(Boolean).join(' · ');
     return `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(who(r))}</b>: ${BAD.includes(r.action) && r.src === 'action' ? `<span class="tag">${esc(text(r, rights))}</span>` : esc(text(r, rights))}${where ? `<span class="mut zw">${esc(where)}</span>` : ''}</span><span class="mut za">${esc(T('zur.areas')[r.area] || r.area)}</span></div>`;
   }
   /* shell – lango rėmas; pradinis užkrovimas arba tęsinys (next). Grąžina false, jei bazėje žurnalo dar nėra */
@@ -57,7 +57,7 @@ window.ZURNALAS = (() => {
       if (part.length < 5000) break;
       last = part.at(-1);
     }
-    const lines = [T('zur.head'), ...all.map(r => [when(r.at), who(r), T('zur.areas')[r.area] || r.area, text(r, o.rights), r.about, r.detail.ip, r.detail.device])];
+    const lines = [T('zur.head'), ...all.map(r => [when(r.at), who(r), T('zur.areas')[r.area] || r.area, text(r, o.rights), r.about || r.detail.title, r.detail.ip, r.detail.device])];
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     a.download = `${z('file')}-${new Date().toLocaleDateString('lt-LT', { timeZone: 'Europe/Vilnius' })}.csv`;
