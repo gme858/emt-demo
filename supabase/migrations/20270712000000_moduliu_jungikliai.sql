@@ -121,11 +121,12 @@ end $do$;
 -- ============ Jungikliai ============
 -- Misijos serveryje jungiklių nėra: ten galioja tai, kas atkeliavo su misija
 create function private.in_cloud() returns boolean language sql stable security definer set search_path = '' as $$ select to_regnamespace('deze') is null or to_regclass('deze.boxes') is not null $$;
+-- Ruošiamas serveris irgi stabdo: jis pats paima misiją, todėl ji neturi likti išjungtame modulyje
 create function private.team_at_base(t text) returns boolean language plpgsql stable security definer set search_path = '' as $$
 declare r boolean;
 begin
   if to_regclass('deze.boxes') is null then return false; end if;
-  execute 'select exists (select 1 from deze.boxes b join public.module_items i on i.id = b.mission_id where i.team_id = $1 and b.state = ''misijoje'')' into r using t;
+  execute 'select exists (select 1 from deze.boxes b join public.module_items i on i.id = b.mission_id where i.team_id = $1 and b.state in (''ruosiama'', ''misijoje''))' into r using t;
   return r;
 end $$;
 

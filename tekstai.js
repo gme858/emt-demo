@@ -43,7 +43,7 @@ window.TEKSTAI = {
     switches: {
       title: 'Moduliai', note: 'Išjungto modulio komandoje nemato niekas, taip pat ir administratoriai. Duomenys ir teisės neištrinami: įjungus viskas grįžta, kaip buvo.', none: 'Šioje aplinkoje modulių jungti dar negalima.',
       off: 'Išjungtas', partOff: 'Išjungta', offBy: 'Išjungė {by}, {at}.', turnOff: 'Išjungti', turnOn: 'Įjungti', turnOffOf: 'Išjungti: {name}', turnOnOf: 'Įjungti: {name}',
-      stopOff: 'Pirmiausia išjunkite: {list}. Be šio modulio jie neveikia.', stopOn: 'Pirmiausia įjunkite: {list}.', atBase: 'Misija dabar misijos serveryje. Išjungti bus galima, kai ji bus grąžinta.',
+      stopOff: 'Pirmiausia išjunkite: {list}. Be šio modulio jie neveikia.', stopOn: 'Pirmiausia įjunkite: {list}.', atBase: 'Misija susieta su misijos serveriu. Išjungti bus galima, kai ji bus grąžinta arba serveris pažymėtas prarastu.',
       with: { mis: 'Kartu išsijungia Klinika, Vykimas ir atvykimas bei Misijos dokumentai.', kom: 'Kartu išsijungia nario pažymėjimai ir narių sveikatos duomenys.', inv: 'Kartu išsijungia kontroliuojamų vaistų sąrašas.', atr: 'Kandidatai nebegalės atidaryti savo puslapio, neveiks ir išsiųstos nuorodos.' },
       people: 'Teisę turi žmonių: {n}.', use: { mis: 'Nebaigtų misijų ir pratybų: {n}.', kli: 'Neišvykusių pacientų: {n}.', vyk: 'Neatliktų užduočių: {n}.', dok: 'Įkeltų dokumentų: {n}.', kom: 'Aktyvių narių: {n}.', atr: 'Vykstančių atrankų: {n}.', inv: 'Neužbaigtų siuntų: {n}.' },
       hidden: 'Išjungti moduliai čia nerodomi: {list}. Jų teisės išsaugotos.',
@@ -177,7 +177,7 @@ window.TEKSTAI = {
     },
 
     errors: {
-      module_off: 'Ši dalis komandai išjungta. Įjungti gali sistemos administratorius.', module_needs: 'Pirmiausia įjunkite modulį, be kurio ši dalis neveikia.', module_needed: 'Pirmiausia išjunkite Misijas ir Atranką: be Personalo jos neveikia.', module_at_base: 'Misija dabar misijos serveryje. Išjungti bus galima, kai ji bus grąžinta.',
+      module_off: 'Ši dalis komandai išjungta. Įjungti gali sistemos administratorius.', module_needs: 'Pirmiausia įjunkite modulį, be kurio ši dalis neveikia.', module_needed: 'Pirmiausia išjunkite Misijas ir Atranką: be Personalo jos neveikia.', module_at_base: 'Misija susieta su misijos serveriu. Išjungti bus galima, kai ji bus grąžinta arba serveris pažymėtas prarastu.',
       box_state: 'Serverio būsena ką tik pasikeitė. Atnaujinkite puslapį.', box_old: 'Serveris įdiegtas su ankstesne versija. Pirma jį reikia atnaujinti.',
       lead_rights: 'Misijos vadovu gali būti tik tas, kas gali keisti šią misiją.',
       bad_zone: 'Pasirinkite misijos vietos laiko juostą.', bad_dates: 'Pabaiga negali būti ankstesnė už pradžią.', bad_comp: 'Įrašykite pareigų pavadinimus ir žmonių skaičius nuo 0 iki 999.', bad_stock: 'Įrašykite, kas turi būti paruošta.', member_not_found: 'Šio nario nebėra.', stock_not_found: 'Šio įrašo nebėra.',

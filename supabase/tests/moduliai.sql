@@ -174,6 +174,24 @@ select bandymas.kaip('b.adm');
 select bandymas.lygu((select count(*)::int from public.team_people), 0, 'zmoniu sarasas uzdarytas');
 select bandymas.lygu((select count(*)::int from public.records), 0, 'biudzetas uzdarytas');
 
+-- 5b. Kol serveris ruosiamas arba misija jame, Misiju, Klinikos ir Personalo isjungti negalima, kitas dalis galima. Grazinus vel galima
+reset role;
+update public.team_modules_off set off = false where team_id = 'lt-emt';
+create schema if not exists deze; create table if not exists deze.boxes (mission_id text, state text);
+insert into deze.boxes (mission_id, state) values (bandymas.g('m'), 'ruosiama');
+select bandymas.kaip('b.sys');
+select bandymas.lygu(public.module_state('lt-emt') ->> 'at_base', 'true', 'langas zino, kad serveris susietas');
+select bandymas.draudziama($$select bandymas.jungti('mis', false)$$, 'module_at_base', 'ruosiant serveri Misijos neisjungiamos');
+select bandymas.draudziama($$select bandymas.jungti('kli', false)$$, 'module_at_base', 'ruosiant serveri Klinika neisjungiama');
+select bandymas.jungti('inv', false);
+select bandymas.lygu(bandymas.isjungta(), 'inv,kvs', 'nesusije moduliai jungiami ir ruosiant serveri');
+reset role; update deze.boxes set state = 'misijoje' where mission_id = bandymas.g('m');
+select bandymas.kaip('b.sys');
+select bandymas.draudziama($$select bandymas.jungti('mis', false)$$, 'module_at_base', 'misijai esant serveryje Misijos neisjungiamos');
+reset role; update deze.boxes set state = 'grizo' where mission_id = bandymas.g('m');
+select bandymas.kaip('b.sys'); select bandymas.jungti('kli', false);
+select bandymas.lygu(bandymas.isjungta(), 'inv,kli,kvs', 'grazinus misija vel galima isjungti');
+
 -- 6. Kiekviena funkcija, kuri skaito ar keicia atskirai isjungiamos misijos dalies lenteles, turi tikrinti jungikli
 reset role;
 select bandymas.lygu((select string_agg(p.proname, ', ' order by p.proname) from pg_proc p,
