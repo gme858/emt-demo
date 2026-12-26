@@ -329,6 +329,7 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Vėlavimo laipsnį skaičiuoja `private.outing_alert` ir `alertOf` faile `isvykos.js`: keičiant vieną, keisti ir kitą. Langas duomenis atnaujina kas 20 s. Žinutės niekam nesiunčiamos.
 - Laikai ir privalomų daiktų sąrašas – `outing_rules`, atskirai kiekvienai misijai. Kol neišsaugota, galioja reikšmės iš `private.outing_rule`; daiktų sąrašas jose yra pavyzdys.
 - Vietas ir vardus mato budintis, galintys keisti misiją ir patys vykstantieji; kiti misijos nariai – tik suplanuotų išvykų vietą, laiką ir skaičių; stebėtojai – tik skaičius. Todėl į misijos žurnalą vieta ir priežastis nerašoma.
+- Automobilio patikra (SOP ANNEX87) – `outing_events` įrašas `car`: galioja parą ir tik tam pačiam automobiliui; be jos išvykti neleidžia `outing_rules.car_check`, o radus trūkumų išvykimą pažymi budintis arba vadovas. Vietos vertinimas (ANNEX74) – įrašas `site`, neprivalomas. Punktų kodai: `private.car_items` ir `isvykos.tekstai.js`. Migracija `20270724000000_isvyku_patikros.sql`.
 - Trumpi išėjimai („Išeinu trumpam“) ir darbas klinikoje – `away`, vietos ir laikai `away_rules` (migracija `20270715000000_trumpi_isejimai.sql`): be leidimo ir be grįžimo patvirtinimo, vienu metu žmogus yra vienoje vietoje, o išvykus į užduotį trumpas išėjimas užbaigiamas trigeriu. Įrašai netrinami, bet budintis mato tik pastarosios paros, narys – tik savo. Dalių tvarką kiekvienas keičia sau (`localStorage`).
 - Į misijos serverį išvykos dar nekeliauja, todėl jame šis langas ir nuorodos į jį nerodomi (`EMT_CONFIG.base`).
 - Bandymai: `supabase/tests/isvykos.sql`.
@@ -357,6 +358,7 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Žinučių sistema nesiunčia. Į misijos serverį registras dar nekeliauja (`EMT_CONFIG.base`).
 - Pagal SOP formas (migracija `20270723000000_registro_formos.sql`): laiškai numeruojami atskirai gauti ir išsiųsti (išimto numeris neatiduodamas), susitikimas turi vietą, trukmę, vedusį žmogų ir kito laiką. Incidento sužeistieji, žala ir liudytojai pildomi vėliau per `incident_form`, kiekvienas pakeitimas lieka eigoje (`what = 'form'`).
 - Spausdinama: incidento ataskaita (ANNEX7), susitikimo protokolas (ANNEX55), visos misijos žurnalas (ANNEX53, `event_book`, tik matantiems visą registrą; incidentų jame nėra). Formų antraštės angliškos, turinys toks, koks įrašytas.
+- Eismo įvykiui papildomai pildoma ir spausdinama ANNEX40 forma: `mission_incidents.crash`, laukus tikrina `private.crash_data`. Vairuotojo pažymėjimo numeris nesaugomas, jis įrašomas ranka popieriuje.
 - Bandymai: `supabase/tests/registras.sql`.
 
 ## Misijos serveris (bazėje be interneto)

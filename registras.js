@@ -82,10 +82,13 @@ function incident(i) {
   const open = i.state === 'open', name = V('inc.kinds.' + i.kind), label = k => ` aria-label="${s(k)}: ${esc(name)}, ${esc(clock(i.at))}"`, line = (k, x) => x ? `<p><b>${s('inc.' + k)}:</b> <span class="pre">${esc(x)}</span></p>` : '';
   return `<div class="o ${open ? 'a3' : 'off'}"><div class="row"><b class="grow">${esc(name)}</b>${tag(V(open ? 'inc.open' : 'inc.closed'), open ? '' : 'none')}</div><p>${esc([clock(i.at), i.place].filter(Boolean).join(' · '))}</p>
     ${line('help', i.help)}${line('what', i.what)}${line('who', i.who)}${line('did', i.did)}${facts(i, line)}<p class="mut">${s('inc.by', { by: i.made_name, at: clock(i.made_at) })}. ${i.told_at ? s('inc.toldAt', { at: clock(i.told_at) }) : s('inc.notTold')}</p>
-    ${i.notes.length ? `<ul class="ev">${i.notes.map(n => `<li><span class="mut">${esc(clock(n.at))}</span><div><span class="mut">${esc(n.by)}${n.what === 'note' ? '' : `. ${s('inc.did_' + n.what)}`}</span>${n.note ? `<p class="pre">${esc(n.note)}</p>` : ''}${n.data ? facts(n.data, line) : ''}</div></li>`).join('')}</ul>` : ''}
-    <div class="row">${open && (D.me.inc || i.mine) ? btn('note', V('inc.add'), 'p', i.id, label('inc.add')) + btn('form', V('inc.form'), '', i.id, label('inc.form')) : ''}${btn('report', V('print.report'), '', i.id, label('print.report'))}${D.me.inc && !i.told_at ? btn('told', V('inc.told'), '', i.id, label('inc.told')) : ''}${D.me.inc ? open ? btn('closeInc', V('inc.close'), '', i.id, label('inc.close')) : btn('reopen', V('inc.reopen'), '', i.id, label('inc.reopen')) : ''}</div></div>`;
+    ${i.notes.length ? `<ul class="ev">${i.notes.map((n, x) => `<li><span class="mut">${esc(clock(n.at))}</span><div><span class="mut">${esc(n.by)}${n.what === 'note' ? '' : `. ${s('inc.did_' + n.what)}`}</span>${n.note ? `<p class="pre">${esc(n.note)}</p>` : ''}${n.data ? facts(n.data, line, i.notes.slice(0, x).reverse().find(y => y.data)?.data || (i.notes.slice(x + 1).some(y => y.data) ? null : n.data)) : ''}</div></li>`).join('')}</ul>` : ''}
+    <div class="row">${open && (D.me.inc || i.mine) ? btn('note', V('inc.add'), 'p', i.id, label('inc.add')) + btn('form', V('inc.form'), '', i.id, label('inc.form')) : ''}${btn('report', V('print.report'), '', i.id, label('print.report'))}${i.kind === 'traffic' ? btn('accident', V('print.accident'), '', i.id, label('print.accident')) : ''}${D.me.inc && !i.told_at ? btn('told', V('inc.told'), '', i.id, label('inc.told')) : ''}${D.me.inc ? open ? btn('closeInc', V('inc.close'), '', i.id, label('inc.close')) : btn('reopen', V('inc.reopen'), '', i.id, label('inc.reopen')) : ''}</div></div>`;
 }
-const facts = (i, line) => `${line('hurt', i.hurt === null ? '' : String(i.hurt))}${line('damage', i.damage)}${line('witnesses', i.witnesses)}`;
+const facts = (i, line, before) => `${line('hurt', i.hurt === null ? '' : String(i.hurt))}${line('damage', i.damage)}${line('witnesses', i.witnesses)}${crash(i.crash).filter(([k]) => i.crash[k] !== before?.crash?.[k]).map(([k, v]) => `<p><b>${s('crash.f.' + k)}:</b> <span class="pre">${esc(v)}</span></p>`).join('')}`;
+/* eismo įvykio duomenys: užpildyti laukai žmogui suprantamu tekstu */
+const CHOICE = { type: 'types', weather: 'weathers', road: 'roads', medical: 'yn', police: 'yn', report: 'yn', photos: 'yn' };
+const crash = c => c ? Object.keys(V('crash.f')).filter(k => c[k]).map(k => [k, CHOICE[k] ? V('crash.' + CHOICE[k])[c[k]] : c[k]]) : [];
 /* dienos ataskaitai: tik pažymėti įrašai, nuo ryto */
 const said = x => x.split('\n').filter(l => !V('topics').includes(l.trim())).join('\n').trim();   // neaptartos darbotvarkės temos į ataskaitą ir popierių nepatenka
 const summary = () => [...D.events].filter(e => e.report).sort((a, b) => new Date(a.at) - new Date(b.at)).map(e => [`${hm(e.at)} ${kindName(e)}: ${[e.subject, e.party].filter(Boolean).join('. ')}`, said(e.body), e.decisions && `${V('f.decisions')}: ${e.decisions}`].filter(Boolean).join('\n')).join('\n\n');
@@ -122,8 +125,12 @@ function edit(kind, dir, e) {
 }
 const HURT = 'type="number" min="0" max="1000" inputmode="numeric"';
 function incForm(i) {
-  form(V('inc.form'), `<p>${s('inc.formNote')}</p>${field('hurt', V('inc.hurt'), i.hurt, HURT, V('inc.hurtNote'))}${area('damage', V('inc.damage'), i.damage, 1000)}${area('witnesses', V('inc.witnesses'), i.witnesses, 1000, V('inc.witnessesNote'))}`, T('save'), async d => { await api.event.form(i.id, i.notes.length, Object.fromEntries(d)); await saved(); });
+  form(V('inc.form'), `<p>${s('inc.formNote')}</p>${field('hurt', V('inc.hurt'), i.hurt, HURT, V('inc.hurtNote'))}${area('damage', V('inc.damage'), i.damage, 1000)}${area('witnesses', V('inc.witnesses'), i.witnesses, 1000, V('inc.witnessesNote'))}${i.kind === 'traffic' ? crashForm(i.crash || {}) : ''}`, T('save'), async d => {
+    const p = {}, c = {}; for (const [k, v] of d) if (k.startsWith('c_')) c[k.slice(2)] = v; else p[k] = v;
+    await api.event.form(i.id, i.notes.length, i.kind === 'traffic' ? { ...p, crash: c } : p); await saved();
+  });
 }
+const crashForm = c => `<h3 style="margin:8px 0 0">${s('crash.title')}</h3>${Object.entries(V('crash.f')).map(([k, x]) => CHOICE[k] ? pick('c_' + k, x, [['', V('crash.unknown')], ...Object.entries(V('crash.' + CHOICE[k]))], c[k] || '') : ['others', 'measures'].includes(k) ? area('c_' + k, x, c[k], 1000) : field('c_' + k, x, c[k], 'maxlength="200"', V('crash.notes')[k] || '')).join('')}`;
 function newIncident() {
   form(V('incident'), `<p class="tip warn"><b>${s('inc.first')}</b> ${s('inc.firstNote')}</p>${pick('kind', V('inc.kind'), [['', V('inc.pick')], ...Object.entries(V('inc.kinds'))], '')}${area('what', V('inc.what'), '', 5000)}${field('place', V('inc.place'), '', 'maxlength="200"')}${when()}${field('hurt', V('inc.hurt'), '', HURT, V('inc.hurtNote'))}${field('who', V('inc.who'), '', 'maxlength="500"', V('inc.whoNote'))}${area('did', V('inc.did'), '', 5000)}${area('help', V('inc.help'), '', 1000, V('inc.helpNote'))}`, V('inc.send'), async d => {
     if (!d.get('kind')) return T('errors.incident_kind'); if (!d.get('what').trim()) return T('errors.incident_what'); if (!d.get('at')) return T('errors.event_at');
@@ -154,6 +161,16 @@ function printIncident(i) {
     <h2>${P('files')}</h2><table><thead><tr><th>${P('file')}</th><th>${P('fileAbout')}</th></tr></thead><tbody><tr><td>&nbsp;</td><td></td></tr><tr><td>&nbsp;</td><td></td></tr></tbody></table>
     <div class="sign"><p>${P('dtl')}</p><p>${P('sign')}</p><p>${P('date')}</p></div><div class="sign"><p>${P('tl')}</p><p>${P('sign')}</p><p>${P('date')}</p></div>`);
 }
+/* ANNEX40; vairuotojo pažymėjimo numeris sistemoje nelaikomas, jam palikta vieta */
+function printAccident(i) {
+  const c = i.crash || {}, box = (list, v) => Object.entries(V('paper.' + list)).map(([k, x]) => `${k === v ? '☒' : '☐'} ${esc(x)}`).join('&emsp;'), row = (k, html) => `<tr><th>${P(k)}</th><td class="pre">${html}</td></tr>`, table = rows => `<table class="kv"><tbody>${rows.join('')}</tbody></table>`;
+  const seen = i.notes.filter(n => n.what === 'note').map(n => `${clock(n.at)} ${n.by}: ${n.note}`), tick = (x, k) => `${x ? '☒' : '☐'} ${P(k)}`;
+  paper(`<div class="tight"><h1>${P('accident')}</h1>${drill()}<h2>${P('secA')}</h2>${table([row('date', esc(dayOf(i.at))), row('time', esc(hm(i.at))), row('place', esc([i.place, c.gps].filter(Boolean).join('\n'))), row('vehicle', esc(c.vehicle)), row('driver', esc(c.driver)), row('licence', '&nbsp;'), row('staff', esc(c.staff)), row('weather', box('weathers', c.weather)), row('road', box('roads', c.road))])}
+    <h2>${P('secB')}</h2>${table([row('crashType', box('crashTypes', c.type)), row('about', esc([i.what, i.who && `${V('inc.who')}: ${i.who}`, i.did && `${V('inc.did')}: ${i.did}`, ...seen].filter(Boolean).join('\n'))), row('ourDamage', esc(i.damage)), row('others', esc([i.hurt === null ? '' : `${V('paper.hurtNo')}: ${i.hurt}`, c.others].filter(Boolean).join('\n')))])}
+    <h2>${P('secC')}</h2>${table([row('medical', box('yn', c.medical)), row('medicalBy', esc(c.medical_by)), row('police', box('yn', c.police)), row('policeBy', esc(c.police_by)), row('policeReport', box('yn', c.report)), row('photos', box('yn', c.photos)), row('measures', esc(c.measures))])}
+    <h2>${P('secD')}</h2>${['driver', 'logistics', 'tl2'].map(k => `<div class="sign"><p>${P(k)}</p><p>${P('sign')}</p><p>${P('date')}</p></div>`).join('')}
+    <h2>${P('attached')}</h2><p>${[tick(c.photos === 'yes', 'aPhotos'), tick(c.report === 'yes', 'aPolice'), tick(false, 'aWitness'), tick(false, 'aDamage')].join('&emsp;')}</p></div>`);
+}
 const printMeeting = e => paper(`<h1>${P('meeting')}</h1>${drill()}${rowsOf([['mission', D.name], ['purpose', e.subject], ['date', dayOf(e.at)], ['time', hm(e.at)], ['duration', e.minutes ? V('mins', { n: e.minutes }) : ''], ['place', e.place], ['chair', e.chair], ['who', e.party], ['topics', said(e.body)], ['decisions', e.decisions], ['next', e.next_at ? clock(e.next_at) : ''], ['made', e.made_name]])}`);
 async function printBook() {
   const b = await api.event.book(route().id), m = b.mission, src = e => { const v = { place: e.place, by: e.by, from: e.from, to: e.src === 'stage' ? T('mis.stages')[e.to]?.[0] || e.to : e.to }; return [V('auto.' + e.src + (e.what ? '_' + e.what : ''), v), ...(e.names?.length ? [e.names.join(', ')] : [])].join('. '); };
@@ -172,7 +189,7 @@ const DO = {
   copy: b => direct(b, async () => { await navigator.clipboard.writeText(`${nice(D.day)}\n\n${summary()}`); toast(V('copied')); }),
   note: b => act(b.dataset.id, 'note', V('inc.add'), T('save')), told: b => act(b.dataset.id, 'told', V('inc.told'), V('inc.toldGo'), false, V('inc.toldNote')), closeInc: b => act(b.dataset.id, 'closed', V('inc.close'), V('inc.close')), reopen: b => act(b.dataset.id, 'reopened', V('inc.reopen'), V('inc.reopen')),
   remove: b => { const e = one(b.dataset.id); form(V('removeSure'), `<p><b>${esc(e.subject || kindName(e))}</b></p><p>${s('removeText')}</p>`, V('remove'), async () => { await api.event.save(route().id, e.id, e.version, { active: false }); await saved(); }, 'c'); },
-  form: b => incForm(inc(b.dataset.id)), report: b => printIncident(inc(b.dataset.id)), minutes: b => printMeeting(one(b.dataset.id)), book: b => direct(b, printBook),
+  form: b => incForm(inc(b.dataset.id)), report: b => printIncident(inc(b.dataset.id)), accident: b => printAccident(inc(b.dataset.id)), minutes: b => printMeeting(one(b.dataset.id)), book: b => direct(b, printBook),
   topics: () => { const x = $('dform').querySelector('[name=body]'); x.value = [x.value.trimEnd(), ...V('topics')].filter(Boolean).join('\n'); x.rows = 14; x.focus(); },
   menu: b => { const box = b.nextElementSibling, open = box.hidden; closeMenus(); box.hidden = !open; b.setAttribute('aria-expanded', open); },
 };
