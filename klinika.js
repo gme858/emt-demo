@@ -1,5 +1,5 @@
 /* Klinika – viena iš misijos dalių: pacientų registracija, eilė, rūšiavimas, baigtis, dienos ataskaita ir kortelės laukai.
-   Adresas: klinika.html#misija, #misija/p/apsilankymas, #misija/ataskaita/diena, #misija/vaistai, #misija/kontrole, #misija/laukai, #misija/eilutes, #misija/komanda, #misija/zurnalas.
+   Adresas: klinika.html#misija, #misija/p/apsilankymas, #misija/ataskaita/diena, #misija/vaistai, #misija/kontrole, #misija/registrai, #misija/laukai, #misija/eilutes, #misija/komanda, #misija/zurnalas.
    Ką kas mato, sprendžia duomenų bazė; šis langas tik parodo, ką ji atidavė. */
 (() => {
 const $ = id => document.getElementById(id), api = window.EMT, dlg = $('dlg');
@@ -11,7 +11,7 @@ const lead = () => st.role === 'vadovas', medic = () => ['medikas', 'vadovas'].i
 const newKey = () => crypto.randomUUID(), SECS = ['reg', 'tri', 'doc', 'proc', 'ref'], FILLED = ['reg', 'tri', 'doc', 'ref'];
 
 /* st – klinikos būsena, card – atidaryta kortelė, draft – dar neišsaugoti kortelės laukų nustatymai */
-let access = null, team = null, st = null, card = null, hist = null, rep = null, meds = null, follow = null, zeros = false, draft = null, sec = 'reg', skew = 0;
+let access = null, team = null, st = null, card = null, hist = null, rep = null, meds = null, follow = null, regs = null, zeros = false, draft = null, sec = 'reg', skew = 0;
 const route = () => { const [id, view = '', visit = ''] = location.hash.slice(1).split('/'); return { id, view, visit }; };
 
 let toastTimer = 0;
@@ -60,9 +60,9 @@ async function load() {
   const r = route(), here = location.hash;
   const [state, c] = await Promise.all([api.clinic.state(r.id), r.view === 'p' ? api.clinic.card(r.visit) : null]);
   const h = r.view === 'zurnalas' && state.open ? await api.clinic.history(r.id) : null;
-  const day = r.view === 'ataskaita' && ['vadovas', 'valdymas'].includes(state.role), [d, drugs, f] = await Promise.all([day ? api.clinic.report(r.id, r.visit) : null, day || (r.view === 'vaistai' && ['vadovas', 'valdymas', 'medikas'].includes(state.role)) ? api.clinic.meds(r.id) : null, r.view === 'kontrole' && ['vadovas', 'valdymas', 'medikas'].includes(state.role) ? api.clinic.follow(r.id) : null]);
+  const day = r.view === 'ataskaita' && ['vadovas', 'valdymas'].includes(state.role), [d, drugs, f, g] = await Promise.all([day ? api.clinic.report(r.id, r.visit) : null, day || (r.view === 'vaistai' && ['vadovas', 'valdymas', 'medikas'].includes(state.role)) ? api.clinic.meds(r.id) : null, r.view === 'kontrole' && ['vadovas', 'valdymas', 'medikas'].includes(state.role) ? api.clinic.follow(r.id) : null, r.view === 'registrai' && ['vadovas', 'valdymas', 'medikas'].includes(state.role) ? api.clinic.registers(r.id) : null]);
   if (location.hash !== here) return;
-  st = state; card = c; hist = h; rep = d; meds = drugs; follow = f; if (st.now) skew = new Date(st.now) - Date.now(); draw();
+  st = state; card = c; hist = h; rep = d; meds = drugs; follow = f; regs = g; if (st.now) skew = new Date(st.now) - Date.now(); draw();
 }
 /* kitų žmonių pakeitimai; atidarytas dialogas ir neišsaugoti laukai netrikdomi */
 const quiet = () => { if (st && !dlg.open && !document.hidden && !(draft && route().view === 'laukai')) load().catch(e => console.warn(e)); };
@@ -85,6 +85,7 @@ function draw() {
   else if (view === 'ataskaita' && rep) drawReport();
   else if (view === 'vaistai' && meds) drawMeds();
   else if (view === 'kontrole' && follow) drawFollow();
+  else if (view === 'registrai' && regs) drawLife();
   else if (['laukai', 'eilutes', 'komanda', 'zurnalas'].includes(view) && st.open && st.people) drawSettings(view);
   else drawQueue(id);
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
@@ -223,7 +224,7 @@ function linkUnknown(no) {
 }
 
 /* ---------- gydytojo dalis: apžiūra, matavimai, tyrimai, žaizdos ---------- */
-const LISTS = { vital: 'vitals', test: 'tests', wound: 'wounds', rx: 'rx', given: 'given', vax: 'vax', ctrl: 'ctrls', slip: 'slips' }, HEAD = { wound: 'z_vieta', vax: 'v_skiepas' };
+const LISTS = { vital: 'vitals', test: 'tests', wound: 'wounds', rx: 'rx', given: 'given', vax: 'vax', ctrl: 'ctrls', slip: 'slips', death: 'deaths', birth: 'births', fluid: 'fluids' }, HEAD = { wound: 'z_vieta', vax: 'v_skiepas' };
 const partTexts = what => what === 'vax' ? 'med.vax' : 'part.' + what;
 const partText = (f, v) => f.type === 'many' ? (v || []).map(x => optOf(f, x)).join(', ') : valueText(f, v);
 const docFields = c => fillable(c.fields, 'doc');
@@ -462,13 +463,76 @@ const sheetTools = () => ({ when: x => LAIKAS.toField(new Date(x), st.mission.tz
 function printSheet(html) { $('sheet').innerHTML = html; window.print(); }
 /* visa kortelė spausdinama lietuviškai; pažeidžiamumo ir smurto žymų joje nėra, kad lapas namuose nesukeltų pavojaus */
 function fullCard(c) {
-  const d = c.data, live = key => (d[key] || []).filter(x => !x.void), rows = s => fillable(c.fields, s).map(f => [nameOf(f), valueText(f, d[f.id]) || null]), fixed = ids => ids.map(id => [fixedName(id), fixedText(id, d[id]) || null]);
-  const entries = what => live(LISTS[what]).map(x => [when(x.at), c.parts[what].filter(f => x.v[f.id] !== undefined && !['v_rx', 'v_patikra', 'v_registre', 'v_be_antro', 'v_antras', 'v_kontr', 'v_skaiciuota'].includes(f.id)).map(f => `${nameOf(f)}: ${partText(f, x.v[f.id])}`).join('; ')]);
+  const d = c.data, rows = s => fillable(c.fields, s).map(f => [nameOf(f), valueText(f, d[f.id]) || null]), fixed = ids => ids.map(id => [fixedName(id), fixedText(id, d[id]) || null]);
+  const entries = what => live(c, LISTS[what]).map(x => [when(x.at), c.parts[what].filter(f => x.v[f.id] !== undefined && !['v_rx', 'v_patikra', 'v_registre', 'v_be_antro', 'v_antras', 'v_kontr', 'v_skaiciuota'].includes(f.id)).map(f => `${nameOf(f)}: ${partText(f, x.v[f.id])}`).join('; ')]);
   return { title: K('card'), parts: [[K('sec.reg'), [[K('out.no'), c.no], ...fixed(['name', 'age', 'sex', 'why']), ...rows('reg'), [K('arrived'), when(c.arrived)]]], [K('sec.tri'), [...fixed(['triage', 'allergy', 'allergy_text']), ...rows('tri')]], [K('part.doc'), [[labelOf('exam'), d.exam || null], ...rows('doc'), [labelOf('care'), d.care || null]]],
-    ...['vital', 'test', 'wound', 'rx', 'given', 'vax'].map(w => [K(w === 'rx' ? 'out.rx' : w === 'given' ? 'out.given' : partTexts(w) + '.title'), entries(w)]), [K('mds.title'), d.mds ? [[K('mds.cond'), d.mds.filter(n => n < 47).map(n => mdsName(n, c.mds)).join('; ')]] : []], [K('out.ctrl'), live('ctrls').map(x => [x.v.k_data, [x.v.k_kodel, x.v.k_kur].filter(Boolean).join('. ')])], [K('out.ref'), d.ref ? [[labelOf('r_kam'), d.ref.v.r_kam], [labelOf('r_priezastis'), d.ref.v.r_priezastis]] : []]].map(([n, r]) => [n, r.filter(x => x[1])]).filter(([, r]) => r.length) };
+    ...['vital', 'test', 'wound', 'rx', 'given', 'vax', 'fluid', 'birth', 'death'].map(w => [K(['fluid', 'birth', 'death'].includes(w) ? 'life.' + w : w === 'rx' ? 'out.rx' : w === 'given' ? 'out.given' : partTexts(w) + '.title'), entries(w)]), [K('mds.title'), d.mds ? [[K('mds.cond'), d.mds.filter(n => n < 47).map(n => mdsName(n, c.mds)).join('; ')]] : []], [K('out.ctrl'), live(c, 'ctrls').map(x => [x.v.k_data, [x.v.k_kodel, x.v.k_kur].filter(Boolean).join('. ')])], [K('out.ref'), d.ref ? [[labelOf('r_kam'), d.ref.v.r_kam], [labelOf('r_priezastis'), d.ref.v.r_priezastis]] : []]].map(([n, r]) => [n, r.filter(x => x[1])]).filter(([, r]) => r.length) };
 }
 const printSlip = e => printSheet(LAPAI.slip(card, e, { ...sheetTools(), full: fullCard(card) }));
 const refPrint = () => form(K('out.print'), choice('lang', K('out.refSheet'), LAPAI.langs, 'en', true), K('out.printYes'), d => { const lang = d.get('lang'); setTimeout(() => printSheet(LAPAI.ref(card, lang, sheetTools()))); });
+
+/* ---------- gimimai, mirtys, skysčiai ---------- */
+const live = (c, key) => (c.data[key] || []).filter(x => !x.void), deathOf = c => live(c, 'deaths')[0];
+/* amžius mirties metu: jaunesniam nei metų – mėnesiai ir dienos, jaunesniam nei paros – valandos ir minutės (jei žinomas gimimo laikas) */
+function ageAtDeath(c, at) {
+  const day = LAIKAS.toField(new Date(at), st.mission.tz).slice(0, 10), born = c.data.gimimo_data, exact = c.data.mother?.born, mins = exact ? Math.floor((new Date(at) - new Date(exact)) / 6e4) : null;
+  if (mins !== null && mins >= 0 && mins < 1440) return { h: Math.floor(mins / 60), min: mins % 60 };
+  if (!born || born > day) return { y: c.data.age };
+  const [y, m, d] = born.split('-').map(Number), [Y, M, D] = day.split('-').map(Number); let months = (Y - y) * 12 + M - m, days = D - d; if (days < 0) { months--; days += new Date(Date.UTC(Y, M - 1, 0)).getUTCDate(); }
+  return months >= 12 ? { y: Math.floor(months / 12) } : { m: months, d: days };
+}
+const lifeEntry = (c, what, x, edit, name, extra = '') => `<div class="ent${x.void ? ' void' : ''}"><div class="row"><b class="grow">${name}</b>${x.void ? '' : `<button class="b" data-do="lifePrint" data-what="${what}" data-id="${esc(x.id)}">${k('life.print.' + what)}</button>`}</div><dl>${c.parts[what].filter(f => x.v[f.id] !== undefined).map(f => `<dt>${esc(nameOf(f))}</dt><dd style="white-space:pre-line">${esc(partText(f, x.v[f.id]))}</dd>`).join('')}</dl>${extra}<p class="mut">${k('life.by', { by: x.by })} ${voidBtn(what, x, edit)}</p>${voidNote(x)}</div>`;
+function birthBox(c, edit) {
+  return `<section class="box"><div class="row"><h3 class="grow">${k('life.birth')}</h3>${edit ? `<button class="b" data-do="addLife" data-what="birth">${k('life.birthAdd')}</button>` : ''}</div>${(c.data.births || []).map(x => lifeEntry(c, 'birth', x, edit, esc(when(x.at)), x.void || x.v.g_gyvas !== 'taip' ? '' : x.baby ? `<p><a href="#${esc(st.mission.id)}/p/${esc(x.baby.visit)}">${k('life.babyCard', { no: x.baby.no })}</a></p>` : edit ? `<p><button class="b p" data-do="newborn" data-id="${esc(x.id)}">${k('life.newborn')}</button></p>` : '')).join('') || `<p class="mut" style="margin-top:8px">${k('life.birthNone')}</p>`}</section>`;
+}
+function deathBox(c, edit) {
+  return `<section class="box"><div class="row"><h3 class="grow">${k('life.death')}</h3>${edit && !deathOf(c) ? `<button class="b" data-do="addLife" data-what="death">${k('life.deathAdd')}</button>` : ''}</div>${[...(c.data.deaths || [])].reverse().map(x => lifeEntry(c, 'death', x, edit, `${x.v.m_apytiksle === 'taip' ? k('life.about') + ' ' : ''}${esc(when(x.at))}`)).join('') || `<p class="mut" style="margin-top:8px">${k('life.deathNone')}</p>`}</section>`;
+}
+function addLife(b) {
+  const c = card, what = b.dataset.what, P = c.parts[what].filter(f => f.id !== 'm_nestumas' || c.data.sex !== 'vyras' && (c.data.age === null || c.data.age >= 10)), key = newKey(), now = nowField(), birth = what === 'birth', at = f => P.find(x => x.id === f), start = { m_apytiksle: 'ne', g_gyvas: '', m_diagnoze: c.data.diagnoze || '', m_vieta: K('title'), g_vieta: K('title'), g_prieme: access.name };
+  const two = ids => `<div class="two">${ids.map(at).filter(Boolean).map(f => fieldInput(f, start[f.id] ?? '')).join('')}</div>`;
+  form(`${K(birth ? 'life.birth' : 'life.death')}: ${titleOf(c.data.name, c.unknown_no)}`, birth
+    ? `<div class="two"><label>${k('life.birthTime')}${must(true)}<input class="f" type="datetime-local" name="kada" value="${now}" max="${now}"></label></div>${two(['g_gyvas', 'g_lytis', 'g_budas', 'g_svoris'])}<div class="mdsg"><h3>${k('life.apgar')}</h3><div class="two">${['g_apgar1', 'g_apgar5', 'g_apgar10'].map(id => fieldInput(at(id))).join('')}</div><details class="defs"><summary>${k('life.apgarHelp')}</summary><div class="tw"><table class="rt apg"><thead><tr><th scope="col"></th>${[0, 1, 2].map(n => `<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${K('life.apgarRows').map(([n, ...v]) => `<tr><th scope="row">${esc(n)}</th>${v.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></div>${two(['g_vieta', 'g_prieme', 'g_vardas', 'pastaba'])}`
+    : `<p class="tip" style="margin:0">${k('life.deathNote')}</p>${two(['m_kur'])}<div class="two"><label>${k('life.deathTime')}${must(true)}<input class="f" type="datetime-local" name="kada" value="${now}" max="${now}"></label>${fieldInput(at('m_apytiksle'), 'ne')}</div>${two(['m_vieta', 'm_diagnoze', 'm_priezastis', 'm_nestumas', 'pastaba'])}<p class="mut">${k('part.lock')}</p>`, K(birth ? 'life.birthSave' : 'life.deathSave'), async d => {
+    if (!d.get('kada')) return K('missing', { name: K(birth ? 'life.birthTime' : 'life.deathTime').toLowerCase() });
+    try { await api.clinic.add(c.id, c.version, what, key, timeOf(d, now), readParts(d, P)); } catch (e) { return errText(e, P); }
+    toast(K(birth ? 'life.birthDone' : 'life.deathDone')); await load();
+  }, { wide: true });
+}
+let babyKey = {};
+const newborn = b => form(K('life.newbornSure'), `<p>${k('life.newbornText')}</p>`, K('life.newborn'), async () => {
+  const c = card, id = b.dataset.id; let visit; babyKey[id] ||= newKey();
+  try { visit = await api.clinic.newborn(c.id, c.version, id, babyKey[id]); } catch (e) { return errText(e); }
+  dlg.close(); toast(K('life.newbornDone')); location.hash = `${st.mission.id}/p/${visit}`; return true;
+});
+/* skysčiai: gauta, netekta ir skirtumas */
+const FL = { in: ['s_burna', 's_vena', 's_kita'], out: ['s_slapimas', 's_vemimas', 's_ismatos', 's_kiti'] };
+const ml = (list, ids) => Math.round(sum(list.map(x => sum(ids.map(id => +x.v[id] || 0))))), signed = n => n > 0 ? '+' + n : String(n).replace('-', '−');
+function fluidBox(c, edit) {
+  const all = [...(c.data.fluids || [])].sort((a, b) => new Date(b.at) - new Date(a.at)), good = all.filter(x => !x.void), last = good.filter(x => Date.now() + skew - new Date(x.at) < 864e5), ids = [...FL.in, ...FL.out], total = (name, list) => { const a = ml(list, FL.in), b = ml(list, FL.out); return `<div><b>${esc(signed(a - b))} ml</b>${esc(name)}<span class="mut" style="display:block">${k('life.inOut', { a, b })}</span></div>`; };
+  const cell = (x, id) => `<td>${x.v[id] === undefined ? '–' : esc(String(x.v[id]).replace('.', ','))}</td>`;
+  return `<section class="box"><div class="row"><h3 class="grow">${k('life.fluid')}</h3>${edit ? `<button class="b" data-do="addFluid">${k('life.fluidAdd')}</button>` : ''}</div>${good.length ? `<div class="cnt" style="margin-top:12px">${total(K('life.day'), last)}${good.length > last.length ? total(K('life.allTime'), good) : ''}</div>` : ''}
+    ${all.length ? `<div class="tw"><table class="rt vit"><thead><tr><th scope="col">${k('part.time')}</th>${ids.map(id => `<th scope="col">${esc(K('life.cols')[id])}</th>`).join('')}<th scope="col">${k('life.balance')}</th></tr></thead><tbody>${all.map(x => `<tr${x.void ? ' class="void"' : ''}><th scope="row">${esc(when(x.at))}</th>${ids.map(id => cell(x, id)).join('')}<td><b>${esc(signed(ml([x], FL.in) - ml([x], FL.out)))}</b></td></tr><tr class="sub"><td colspan="${ids.length + 2}"><span class="mut">${esc([x.by, x.v.pastaba].filter(Boolean).join(': '))}</span>${x.void ? '<br>' : ''}${voidNote(x)}${voidBtn('fluid', x, edit)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="mut" style="margin-top:8px">${k('life.fluidNone')}</p>`}</section>`;
+}
+function addFluid() {
+  const c = card, P = c.parts.fluid, key = newKey(), now = nowField(), two = ids => `<div class="two">${ids.map(id => fieldInput(P.find(f => f.id === id))).join('')}</div>`;
+  form(`${K('life.fluid')}: ${titleOf(c.data.name, c.unknown_no)}`, `<div class="two">${timeInput(now)}</div><div class="mdsg"><h3>${k('life.got')}</h3>${two(FL.in)}</div><div class="mdsg"><h3>${k('life.lost')}</h3>${two(FL.out)}</div>${two(['pastaba'])}<p class="mut">${k('part.lock')}</p>`, T('save'), async d => {
+    try { await api.clinic.add(c.id, c.version, 'fluid', key, timeOf(d, now), readParts(d, P)); } catch (e) { return errText(e, P); }
+    toast(K('life.fluidDone')); await load();
+  }, { wide: true });
+}
+/* registrai ir pažymos */
+function drawLife() {
+  const id = st.mission.id, one = (x, text) => `<div class="ent"><b>${esc(when(x.at))}</b> ${patient(x)}<p class="mut">${esc(text)}</p></div>`;
+  const box = (name, rows, body, kind) => `<section class="box"><div class="row"><h3 class="grow">${k('life.' + name)} <span class="mut">${rows.length}</span></h3>${kind && rows.length ? `<button class="b" data-do="regPrint" data-what="${kind}">${k('life.printReg')}</button>` : ''}</div>${body}</section>`;
+  shell(`${back('misijos.html#' + id, st.mission.name)}${drill()}<div class="row head"><h2 class="grow">${k('title')}</h2></div>${pageTabs('registrai')}
+    ${regs.nodeath.length ? box('nodeath', regs.nodeath, `<p class="mut" style="margin:6px 0 10px">${k('life.nodeathNote')}</p>${regs.nodeath.map(x => one(x, '')).join('')}`) : ''}
+    ${box('deaths', regs.deaths, regs.deaths.map(x => one(x, [K('opts').m_kur[x.v.m_kur], who(x), x.v.m_priezastis].join(' · '))).join('') || `<p class="mut">${k('life.deathsNone')}</p>`, 'deaths')}
+    ${box('births', regs.births, regs.births.map(x => one(x, [K(x.v.g_gyvas === 'taip' ? 'life.live' : 'life.still'), K('opts').g_lytis[x.v.g_lytis].toLowerCase(), x.v.g_svoris && `${x.v.g_svoris.replace('.', ',')} kg`, x.baby?.no].filter(Boolean).join(' · '))).join('') || `<p class="mut">${k('life.birthsNone')}</p>`, 'births')}`);
+}
+const askLang = (title, note, go) => form(title, `${note ? `<p>${esc(note)}</p>` : ''}${choice('lang', labelOf('sl_kalba'), LAPAI.langs, 'en', true)}`, K('out.printYes'), d => { const lang = d.get('lang'); setTimeout(() => printSheet(go(lang))); });
+const lifePrint = b => { const c = card, what = b.dataset.what, e = c.data[LISTS[what]].find(x => x.id === b.dataset.id); askLang(K('life.print.' + what), K('life.notOfficial'), lang => LAPAI[what](c, e, lang, { ...sheetTools(), age: what === 'death' && ageAtDeath(c, e.at) })); };
+const regPrint = b => { const kind = b.dataset.what; askLang(K('life.printReg'), '', lang => LAPAI.register(kind, regs[kind], lang, sheetTools())); };
 
 /* ---------- kortelė ---------- */
 function drawCard() {
@@ -480,6 +544,7 @@ function drawCard() {
   shell(`${back('#' + st.mission.id, K('toQueue'))}${drill()}
     <div class="row head"><div class="grow"><h2>${esc(titleOf(d.name, c.unknown_no))}</h2><p class="mut">${esc(c.no)} · ${esc(who(d))}${d.name && c.unknown_no ? ` · ${k('wasUnknown', { n: c.unknown_no })}` : ''}</p></div>${colorTag(c.triage)}</div>
     <section class="box row"><div class="grow"><b style="font-size:20px">${k('status.' + s)}</b><p class="mut">${k('arrived')} ${esc(when(c.arrived))}${['isejo', 'baigtas'].includes(s) ? '' : ` · ${k(s === 'vyksta' ? 'inCare' : 'waits', { t: span(c.since) })}`}</p></div><div class="act">${acts}</div></section>
+    ${deathOf(c) ? `<p class="tip warn" style="margin:0"><b>${k('life.died', { at: when(deathOf(c).at) })}</b></p>` : ''}${d.mother ? `<p class="tip" style="margin:0">${k('life.mother')}: <a href="#${esc(st.mission.id)}/p/${esc(d.mother.visit)}">${esc([d.mother.name, d.mother.no].filter(Boolean).join(', '))}</a></p>` : ''}
     ${d.allergy === 'yra' ? `<p class="tip warn" style="margin:0">${k('allergyQ')}: ${esc(d.allergy_text)}</p>` : ''}
     ${c.missing.length ? `<p class="tip warn" style="margin:0">${esc(lackText(c.missing, c.fields))}</p>` : ''}
     ${c.risk && !d.izoliacija ? `<p class="tip warn" style="margin:0">${k('scr.act')}</p>` : ''}
@@ -487,7 +552,7 @@ function drawCard() {
     ${c.medic && (['vyksta', 'baigtas'].includes(s) || d.exam) ? docBox(c, c.edit && ['vyksta', 'baigtas'].includes(s)) : ''}
     ${c.medic ? ['vital', 'test', 'wound'].filter(x => s !== 'rusiavimas' || d[LISTS[x]]).map(x => listBox(c, x, c.edit && s !== 'isejo')).join('') : ''}
     ${c.medic && (s !== 'rusiavimas' || d.rx || d.given) ? medBox(c, c.edit && s !== 'isejo') : ''}${c.medic && (s !== 'rusiavimas' || d.vax) ? listBox(c, 'vax', c.edit && s !== 'isejo') : ''}
-    ${c.medic && (['vyksta', 'baigtas'].includes(s) || d.ref || d.ctrls || d.slips) ? [refBox, ctrlBox, slipBox].map(f => f(c, c.edit && ['vyksta', 'baigtas'].includes(s))).join('') : ''}
+    ${c.medic && (['vyksta', 'baigtas'].includes(s) || d.ref || d.ctrls || d.slips || d.births || d.deaths || d.fluids) ? [(d.age === null || d.age < 18 || d.fluids) && fluidBox, (d.sex !== 'vyras' && (d.age === null || d.age >= 10) || d.births) && birthBox, refBox, ctrlBox, slipBox, deathBox].filter(Boolean).map(f => f(c, c.edit && ['vyksta', 'baigtas'].includes(s))).join('') : ''}
     <section class="box"><div class="row"><h3 class="grow">${k('scr.title')}</h3>${c.edit && !['isejo', 'baigtas'].includes(s) ? `<button class="b" data-do="screen" aria-label="${k('edit', { what: K('scr.title') })}">${t('edit')}</button>` : ''}</div><p style="margin-top:8px"${d.scr ? '' : ' class="mut"'}>${esc(scrText(d.scr) || K('empty'))}</p>${d.scr ? `<p class="mut">${esc(when(d.scr.at))} · ${esc(d.scr.by)}</p>` : ''}</section>
     ${c.medic ? box('tri', c.edit && !['rusiavimas', 'isejo', 'baigtas'].includes(s) ? 'triage' : '', sorted || c.triage ? fixed(['triage', 'allergy']) + (d.allergy === 'yra' ? fixed(['allergy_text']) : '') + rows('tri') : `<dd class="mut" style="grid-column:1/-1">${k('noTriage')}</dd>`) : ''}
     ${box('reg', c.edit ? 'editReg' : '', fixed(['name', 'age', 'sex', 'why']) + rows('reg') + fixed(['informed']))}
@@ -519,10 +584,10 @@ function mdsBox(c, edit) {
 }
 function finish() {
   /* išvykusiam ar į kontrolę kviečiamam pacientui baigtis pažymima iš anksto, medikas gali pakeisti */
-  const guess = card.data.mds ? 0 : card.data.ref?.go ? 39 : (card.data.ctrls || []).some(x => !x.void && !x.rev) ? 37 : 0;
+  const guess = card.data.mds ? 0 : deathOf(card) ? { atvezta: 41, klinikoje: 42 }[deathOf(card).v.m_kur] : card.data.ref?.go ? 39 : (card.data.ctrls || []).some(x => !x.void && !x.rev) ? 37 : 0;
   /* grąžinus apsilankymą, kai misijos eilučių rinkinys pakeistas, tas pats numeris gali reikšti kitą ligą, todėl kintamos eilutės žymimos iš naujo */
   const c = card, done = c.status === 'baigtas', on = (c.data.mds || []).filter(n => done || !c.mds.from || ![17, 19, 20, 21, 22].includes(n));
-  const used = list => list.filter(n => mdsName(n, c.mds)), pills = (name, list, type, title, note = '', req = false) => `<fieldset class="set all"><legend>${title}${must(req)}${note ? ` <span class="mut">${esc(note)}</span>` : ''}</legend>${used(list).map(n => `<label><input type="${type}" name="${name}" value="${n}"${on.includes(n) || n === guess ? ' checked' : ''}><span>${esc(mdsName(n, c.mds))}</span></label>`).join('')}</fieldset>`;
+  const used = list => list.filter(n => mdsName(n, c.mds)), pills = (name, list, type, title, note = '', req = false) => `<fieldset class="set all"><legend>${title}${must(req)}${note ? ` <span class="mut">${esc(note)}</span>` : ''}</legend>${used(list).map(n => `<label><input type="${type}" name="${name}" value="${n}"${on.includes(n) || n === guess || !c.data.mds && live(c, 'births').some(x => ({ naturalus: 33, cezaris: 34 })[x.v.g_budas] === n) ? ' checked' : ''}><span>${esc(mdsName(n, c.mds))}</span></label>`).join('')}</fieldset>`;
   form(`${K(done ? 'mds.title' : 'finish')}: ${titleOf(c.data.name, c.unknown_no)}`, `${c.data.exam ? '' : `<p class="tip warn" style="margin:0">${k('part.docEmpty')}</p>`}<p class="mut">${k('mds.note')}</p>
     <details class="defs"><summary>${k('mds.help')}</summary><p class="mut">${k('mds.helpNote')}</p><dl>${used(Object.keys(K('mds.rows')).map(Number)).filter(n => mdsDef(n, c.mds)).map(n => `<dt>${esc(mdsName(n, c.mds))}</dt><dd>${esc(mdsDef(n, c.mds))}</dd>`).join('')}</dl></details>
     <div class="mdsg"><h3>${k('mds.cond')}${must(true)} <span class="mut">${k('mds.condNote')}</span></h3>${K('mds.groups').map(([name, list]) => pills('cond', list, 'checkbox', esc(name))).join('')}</div>
@@ -530,12 +595,12 @@ function finish() {
     try { await api.clinic.finish(c.id, c.version, ['cond', 'proc', 'rel', 'out', 'rehab', 'vul'].flatMap(n => d.getAll(n).map(Number))); } catch (e) { return errText(e, c.fields); }
     dlg.close(); toast(done ? T('saved') : K('finishDone')); await load(); return true;
   }, { wide: true });
-  const sync = () => { const n = +$('dform').elements.out.value, tip = n === 37 && !(c.data.ctrls || []).some(x => !x.void) ? 'out.tipCtrl' : n === 39 && !c.data.ref?.go ? 'out.tipRef' : ''; $('outtip').hidden = !tip; $('outtip').textContent = tip && K(tip); };
+  const sync = () => { const n = +$('dform').elements.out.value, tip = n === 37 && !(c.data.ctrls || []).some(x => !x.void) ? 'out.tipCtrl' : n === 39 && !c.data.ref?.go ? 'out.tipRef' : [41, 42].includes(n) && !deathOf(c) ? 'life.tipDeath' : ''; $('outtip').hidden = !tip; $('outtip').textContent = tip && K(tip); };
   $('dform').addEventListener('change', sync); sync();
 }
 
 /* ---------- dienos ataskaita ---------- */
-const pageTabs = on => `<nav class="tabs">${[['', 'report.now'], reads() && ['ataskaita', 'report.tab'], ['vaistai', 'med.tab'], ['kontrole', 'out.tab']].filter(Boolean).map(([v, name]) => `<a href="#${esc(st.mission.id)}${v && '/' + v}"${v === on ? ' aria-current="page"' : ''}>${k(name)}</a>`).join('')}</nav>`;
+const pageTabs = on => `<nav class="tabs">${[['', 'report.now'], reads() && ['ataskaita', 'report.tab'], ['vaistai', 'med.tab'], ['kontrole', 'out.tab'], ['registrai', 'life.tab']].filter(Boolean).map(([v, name]) => `<a href="#${esc(st.mission.id)}${v && '/' + v}"${v === on ? ' aria-current="page"' : ''}>${k(name)}</a>`).join('')}</nav>`;
 /* nelaukiant dienos pabaigos pranešama apie įtariamus tymus, meningitą, stabligę, paralyžių, hemoraginę karštligę ir mirtis */
 const TELL = set => [13, 14, 15, 16, ...(set.kind === 'std' ? [17] : []), 41, 42];
 const sum = a => a.reduce((x, y) => x + y, 0);
@@ -679,6 +744,7 @@ dlg.addEventListener('cancel', e => { if (dlg.classList.contains('wide') && dlg.
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
+  addLife, newborn, addFluid, lifePrint, regPrint,
   start, out: () => api.signOut(), close: () => dlg.close(), open: openClinic, register: () => register(), urgent, editReg, triage: () => editTriage(),
   take: () => move('vyksta', 'takeDone'), putBack: () => move('gydytojas', 'putBackDone'), cameBack: () => move('grizo', 'cameBackDone'),
   leave: () => form(K('leaveSure'), `<p>${k('leaveText', { no: card.no })}</p>`, K('leaveYes'), () => move('isejo', 'leaveDone')),

@@ -455,6 +455,8 @@ window.EMT = (() => {
       saveRef: async (visit, version, p) => ok(await sb.rpc('clinic_save_ref', { p_visit: visit, p_version: version, p })),
       refStep: async (visit, version, step, at, text) => ok(await sb.rpc('clinic_ref_step', { p_visit: visit, p_version: version, p_step: step, p_at: at, p_text: text })),
       ctrlDone: async (visit, version, entry, res, note) => ok(await sb.rpc('clinic_ctrl_done', { p_visit: visit, p_version: version, p_entry: entry, p_res: res, p_note: note })),
+      newborn: async (visit, version, entry, key) => ok(await sb.rpc('clinic_newborn', { p_visit: visit, p_version: version, p_entry: entry, p_key: key })),
+      registers: async id => ok(await sb.rpc('clinic_registers', { p_id: id })),
       follow: async id => ok(await sb.rpc('clinic_followup', { p_id: id })),
       finish: async (visit, version, rows) => ok(await sb.rpc('clinic_finish', { p_visit: visit, p_version: version, p_rows: rows })),
       mds: async (id, kind, extra) => ok(await sb.rpc('set_clinic_mds', { p_id: id, p_kind: kind, p_extra: extra })),
