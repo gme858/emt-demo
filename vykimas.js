@@ -22,8 +22,8 @@ async function start() {
     if (!route().id) return location.replace('misijos.html');
     await load();
   } catch (e) {
-    console.error(e); const gone = e.code === 'mission_not_found';
-    $('app').innerHTML = `<main class="login"><div><p>${gone ? t('errors.mission_not_found') : t('errors.other')}</p>${gone ? `<a class="b p go" style="justify-content:center" href="misijos.html">${t('mis.all')}</a>` : `<button class="b p" data-do="start">${t('retry')}</button>`}</div></main>`;
+    console.error(e); const gone = ['mission_not_found', 'module_off'].includes(e.code);
+    $('app').innerHTML = `<main class="login"><div><p>${gone ? t('errors.' + e.code) : t('errors.other')}</p>${gone ? `<a class="b p go" style="justify-content:center" href="misijos.html">${t('mis.all')}</a>` : `<button class="b p" data-do="start">${t('retry')}</button>`}</div></main>`;
   }
 }
 async function load() { const { id } = route(), next = await api.trip.state(id); if (route().id === id) { D = next; draw(); } }

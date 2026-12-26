@@ -84,6 +84,8 @@ label.tip{display:flex;gap:14px;align-items:center}label.tip input{flex:none;wid
 .lv [aria-pressed=true]{background:var(--green);color:#fff}.lv button:disabled:not([aria-pressed=true]){color:#66716b}
 .ex{display:flex;flex-wrap:wrap;gap:10px 24px}.ex label{flex:1 1 220px;max-width:320px;font-size:15px;color:#4f5b55}.ex .f{height:44px;padding:0 10px;font-size:16px;margin-top:4px;color:var(--ink)}.ex .f.on{border-color:var(--green);font-weight:800}
 .when{flex:0 0 150px}
+/* modulių jungikliai */
+.sw{flex-wrap:nowrap}.sw.part{padding-left:28px}.sw .b{flex:0 0 116px}.sw.off b,.sw.off .grow>div:not(.mut){color:#4f5b55}
 /* veiksmų žurnalas */
 .zf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 16px;align-items:end;padding-bottom:18px}.zb{display:flex;gap:8px}.zb .b{min-height:50px}
 .zw{display:block;font-size:15px;overflow-wrap:anywhere}.za{flex:0 0 150px;text-align:right}
