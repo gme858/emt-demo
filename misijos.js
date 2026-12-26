@@ -114,7 +114,7 @@ function reopenMission(x) {
   });
 }
 /* misijos dalys pagal grupes; misijos serveryje dokumentų, inventoriaus ir vykimo nėra */
-const PARTS = { administravimas: ['rotacijos', 'dokumentai'], veikla: ['planai', 'uzduotys', 'isvykos', 'registras', 'blaivumas'], klinika: ['klinika', 'skundai'], logistika: ['inventorius', 'vykimas'] };
+const PARTS = { administravimas: ['rotacijos', 'dokumentai', 'registras'], veikla: ['planai', 'uzduotys', 'isvykos', 'blaivumas'], klinika: ['klinika', 'skundai'], logistika: ['inventorius', 'vykimas'] };
 function parts(x) {
   const id = esc(x.id), href = { rotacijos: `#${id}/rotacijos`, inventorius: `inventorius.html#m/${id}`, skundai: `registras.html#${id}/skundai`, blaivumas: `registras.html#${id}/blaivumas` }, can = k => window.EMT_CONFIG?.base && ['dokumentai', 'inventorius', 'vykimas', 'planai', 'skundai', 'blaivumas'].includes(k) ? false : ['isvykos', 'uzduotys', 'registras', 'planai', 'skundai'].includes(k) ? true : k === 'blaivumas' ? logOf === x.id && !!events?.check : k === 'inventorius' ? APLIKACIJOS(team).some(a => a.id === 'inv' && a.href) : !ISJUNGTA(team, { klinika: 'kli', vykimas: 'vyk', dokumentai: 'dok' }[k]);
   return `<div class="groups">${Object.entries(PARTS).filter(([, list]) => list.some(can)).map(([g, list]) => `<section class="box"><h3>${esc(T('mis.partGroups')[g])}</h3><div class="plist">${list.filter(can).map(k => { const [name, about] = T('mis.partList')[k];
