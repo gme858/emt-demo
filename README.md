@@ -76,6 +76,18 @@ Kandidatas ją pildo savo puslapyje dalimis nuo komandos pasirinkto etapo; vedan
 
 Pasikeitus `supabase/functions/team`, funkciją reikia įdiegti iš naujo. Bandymai: `supabase/tests/atranka.sql`.
 
+### Komandos sudarymas
+
+Misijos dalis `sudarymas.html#<misija>/<rotacija>`: kas vyksta, kokiomis pareigomis ir kas tai patvirtino. Lentelės `team_sheets`, `team_picks`, `team_notices`, funkcijos `team_state`, `team_pick`, `team_unpick`, `team_answer`, `demo_team_notice`, `team_submit`, `team_approve`, `team_reopen`, `team_file`.
+
+- Parinkti galima tik atsakiusį „gali“ ir tik į jo pagrindines arba papildomas pareigas. Vietų skaičius imamas iš misijos sudėties.
+- Pateikti misijos sudėties negalima, jei bent vienas parinktas žmogus neturi galiojančių dokumentų. Pratybose tik įspėjama.
+- Pateikta sudėtis užrakinama ir išsaugoma nuorašu, iš jo spausdinamas lapas pasirašyti. Atrakinus patvirtinimas nebegalioja.
+- Vardus mato tik galintys keisti misiją, kiti mato tik skaičius. Žurnale vardų nėra.
+- Pranešimas parinktiems yra parodomasis: niekas neišsiunčiama, veikia tik DEMO aplinkoje.
+
+Bandymai: `supabase/tests/sudarymas.sql`.
+
 ### Klinika
 
 `klinika.html#<misija>` (`klinika.js`, `klinika.css`, `klinika.tekstai.js`) – viena iš misijos dalių, atidaroma misijos lange iš sąrašo „Misijos dalys“ (kita dalis pridedama `tekstai.js` sąraše `mis.partList`). Dabar yra registracija, skubus pacientas, eilė, rūšiavimas ir kortelės laukų nustatymai; gydytojo, vaistų, išleidimo, MDS ataskaitos ir nuorašo dar nėra.

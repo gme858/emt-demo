@@ -168,6 +168,18 @@ window.EMT = (() => {
       demoCallout: async (id, channels, message) => ok(await sb.rpc('demo_callout', { p_id: id, p_channels: channels, p_message: message })),
       answer: async (id, no, member, answer) => ok(await sb.rpc('set_answer', { p_id: id, p_no: no, p_member: member, p_answer: answer || null })),
     },
+    /* komandos sudarymas: parinktieji, jų atsakymai, sudėties tvirtinimas (no – rotacija) */
+    roster: {
+      state: async id => ok(await sb.rpc('team_state', { p_id: id })),
+      pick: async (id, no, version, list) => ok(await sb.rpc('team_pick', { p_id: id, p_no: no, p_version: version, p_list: list })),
+      unpick: async (id, no, version, crew) => ok(await sb.rpc('team_unpick', { p_id: id, p_no: no, p_version: version, p_crew: crew })),
+      answer: async (id, no, version, crew, state) => ok(await sb.rpc('team_answer', { p_id: id, p_no: no, p_version: version, p_crew: crew, p_state: state })),
+      demoNotice: async (id, no, version, v) => ok(await sb.rpc('demo_team_notice', { p_id: id, p_no: no, p_version: version, p_channels: v.channels, p_message: v.message, p_rest: v.rest })),
+      submit: async (id, no, version) => ok(await sb.rpc('team_submit', { p_id: id, p_no: no, p_version: version })),
+      approve: async (id, no, version, v) => ok(await sb.rpc('team_approve', { p_id: id, p_no: no, p_version: version, p_by: v.by, p_doc: v.doc, p_on: v.on || null, p_name: v.name || '', p_data: v.data || '' })),
+      reopen: async (id, no, version) => ok(await sb.rpc('team_reopen', { p_id: id, p_no: no, p_version: version })),
+      file: async (id, no) => ok(await sb.rpc('team_file', { p_id: id, p_no: no })),
+    },
     /* personalas: narių sąrašas matantiems, kortelė su kontaktais – tik galintiems keisti */
     crew: {
       list: async team => ok(await sb.rpc('crew_list', { p_team: team })),

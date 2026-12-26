@@ -1,0 +1,20 @@
+/* Komandos sudarymas: papildo lemtis.css ir misijos.css */
+.st.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.post{padding:14px 0;border-top:1px solid var(--line)}.post>.row b{font-size:18px}
+.man{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--bg);margin-top:8px}.man.ok{background:var(--pale)}.man.bad{background:#fbe9df}
+.man .grow{flex:1 1 220px}.man .f{width:auto;flex:0 1 230px;height:44px;margin:0;padding:0 8px}.man .b{min-height:44px;padding:0 14px}
+.man.free{background:none;border:1.5px dashed var(--edge);color:var(--mut)}
+.pick label .grow{display:block;flex:1 1 auto}.pick label .grow .mut{display:block;margin:0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}.res div{padding:10px 14px;border-radius:12px;background:var(--bg)}.res .mut{display:block}
+.box>h3+.mut{margin:-6px 0 10px}
+@media(max-width:1000px){.st.four{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){.man .f{flex:1 1 200px}.man .b,.acts2 .b{flex:1 1 130px}}
+
+/* spausdinamas sudėties lapas */
+#sheet{display:none}
+@media print{
+  body{background:#fff;font-size:11pt}body>*{display:none!important}#sheet{display:block!important;padding:0}
+  #sheet h1{font-size:18pt;margin:18pt 0 6pt}#sheet table{width:100%;border-collapse:collapse;margin:8pt 0}#sheet th,#sheet td{border:1px solid #444;padding:2pt 6pt;text-align:left}#sheet tr{break-inside:avoid}
+  #sheet .appr{margin-left:55%;break-inside:avoid}#sheet .line{border-bottom:1px solid #000;height:34pt}#sheet small{font-size:9pt}
+  @page{size:A4;margin:18mm 15mm}
+}
