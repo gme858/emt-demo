@@ -186,6 +186,10 @@ window.EMT = (() => {
       request: async (id, at) => ok(await sb.rpc('set_mission_request', { p_id: id, p_at: at })),
       brief: async id => ok(await sb.rpc('mission_brief', { p_id: id })),
       lead: async (id, from, user) => ok(await sb.rpc('set_mission_lead', { p_id: id, p_from: from || null, p_user: user || null })),
+      closings: async team => ok(await sb.rpc('mission_closings', { p_team: team })),
+      closing: async id => ok(await sb.rpc('mission_closing', { p_id: id })),
+      close: async (id, version, note) => ok(await sb.rpc('close_mission', { p_id: id, p_version: version, p_note: note })),
+      reopen: async (id, reason) => ok(await sb.rpc('reopen_mission', { p_id: id, p_reason: reason })),
       stage: async (id, from, to) => ok(await sb.rpc('set_mission_stage', { p_id: id, p_from: from, p_to: to })),
     },
     /* projekto eiga: skiltys iškart, maketų vaizdai atskirai, nes jie didesni */

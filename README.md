@@ -203,6 +203,18 @@ Langas `inventorius.html`: dėžės, prekės, galiojimas, siuntos. Lentelės `in
 
 Bandymai: `supabase/tests/inventorius.sql`.
 
+### Misijos uždarymas ir archyvas
+
+Misijos lange (`misijos.js`), kai etapas yra „Po misijos“. Migracija `20270708000000_misijos_uzdarymas.sql`, lentelė `mission_closings`.
+
+- Uždaro ir vėl atidaro misijos vadovas, Misijų arba sistemos administratorius. Atidarant būtina priežastis. Misijos, kuri yra misijos serveryje, uždaryti negalima.
+- Uždarytos misijos duomenys tik skaitomi. Tai užtikrina trigeris `closed_lock` kiekvienoje misijos lentelėje. **Nauja lentelė su misijos duomenimis turi gauti šį trigerį**, tai tikrina bandymas.
+- Nerakinama: žurnalai, teisės matyti misiją ir aplankus, inventorius.
+- Archyvas (`misijos.html#archyvas`) – būsena, kai misija uždaryta ir nuo jos pabaigos praėjo 90 dienų. Niekas netrinama ir neperkeliama.
+- Kitų misijos dalių languose uždarymą parodo `uzdaryta.js`.
+
+Bandymai: `supabase/tests/uzdarymas.sql`.
+
 ### Klinika
 
 `klinika.html#<misija>` (`klinika.js`, `klinika.css`, `klinika.tekstai.js`) – viena iš misijos dalių, atidaroma misijos lange iš sąrašo „Misijos dalys“ (kita dalis pridedama `tekstai.js` sąraše `mis.partList`). Dabar yra registracija, skubus pacientas, eilė, rūšiavimas ir kortelės laukų nustatymai; gydytojo, vaistų, išleidimo, MDS ataskaitos ir nuorašo dar nėra.
