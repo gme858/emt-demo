@@ -14,7 +14,7 @@ paruosti() { # vardas, https, http
   local d=$W/$1; mkdir -p "$d"; tar -C "$src" --exclude=.git --exclude=node_modules --exclude=deze/.env --exclude=deze/raktai -cf - . | tar -C "$d" -xf -
   if [ -n "${PAPILDOMAI:-}" ]; then cp "$PAPILDOMAI" "$d/deze/docker-compose.override.yml"; fi
   if [ "$1" = debesis ]; then # tie patys konteineriai, tik su debesies puse ir atviru http prievadu
-    cat "$d/deze/sql/debesis.sql" "$d/deze/sql/debesis-istorija.sql" "$d/deze/sql/debesis-istorija-visa.sql" "$d/deze/sql/debesis-mygtukai.sql" "$d/deze/sql/debesis-veikla.sql" >"$d/deze/sql/baze.sql"; sed -i.b 's#^http://web:8000#:8000#' "$d/deze/Caddyfile"
+    cat "$d/deze/sql/debesis.sql" "$d/deze/sql/debesis-istorija.sql" "$d/deze/sql/debesis-istorija-visa.sql" "$d/deze/sql/debesis-mygtukai.sql" "$d/deze/sql/debesis-veikla.sql" "$d/deze/sql/bendra-dalys.sql" "$d/deze/sql/debesis-dalys.sql" >"$d/deze/sql/baze.sql"; : >"$d/deze/sql/bendra-dalys.sql"; sed -i.b 's#^http://web:8000#:8000#' "$d/deze/Caddyfile"
     sed -i.b 's#^    ports: \[\(.*\)\]#    ports: [\1, "8000:8000"]#' "$d/deze/docker-compose.yml"
   fi
   i "$1" env HTTPS_PORT="$2" HTTP_PORT="$3" SIUSTI_KAS=2 ./lemtis.sh idiegti lemtis.local >"$W/$1.log" 2>&1 || { cat "$W/$1.log"; echo "neįdiegta: $1"; }
@@ -60,7 +60,7 @@ zmogus naujas
 sulaukti deze1 "select count(*) from members where username = 'naujas'" 1 && sulaukti deze1 "select count(*) from rotations" 2
 ok "$(q deze1 -c "select (select count(*) from rotations), (select state from deze.me), (select count(*) from deze.passwords)")" '2|ruosiama|1' 'nauja rotacija ir naujas žmogus dėžę pasiekė patys'
 sulaukti debesis "select fresh_at is not null from deze.boxes where state = 'ruosiama'" t; ok $? 0 'debesis žino, kad dėžė turi naujausius duomenis'
-prasyti() { v "$1" "$2" "select base_ask('$M', $3)"; }
+prasyti() { v "$1" "$2" "select base_ask('$M', $3, ${4:-null})"; }
 bukle() { v "$1" "${3:-vadovas}" "select concat_ws('|', $2) from base_state('$M') s"; }
 sulaukti debesis "select can_ask from deze.boxes where mission_id = '$M'" t; ok $? 0 'debesis žino, kad dėžė supranta mygtukus'
 yra "$(prasyti debesis reg "'perimti'")$(prasyti deze1 reg "'perimti'")" denied 'be teisių perduoti misijos negalima'
@@ -97,7 +97,7 @@ echo '== Prisijungimas dėžėje per HTTPS'
 w() { curl -sk --noproxy '*' --resolve lemtis.local:14432:127.0.0.1 -o /dev/null -w '%{http_code}' "$@"; }
 A=$(sed -n 's/^ANON_KEY=//p' "$W/deze1/deze/.env"); pw=$(sed -n 's/^reg	//p' "$W/deze1/deze/paskyros.txt")
 ok "$(w -H "apikey: $A" -H 'Content-Type: application/json' -d "{\"email\":\"reg@emt.invalid\",\"password\":\"$pw\"}" 'https://lemtis.local:14432/auth/v1/token?grant_type=password')" 200 'laikinas slaptažodis tinka'
-ok "$(w https://lemtis.local:14432/app)$(w https://lemtis.local:14432/klinika)$(w https://lemtis.local:14432/config.js)" 200200200 'langai atsidaro'
+ok "$(w https://lemtis.local:14432/app)$(w https://lemtis.local:14432/klinika)$(w https://lemtis.local:14432/config.js)$(w https://lemtis.local:14432/kalbos/de/bendra.js)" 200200200200 'langai ir vertimai atsidaro'
 ok "$(w -H "Authorization: Bearer $(sed -n 's/^SERVICE_KEY=//p' "$W/deze1/deze/.env")" https://lemtis.local:14432/auth/v1/admin/users)" 403 'paskyrų administravimas per tinklą uždarytas'
 ok "$(w https://lemtis.local:14432/personalas)$(w https://lemtis.local:14432/biudzetas)" 404404 'narių kortelių ir biudžeto dėžėje nėra'
 
@@ -226,11 +226,95 @@ q debesis -c "begin; select set_config('deze.apply', 'on', true); update clinic_
 i debesis docker compose stop web >/dev/null 2>&1; prasyti deze2 vadovas "'grazinti'" >/dev/null; sleep 8
 ok "$(q deze2 -c 'select state, want from deze.me')" 'misijoje|grazinti' 'be ryšio prašymas laukia, dėžėje dirbama toliau'; skubus deze2
 i debesis docker compose start web >/dev/null 2>&1; sulaukti deze2 'select back_at is not null from deze.me' t; ok $? 0 'ryšiui grįžus misija grąžinta savaime'
-ok "$(q debesis -c "select state, back_by, want is null from deze.boxes where mission_id = '$M'")" 'grizo|Pramanytas vadovas|t' 'debesis žino, kas grąžino'
-q deze2 -c 'update deze.me set back_at = null'; sulaukti deze2 'select back_at is not null from deze.me' t; ok $? 0 'pasimetus atsakymui dėžė lieka užrakinta ir pasitikslina pati'
-yra "$(i deze2 ./lemtis.sh grazinti 2>&1)" 'Misija grąžinta' 'pakartojus grąžinimą nieko blogo nenutinka'
-yra "$(v deze2 reg "select clinic_urgent('$M', gen_random_uuid())")" mission_returned 'grąžinus dėžė užrakinta'
+ok "$(q debesis -c "select state, parts, back_by, want is null from deze.boxes where mission_id = '$M'")" 'ruosiama|{}|Pramanytas vadovas|t' 'debesis žino, kas grąžino'
+q deze2 -c "update deze.me set back = '{mis,vei,kli}'"; sulaukti deze2 "select back = '{}' and parts = '{}' from deze.me" t; ok $? 0 'pasimetus atsakymui dėžė lieka užrakinta ir pasitikslina pati'
+yra "$(i deze2 ./lemtis.sh grazinti 2>&1)" 'grąžintinos misijos nėra' 'pakartojus grąžinimą nieko blogo nenutinka'
+yra "$(v deze2 reg "select clinic_urgent('$M', gen_random_uuid())")" not_started 'grąžinus dėžė užrakinta'
 ok "$(v debesis reg "select clinic_urgent('$M', gen_random_uuid()) is not null")" t 'debesyje vėl galima dirbti'
+
+echo '== Perdavimas dalimis: tik klinika, kita lieka debesyje'
+dalis() { q "$1" -c "select parts from deze.$([ "$1" = debesis ] && echo "boxes where mission_id = '$M' and state in ('ruosiama', 'misijoje')" || echo me)"; }
+rysys() { i debesis docker compose "$1" web >/dev/null 2>&1; }   # stop – ryšio nėra, start – grįžo
+yra "$(prasyti debesis vadovas "'perimti'" "'{kli,kita}'")$(prasyti debesis vadovas "'perimti'" "'{}'")" bad_request 'nežinoma dalis nepriimama'
+prasyti debesis vadovas "'perimti'" "'{kli}'" >/dev/null; sulaukti deze2 "select parts from deze.me" '{kli}'; ok "$?$(dalis debesis)" '0{kli}' 'tam pačiam serveriui iš naujo perduota tik klinika, be naujo diegimo'
+yra "$(v debesis reg "select clinic_urgent('$M', gen_random_uuid())")" mission_at_base 'debesyje klinika užrakinta'
+ok "$(v debesis vadovas "select save_rotation('$M', null, '2027-02-01', '2027-02-10')")$(laiskas debesis Lietuvoje | grep -c ERROR)" 0 'debesyje rotacijos ir įvykių registras keičiami toliau'
+yra "$(v deze2 vadovas "select save_rotation('$M', 1, '2026-12-20', '2027-01-03')")$(laiskas deze2 Bazėje)" part_in_cloud 'serveryje neperduotos dalys tik skaitomos'
+skubus deze2; sulaukti deze2 "select (select count(*) from rotations) || '|' || (select count(*) from mission_events where subject = 'Lietuvoje')" '3|1'; ok $? 0 'debesies pakeitimai kitose dalyse serverį pasiekia, kol jis dirba klinikoje'
+issiusta deze2; ok "$(q debesis -c "select count(*) from clinic_visits where mission_id = '$M'")" "$(q deze2 -c 'select count(*) from clinic_visits')" 'serverio pacientai pasiekia debesį'
+yra "$(prasyti debesis vadovas "'grazinti'" "'{mis}'")" box_state 'neperduotos dalies grąžinti negalima'
+prasyti deze2 vadovas "'perimti'" "'{vei}'" >/dev/null; sulaukti debesis "select parts from deze.boxes where mission_id = '$M'" '{vei,kli}'; ok $? 0 'vėliau pridėta antra dalis, paprašius serveryje'
+prasyti debesis vadovas "'grazinti'" "'{kli}'" >/dev/null; sulaukti deze2 "select parts from deze.me" '{vei}'; ok "$?$(dalis debesis)" '0{vei}' 'grąžinta tik klinika'
+ok "$(v debesis reg "select clinic_urgent('$M', gen_random_uuid()) is not null")$(laiskas debesis Kitas | grep -c mission_at_base)" t1 'klinika vėl keičiama debesyje, veikla vis dar serveryje'
+yra "$(v deze2 reg "select clinic_urgent('$M', gen_random_uuid())")" part_in_cloud 'grąžinta klinika serveryje užrakinta'
+sulaukti deze2 'select count(*) from clinic_visits' "$(q debesis -c "select count(*) from clinic_visits where mission_id = '$M'")"; ok $? 0 'po grąžinimo serveris klinikos naujienas gauna iš debesies'
+ok "$(q debesis -c "select private.on_base('$M')")" t 'kol dalis serveryje, misijos uždaryti negalima'
+prasyti debesis vadovas "'grazinti'" >/dev/null; sulaukti deze2 "select state from deze.me" ruosiama; ok "$?$(q debesis -c "select private.on_base('$M')")" 0f 'grąžinus viską misiją galima uždaryti'
+sleep 5; vienodi deze2 'po grąžinimo dalimis abi pusės vienodos'
+
+echo '== Pasimeta perdavimo atsakymas'
+K=$(sed -n 3p "$W/deze2/deze/raktai/debesis"); anon() { q debesis -c 'set role anon' -c "$1"; }
+i deze2 docker compose stop siuntejas >/dev/null 2>&1
+anon "select base_start('$K', (a ->> 'p_gen')::int, a ->> 'p_version', '{mis}', a -> 'p_have') from (select '$(q deze2 -c "select deze.start_ask('{mis}')")'::jsonb a) x" >/dev/null
+ok "$(dalis debesis)$(dalis deze2)" '{mis}{}' 'debesis dalį perdavė, serveris to dar nežino'
+i deze2 docker compose start siuntejas >/dev/null 2>&1; sulaukti deze2 "select parts from deze.me" '{mis}'; ok $? 0 'susisiekęs serveris sužino, kad dalis jo'
+prasyti deze2 vadovas "'grazinti'" >/dev/null; sulaukti debesis "select state from deze.boxes where mission_id = '$M'" ruosiama
+
+echo '== Dingsta internetas, o misija neperduota'
+q debesis -c "update rotations set starts_on = private.mission_today('$M') + 2 where mission_id = '$M' and no = 1" -c "update deze.boxes set left_at = null where mission_id = '$M'"
+ok "$(bukle debesis "s ->> 'soon', s ->> 'leave_on'")" "true|$(q debesis -c "select private.mission_today('$M') + 2")" 'artėjant išvykimui debesis primena, kad misija neperduota'
+ok "$(v debesis vadovas "select x ->> 'soon' from jsonb_array_elements(base_boxes('lt-emt') -> 'boxes') x where x ->> 'mission' = '$M' and x ->> 'state' = 'ruosiama'")" true 'priminimas matomas ir serverių sąraše'
+q deze2 -c "update deze.me set left_at = null"; sulaukti deze2 "select starts_on - private.mission_today('$M') from rotations where no = 1" 2; ok "$(bukle deze2 "s ->> 'soon'")" true 'primena ir pats serveris'
+q debesis -c "update missions set stage = 'po' where id = '$M'"; ok "$(bukle debesis "s ->> 'soon'")" false 'pasibaigus misijai nebeprimenama'
+be_rysio() { q deze2 -c "update deze.me set seen_at = now() - interval '6 minutes'"; v deze2 "${2:-vadovas}" "select base_alone('$M', $1)"; }
+yra "$(v deze2 vadovas "select base_alone('$M', '{kli}')")" still_online 'kol yra ryšys, be debesies pradėti negalima'
+sulaukti deze2 "select stage from missions" po; rysys stop; sleep 3
+yra "$(be_rysio "'{kli}'" reg)" denied 'be teisių pradėti be ryšio negalima'
+be_rysio "'{mis,vei,kli}'" >/dev/null; ok "$(q deze2 -c "select state, parts, (select count(*) from deze.claims) from deze.me")" 'misijoje|{}|3' 'be ryšio serveris pradeda keisti pasirinktas dalis'
+ok "$(bukle deze2 "jsonb_array_length(s -> 'alone')")" 3 'juostai žinoma, kad pradėta be ryšio'
+skubus deze2; laiskas deze2 'Be ryšio' >/dev/null; v deze2 vadovas "select save_rotation('$M', null, '2027-03-01', '2027-03-10')" >/dev/null
+rysys start; sulaukti deze2 "select parts from deze.me" '{mis,vei,kli}'; ok $? 0 'debesyje niekas nieko nekeitė: ryšiui grįžus dalys perduotos savaime'
+issiusta deze2; ok "$(q debesis -c "select (select count(*) from rotations where mission_id = '$M' and no = 4), (select count(*) from mission_events where subject = 'Be ryšio')")" '1|1' 'be ryšio atliktas darbas pasiekė debesį'
+sleep 3; vienodi deze2 'po darbo be ryšio abi pusės vienodos'; ok "$(q debesis -c 'select count(*) from deze.set_aside')" 0 'nieko atidėti nereikėjo'
+
+echo '== Be ryšio ta pati dalis pakeista abiejose pusėse'
+darbas() { v "$1" vadovas "select job_save('$M', $2, $3, '{\"name\":\"$4\",\"daily\":true,\"at\":\"08:00\",\"at_time\":\"08:00\",\"crew\":\"b-3\"}')"; }
+grizti() { prasyti debesis vadovas "'grazinti'" >/dev/null; sulaukti debesis "select state from deze.boxes where mission_id = '$M' and state <> 'grizo'" ruosiama; sleep 5; }
+skirtumas() { # serverio ir debesies darbas nesant ryšio; $1 – kelintas kartas
+  grizti; i deze2 docker compose stop siuntejas >/dev/null 2>&1; be_rysio "'{vei,kli}'" >/dev/null
+  J=$(q deze2 -c "select id from mission_jobs order by id limit 1"); local n; n=$(q deze2 -c "select version from mission_jobs where id = '$J'")
+  darbas deze2 "'$J'" "$n" "Serverio $1" >/dev/null; darbas debesis "'$J'" "$n" "Debesies $1" >/dev/null; darbas debesis null null "Tik debesies $1" >/dev/null; darbas deze2 null null "Tik serverio $1" >/dev/null
+  laiskas deze2 "Bazės laiškas $1" >/dev/null; laiskas debesis "Lietuvos laiškas $1" >/dev/null
+  skubus deze2; skubus debesis; skubus debesis; PAC=$(($(q deze2 -c 'select count(*) from clinic_visits') + 2))
+  v deze2 eilinis "select away_start('$M', null, 'short', 'Dušas', '', 20)" >/dev/null; v debesis vadovas "select away_start('$M', 'b-3', 'short', 'Valgykla', '', 20)" >/dev/null
+  i deze2 docker compose start siuntejas >/dev/null 2>&1; }
+skirtumas 1; sulaukti debesis "select clash from deze.boxes where mission_id = '$M' and state = 'misijoje'" '{vei,kli}'; ok $? 0 'debesis pastebėjo, kad abi pusės keitė tas pačias dalis'
+yra "$(laiskas debesis Trukdau)" mission_at_base 'kol nenuspręsta, debesyje šios dalys užrakintos'
+ok "$(laiskas deze2 'Dirbama toliau' | grep -c ERROR)" 0 'serveryje dirbama toliau'
+sulaukti deze2 "select jsonb_array_length(clash) from deze.me" 2
+abu() { v "$1" vadovas "select concat_ws('|', x ->> 'both', (select string_agg(y ->> 'title', ',') from jsonb_array_elements(x -> 'rows') y where y ->> 'mine' = 'W' and y ->> 'theirs' = 'W')) from base_state('$M') s, jsonb_array_elements(s -> 'clash') x where x ->> 'part' = 'vei'"; }
+ok "$(abu debesis | grep -c 'Serverio 1')$(abu deze2 | grep -c 'Serverio 1')" 11 'abiejose pusėse matyti, kuris įrašas pakeistas dviejose vietose'
+yra "$(prasyti debesis reg "'serveris'")" denied 'be teisių nuspręsti negalima'
+prasyti debesis vadovas "'serveris'" >/dev/null; sulaukti deze2 "select parts from deze.me" '{vei,kli}'; ok $? 0 'pasirinkus serverio variantą dalys perduotos'
+issiusta deze2; sleep 3; vienodi deze2 'sujungus abi pusės vienodos'
+ok "$(q debesis -c "select (select name from mission_jobs where id = '$J'), (select count(*) from mission_jobs where name like 'Tik % 1'), (select count(*) from mission_events where subject like '%laiškas 1'), (select count(*) from away where ended_at is null and crew_id = 'b-3')")" 'Serverio 1|2|2|1' 'liko serverio variantas, nauji abiejų pusių įrašai išsaugoti'
+ok "$(q debesis -c "select count(*), count(distinct no), count(distinct unknown_no) from clinic_visits where mission_id = '$M'")" "$PAC|$PAC|$PAC" 'nė vienas pacientas nedingo, numeriai nesikartoja'
+ok "$(q debesis -c "select side, row ->> 'name' from deze.set_aside where tbl = 'mission_jobs'")" 'debesis|Debesies 1' 'debesies variantas padėtas atskirai'
+skirtumas 2; sulaukti deze2 "select jsonb_array_length(clash) from deze.me" 2
+prasyti deze2 vadovas "'debesis'" "'{vei}'" >/dev/null; sulaukti deze2 "select parts from deze.me" '{vei}'; ok "$?$(q debesis -c "select clash from deze.boxes where mission_id = '$M' and state = 'misijoje'")" '0{kli}' 'sprendimas dėl vienos dalies priimtas serveryje, kita laukia'
+prasyti deze2 vadovas "'serveris'" "'{kli}'" >/dev/null; sulaukti deze2 "select parts from deze.me" '{vei,kli}'; issiusta deze2; sleep 3; vienodi deze2 'pasirinkus debesies variantą abi pusės vienodos'
+ok "$(q debesis -c "select (select name from mission_jobs where id = '$J'), (select string_agg(side || ' ' || (row ->> 'name'), ', ') from deze.set_aside where tbl = 'mission_jobs' and row ->> 'name' like '% 2')")" 'Debesies 2|serveris Serverio 2' 'liko debesies variantas, serverio padėtas atskirai'
+
+echo '== Be ryšio perduotos dalies atsakymas pasimeta; serveris mano turintis grąžintą dalį'
+grizti; rysys stop; be_rysio "'{kli}'" >/dev/null; skubus deze2; i deze2 docker compose stop siuntejas >/dev/null 2>&1; rysys start; sleep 2
+anon "select base_claim('$K', (a ->> 'p_gen')::int, a ->> 'p_version', 'kli', (a ->> 'p_at')::timestamptz, a ->> 'p_by', a -> 'p_base', a -> 'p_mine', null) from (select '$(q deze2 -c "select deze.claim_ask('kli')")'::jsonb a) x" >/dev/null
+ok "$(dalis debesis)$(dalis deze2)" '{kli}{}' 'debesis dalį perdavė, serveris to dar nežino'
+skubus deze2; i deze2 docker compose start siuntejas >/dev/null 2>&1; sulaukti deze2 "select parts from deze.me" '{kli}'; issiusta deze2; sleep 3; vienodi deze2 'pakartotas prašymas nieko nesugadina'
+grizti; i deze2 docker compose stop siuntejas >/dev/null 2>&1; q deze2 -c "update deze.me set parts = '{kli}'"; skubus deze2; skubus debesis   # taip atrodo iš senos kopijos atkurtas serveris
+i deze2 docker compose start siuntejas >/dev/null 2>&1; sulaukti debesis "select clash from deze.boxes where mission_id = '$M' and state = 'misijoje'" '{kli}'; ok $? 0 'iš senos kopijos atkurtas serveris grąžintos dalies neperrašo, klausiama žmogaus'
+prasyti debesis vadovas "'serveris'" >/dev/null; sulaukti deze2 "select parts from deze.me" '{kli}'; issiusta deze2; sleep 3; vienodi deze2 'nusprendus abi pusės vienodos'
+yra "$(anon "select base_receive('$K', (select gen from (select $(q deze2 -c 'select gen from deze.me') gen) g), '$(q deze2 -c 'select deze.version()')', jsonb_build_array(jsonb_build_object('seq', 99999999, 'table', 'rotations', 'op', 'W', 'row', '{\"mission_id\":\"$M\"}'::jsonb)), 0, '[]')")" part_not_at_base 'debesis nepriima pakeitimų dalyje, kuri serveriui neperduota'
+grizti; v debesis vadovas "select base_lost('$M')" >/dev/null; ok "$(q debesis -c "select state from deze.boxes where mission_id = '$M' order by id desc limit 1")" grizo 'viską grąžinęs serveris atsiejamas, o ne pažymimas prarastu'
 
 echo '== Be leidimo pacientų kortelės nesiunčiamos'
 M=$M2; P=false; K=$K2
