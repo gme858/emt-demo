@@ -315,7 +315,8 @@ Bandymai: `supabase/tests/uzdarymas.sql`.
 - Pacientas be vardo gauna numerį „Nežinomas 1, 2, 3…“, misijoje jis nesikartoja (`clinic_visits.unknown_no`).
 - Įrašius gimimo datą, amžius apskaičiuojamas naršyklėje. Medikas po registracijos iškart pereina į rūšiavimą tame pačiame lange („Registruoti ir rūšiuoti“).
 - Baigdamas apsilankymą medikas pažymi MDS eilutes (`clinic_finish`): bent vieną būklę, ryšį su įvykiu ir vieną baigtį. Žymos yra kortelės duomenyse (`clinic_visits.data`, raktas `mds`), todėl su kortele keliauja ir iš misijos serverio.
-- Dienos ataskaita `klinika.html#<misija>/ataskaita/<diena>` (`clinic_report`) kaskart suskaičiuojama iš tą dieną misijos vietos laiku baigtų apsilankymų, vardų joje nėra. Mato klinikos vadovas ir valdymo grandis, tvirtina klinikos vadovas (`clinic_report_approve`); patvirtinti skaičiai lieka žurnale (`clinic_log`, `report`), pataisymas – naujas patvirtinimas su priežastimi. Eilučių numeriai kaip LEMT kortelėje, **oficiali PSO forma dar nesutikrinta**.
+- Dienos ataskaita `klinika.html#<misija>/ataskaita/<diena>` (`clinic_report`) kaskart suskaičiuojama iš tą dieną misijos vietos laiku baigtų apsilankymų, vardų joje nėra. Mato klinikos vadovas ir valdymo grandis, tvirtina klinikos vadovas (`clinic_report_approve`); patvirtinti skaičiai lieka žurnale (`clinic_log`, `report`), pataisymas – naujas patvirtinimas su priežastimi. Eilutės sutikrintos su PSO apibrėžimais (SOP 16 priedas) ir LEMT dienos ataskaitos forma (13 priedas), vertimas darbinis.
+- 17 ir 19–22 eilutės priklauso nuo misijos rinkinio (`set_clinic_mds`, žurnalo įrašas `mds_set` su diena, nuo kurios galioja): `ukr` – kaip LEMT kortelėje, `std` – bendra PSO forma, kur 17 yra hemoraginė karštligė, o 19–22 parenka EMTCC.
 - Jei iš misijos serverio kortelės į debesį nesiunčiamos, debesyje ataskaita būtų nepilna: tada ją rodyti tik serveryje.
 
 Bandymai: `supabase/tests/klinika.sql`.

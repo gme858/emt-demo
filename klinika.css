@@ -36,3 +36,5 @@ dialog.wide .in{background:var(--card)}dialog.wide .ft{position:sticky;bottom:0;
 .rt th,.rt td{padding:9px 8px;border-top:1px solid var(--line);text-align:right;vertical-align:top}.rt th:first-child{text-align:left;padding-left:0}.rt thead th{border-top:0;color:var(--mut);font-weight:600;font-size:15px}.rt tbody th{font-weight:600}.rt .sum th,.rt .sum td{border-top:2px solid var(--edge)}
 .rt .sum th,.rt .sum td{font-size:inherit}.rt .sum th{font-weight:800}
 @media(max-width:620px){.rt th,.rt td{padding-inline:4px}.tw .rt,.rt thead th{font-size:14px}}
+.defs summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;text-decoration:underline}.defs dl{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0}.defs dt{font-weight:600;margin-top:10px}.defs dd{margin:0}
+#exbox[hidden]{display:none}
