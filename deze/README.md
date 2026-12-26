@@ -8,7 +8,7 @@ LEMTis serveris misijos bazėje, veikiantis be interneto. Žmonės prie jo jungi
 
 Kiekvienu metu misiją keičia tik viena pusė:
 
-1. **Parengta.** Sistemos administratorius debesyje („Administravimas“ → „Dėžės“) paruošia dėžę misijai ir gauna kodą. `./lemtis.sh paimti` įrašo misiją į dėžę. Misija toliau keičiama debesyje, o dėžė kas minutę pati pasiima naujausią versiją.
+1. **Parengta.** Sistemos administratorius debesyje („Administravimas“ → „LEMTis dėžės“) paruošia dėžę misijai ir gauna kodą. `./lemtis.sh paimti` įrašo misiją į dėžę. Misija toliau keičiama debesyje, o dėžė kas minutę pati pasiima naujausią versiją.
 2. **Misijoje.** Išvykstant paleidžiama `./lemtis.sh perimti`. Nuo tada misija keičiama tik dėžėje. Debesyje ji matoma, bet neredaguojama.
 3. **Grąžinta.** `./lemtis.sh grazinti` išsiunčia likusius įrašus ir sulygina abi puses. Tik joms sutapus debesyje vėl galima dirbti, o dėžė užsirakina.
 
@@ -23,7 +23,7 @@ Be ryšio abi pusės rodo paskutinius gautus duomenis. Misijos, klinikos ir koma
 
 Nurodymų iš Lietuvos į bazę su patvirtinimu, kad jie gauti, dar nėra.
 
-Tame pačiame lange matyti visų dėžių būsena, paskutinis atsiliepimas ir dar neišsiųstų įrašų skaičius. Pametus dėžę, ji ten pažymima prarasta: kodas nustoja galioti, misija vėl keičiama debesyje.
+Tame pačiame lange matyti visų dėžių būsena, paskutinis atsiliepimas, dar neišsiųstų įrašų skaičius ir kiek kokios rūšies įrašų keliavo į dėžę ar iš jos (be vardų ir turinio). Pametus dėžę, ji ten pažymima prarasta: kodas nustoja galioti, misija vėl keičiama debesyje.
 
 **Kelios dėžės** gali dirbti vienu metu, jei kiekviena turi savo misiją. Dvi dėžės toje pačioje misijoje negalimos (atsarginė tik perima darbą). Komandai bendri dalykai – nariai, standartinė sudėtis, klinikos kortelės laukai – keičiami tik debesyje, todėl dėžės viena kitai netrukdo. Pakeisti kortelės laukai misijos metu galioja naujoms kortelėms, kai tik pasiekia dėžę.
 
@@ -52,7 +52,7 @@ Kad prisijungtų telefonai, vietoj `localhost` nurodykite kompiuterio vardą tin
 
 Reikia „Docker Engine“ su „compose“ ir interneto pirmam įdiegimui. `./lemtis.sh idiegti lemtis.local` (galima kelis adresus per kablelį). Įsijungus kompiuteriui viskas pasileidžia savaime.
 
-Debesyje vieną kartą paleidžiami `sql/bendra.sql` ir `sql/debesis.sql`.
+Debesyje vieną kartą paleidžiami `sql/bendra.sql`, `sql/debesis.sql` ir `sql/debesis-istorija.sql`.
 
 | Komanda | Ką daro |
 |---|---|

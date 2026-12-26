@@ -16,6 +16,7 @@ window.TEKSTAI = {
     firstTitle: 'Susikurkite savo slaptažodį', firstText: 'Sveiki, {name}. Laikiną slaptažodį pakeiskite savo.',
     newPassword: 'Naujas slaptažodis (bent 10 simbolių)', repeat: 'Pakartokite', pwShort: 'Slaptažodis turi būti bent 10 simbolių.', pwDiffer: 'Slaptažodžiai nesutampa.', pwDone: 'Slaptažodis pakeistas',
     codeTitle: 'Patvirtinkite, kad tai Jūs', codeText: 'Įveskite 6 skaitmenų kodą iš telefono programėlės.', code: '6 skaitmenų kodas', confirm: 'Patvirtinti',
+    codeWhy: 'Asmens dokumentai ir anketos atidaromi tik įvedus kodą. Kitas 10 minučių jo nebeprašysime.',
     codeLost: 'Neturite telefono? Kitas sistemos administratorius gali atstatyti Jūsų kodą.',
     enrollTitle: 'Susiekite savo telefoną', enrollText: 'Galite keisti kitų žmonių teises arba matyti jų dokumentus, todėl prisijungiant reikės ir kodo iš telefono. Tai padaroma vieną kartą.',
     enroll1: 'Telefone įsidiekite kodų programėlę, pvz., „Google Authenticator“ arba „Microsoft Authenticator“.',
@@ -26,6 +27,7 @@ window.TEKSTAI = {
 
     /* bendra */
     apps: 'Aplikacijos', home: 'Pradžia', work: 'Mano darbai', admin: 'Administravimas', changePw: 'Keisti slaptažodį', save: 'Išsaugoti', cancel: 'Atšaukti', done: 'Baigta', loading: 'Kraunama…', retry: 'Bandyti dar kartą',
+    mine: { title: 'Mano pažymėjimas', none: 'Pažymėjimas dar neišduotas', noneText: 'Kai komandos administratorius jį išduos, čia matysite abi puses.', soon: 'dar neišduotas', valid: 'Galioja iki {date}', over: 'Nebegalioja, galiojo iki {date}', front: 'Priekinė pusė', back: 'Nugarinė pusė' },
     yourApps: 'Jūsų aplikacijos', yourMissions: 'Mano misijos', missionDocs: 'Atidaryti dokumentus', onlyYours: 'Rodomos tik tos aplikacijos, kuriomis Jums leista naudotis.', building: 'Dar kuriama',
     noApps: 'Jums dar nesuteikta prieiga prie jokios aplikacijos. Kreipkitės į sistemos administratorių.',
     adminAbout: 'Žmonės, teisės, pakeitimų žurnalas', allModules: 'Visi moduliai', onlyModules: 'Tik: {list}',
@@ -33,10 +35,10 @@ window.TEKSTAI = {
     waiting: 'Laukia Jūsų', waitingCount: 'Pranešimų: {n}',
     workTitle: 'Kas laukia Jūsų', workText: 'Čia susirenka patvirtinimai, užduotys ir pranešimai iš visų aplikacijų.',
     approvals: 'Laukia mano patvirtinimo', approvalsNone: 'Patvirtinimų nėra. Jie atsiras kartu su Misijų moduliu.', tasks: 'Mano užduotys', tasksNone: 'Užduočių nėra.',
-    notices: 'Pranešimai', noticesNone: 'Naujų pranešimų nėra.', ownChange: '{who} pakeitė savo paties teises', ok: 'Susipažinau',
+    notices: 'Pranešimai', noticesNone: 'Naujų pranešimų nėra.', ownChange: '{who} pakeitė savo paties teises', viewLimit: 'Neįprastai daug atidarytų dokumentų: {who}', ok: 'Susipažinau',
 
     /* administravimas */
-    tabPeople: 'Žmonės ir teisės', tabLog: 'Pakeitimų žurnalas', tabBoxes: 'Dėžės', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
+    tabPeople: 'Žmonės ir teisės', tabLog: 'Pakeitimų žurnalas', tabBoxes: 'LEMTis dėžės', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
     edit: 'Redaguoti', org: 'Organizacija, kuriai atstovauja', noOrg: 'organizacija nenurodyta', viewAs: 'Žiūrėti šio žmogaus akimis', viewAsTitle: 'Ką mato {name}', viewAsText: 'Taip atrodo šio žmogaus pradžios langas. Pats žmogus apie tai nesužino, nieko pakeisti čia negalima.', noAppsHe: 'Šis žmogus nemato jokios aplikacijos.',
     resetPw: 'Naujas slaptažodis', resetCode: 'Atstatyti telefono kodą', turnOff: 'Išjungti prieigą', turnOn: 'Įjungti prieigą', remove: 'Ištrinti paskyrą',
     isOff: 'Prieiga išjungta', tempPw: 'Dar nesusikūrė savo slaptažodžio', adminsSystem: 'Administruoja sistemą', adminsModule: 'Administruoja: {list}', noAdmin: 'Be administratoriaus teisių',
@@ -48,12 +50,16 @@ window.TEKSTAI = {
     log: {
       right: '{target}, {module}: {from} → {to}', item_right: '{target}, {item}: {from} → {to}', sys_true: '{target}: paskirtas sistemos administratoriumi', sys_false: '{target}: nebe sistemos administratorius',
       active_true: '{target}: prieiga įjungta', active_false: '{target}: prieiga išjungta', person: '{target}: pakeisti duomenys ({change})', account_created: '{target}: sukurta paskyra', account_deleted: '{target}: ištrinta paskyra',
-      password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas', selection_setup: 'pakeisti atrankos etapai arba dokumentų sąrašas',
+      password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas', view_limit: '{target} pasiekė asmens dokumentų peržiūros ribą. Įsitikinkite, kad tai tikrai šis žmogus, o jei ne, išjunkite jo prieigą', selection_setup: 'pakeisti atrankos etapai arba dokumentų sąrašas',
     },
     boxes: {
       title: 'LEMTis dėžės', note: 'Serveriai, kurie misijos bazėje veikia be interneto. Kol misija dėžėje, čia ją galima tik peržiūrėti.', none: 'Dėžių dar nėra.', off: 'Šioje aplinkoje dėžės dar neįjungtos.',
       states: { ruosiama: 'Ruošiama', parengta: 'Parengta', misijoje: 'Misijoje', grizo: 'Grąžinta', prarasta: 'Prarasta' }, spare: 'dirba atsarginė', mission: 'Misija: {name}',
       ready: 'Parengta: dėžė pati atsinaujina, misija dar keičiama čia. Naujausi duomenys dėžėje {at}.', fresh: 'Komandos duomenys dėžėje atnaujinti {at}.',
+      syncs: 'Sinchronizavimas', syncLast: 'Paskutiniai pakeitimai {at}:', syncAll: 'Ankstesni', syncNone: 'Pakeitimų dar nekeliavo.', syncFirst: 'įrašyta visa misija', dirs: { is_dezes: 'iš dėžės', i_deze: 'į dėžę' },
+      /* rūšis: [pavadinimas, lentelės]; žurnalo įrašai atskirai nerodomi, nes jie lydi kitus pakeitimus */
+      kinds: { patients: ['nauji pacientai', ['patients']], visits: ['pacientų kortelės', ['clinic_visits']], mission: ['misijos duomenys', ['missions', 'module_items']], rotations: ['rotacijos', ['rotations']], answers: ['narių atsakymai', ['rotation_answers']], roster: ['komandos sudarymas', ['team_sheets', 'team_picks']],
+        notices: ['pranešimai', ['callouts', 'team_notices']], clinic: ['klinikos pareigos', ['clinics', 'clinic_staff']], crew: ['nariai', ['crew']], docs: ['dokumentų galiojimas', ['docs']], people: ['paskyros ir teisės', ['people']], stock: ['įrangos patikra', ['stock']], fields: ['kortelės laukai', ['templates']], comp: ['standartinė sudėtis', ['comp']], log: ['žurnalas', ['mission_log', 'clinic_log']] },
       waitingFor: 'Laukia, kol dėžėje bus įvestas kodas. Paruošta {at}.', seen: 'Paskutinį kartą atsiliepė {at}.', quiet: 'Neatsiliepia ilgiau nei 10 min.', quietNote: 'Dažniausiai tai reiškia, kad bazėje nėra interneto. Dėžė gali veikti toliau.',
       synced: 'Viskas išsiųsta.', waiting: 'Dar neišsiųsta įrašų: {n}.', patients: 'Pacientų: {n}.', back: 'Grąžinta {at}, duomenys sutapo.', lostAt: 'Pažymėta prarasta {at}. Paskutinį kartą atsiliepė: {seen}.', never: 'niekada',
       add: 'Paruošti dėžę', addTitle: 'Nauja dėžė', name: 'Dėžės pavadinimas', pick: 'Misija', pickOne: 'Pasirinkite misiją', noMissions: 'Nėra misijos, kurią būtų galima perduoti.', make: 'Gauti kodą', bad: 'Įrašykite pavadinimą ir pasirinkite misiją.',
@@ -151,6 +157,8 @@ window.TEKSTAI = {
       bad_username: 'Vartotojo vardas: 3–40 mažųjų lotyniškų raidžių, skaičių, taškų ar brūkšnelių.', bad_name: 'Įrašykite vardą ir pavardę.', bad_password: 'Slaptažodis turi būti 10–72 simbolių ir sunkiau atspėjamas.', taken: 'Toks vartotojo vardas jau yra.',
       bad_code: 'Neteisingas arba jau panaudotas kodas.', setup_done: 'Administratorius jau sukurtas. Prisijunkite.', denied: 'Šiam veiksmui teisės neturite.', self: 'Savo paskyros taip keisti negalima.', not_found: 'Tokios paskyros nebėra.',
       two_admins: 'Turi likti bent du sistemos administratoriai. Pirmiausia paskirkite kitą.', inactive: 'Pirmiausia įjunkite šio žmogaus prieigą.', is_sys: 'Pirmiausia atimkite sistemos administratoriaus teises.', other_team: 'Šis žmogus priklauso ir kitai komandai, todėl čia to padaryti negalima.', is_module_admin: 'Modulio administratoriui išimtys netaikomos.',
+      no_key: 'Šifravimo raktas neįrašytas arba netinka, todėl dokumentų dabar įkelti ir atidaryti negalima. Praneškite sistemos administratoriui.', sealed_bad: 'Šios kopijos iššifruoti nepavyko. Įkelkite ją iš naujo.',
+      cancelled: 'Kodas neįvestas, todėl neatidaryta.', fresh_code: 'Įveskite kodą iš telefono ir bandykite dar kartą.', view_limit: 'Atidarėte neįprastai daug dokumentų, todėl peržiūra laikinai sustabdyta. Bandykite po valandos. Apie tai pranešta sistemos administratoriui.',
       other: 'Nepavyko. Patikrinkite ryšį ir bandykite dar kartą.',
     },
   },

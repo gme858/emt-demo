@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Šifravimo raktas</title>
+<link rel="stylesheet" href="lemtis.css?v=4">
+<style>.key{font:700 20px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;user-select:all;padding:14px 16px;border:1.5px solid var(--edge);border-radius:10px;background:#fff}@media print{.no{display:none!important}}</style>
+</head>
+<body>
+<main style="max-width:680px">
+  <h2>Šifravimo raktas</h2>
+  <section class="box" style="display:grid;gap:14px">
+    <p>Raktas sukuriamas šiame įrenginyje ir niekur nesiunčiamas. Uždarius langą jo čia nebeliks.</p>
+    <button class="b p no" id="make" style="justify-self:start">Sukurti raktą</button>
+    <div id="out" hidden style="display:grid;gap:14px">
+      <p class="key" id="key"></p>
+      <p>Atpažinimo ženklas: <b id="mark"></b></p>
+      <div class="row no"><button class="b" id="copy">Kopijuoti</button><button class="b" id="print">Spausdinti</button></div>
+      <p><b>Praradus raktą, dokumentų atkurti neįmanoma.</b> Laikykite dvi atsargines kopijas skirtingose vietose, pavyzdžiui, atspausdintą seife ir slaptažodžių saugykloje. Nesiųskite jo laišku ar žinute.</p>
+    </div>
+  </section>
+</main>
+<script src="raktas.js?v=1"></script>
+</body>
+</html>

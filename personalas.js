@@ -7,7 +7,7 @@ const t = (key, v = {}) => esc(T(key, v)), k = (key, v) => t('kom.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
 const L = window.LAIKAS, roleName = r => T('mis.roles')[r] || r, kindName = d => T('kom.kinds')[d.kind] || d.kind;
 
-let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, cardOf = '', find = '', role = '';
+let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, cards = null, badges = null, cardOf = '', find = '', role = '';
 const open1 = () => state?.crew.find(c => c.id === location.hash.slice(1)), canEdit = () => state.level >= 2;
 
 let toastTimer = 0;
@@ -29,9 +29,10 @@ async function start() {
 async function load() {
   const next = await api.crew.list(team.id), id = location.hash.slice(1), c = next.level >= 2 && next.crew.some(c => c.id === id) ? await api.crew.card(id) : null;
   const has = next.crew.some(c => c.id === id), old = photo?.id === id ? photo : null;
-  const [f, ph, fs] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id)]) : [null, null, null];
-  state = next; if (location.hash.slice(1) !== id) return;
-  sheet = f; files = fs; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
+  const [f, ph, fs, bg] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id), api.crew.badge(id)]) : [];
+  const cs = await api.crew.badgeCards(team.id), bs = id === PRINT && cs && next.level >= 2 ? await api.crew.badges(team.id) : null; await PAZYMEJIMAS.ready();
+  state = next; cards = cs; badges = bs; if (location.hash.slice(1) !== id) return;
+  sheet = f || null; files = fs || null; badge = bg || null; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
 const quiet = () => { if (team && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
@@ -55,13 +56,13 @@ const roles = c => `${esc(roleName(c.role))}${c.also.length ? `, ${k('alsoShort'
 
 function draw() {
   const focus = document.activeElement?.dataset?.key, x = open1();
-  if (x) drawCard(x); else drawList();
+  if (x) drawCard(x); else if (onRoles()) drawRoles(); else if (onPrint()) drawPrint(); else drawList();
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 function drawList() {
   const on = state.crew.filter(c => c.active), good = on.filter(c => c.ok), rest = on.reduce((s, c) => s + todo(c).filter(d => !blocks(c).includes(d)).length, 0);
   const num = (name, n, note = '', bad) => `<div class="rot${bad ? ' lack' : ''}"><span>${name}</span><strong>${n}</strong>${note ? `<span>${note}</span>` : ''}</div>`;
-  shell(`<div class="row head"><h2 class="grow">${k('all')}</h2>${canEdit() ? `<button class="b p" data-do="add">${k('add')}</button>` : ''}</div>
+  shell(`<div class="row head"><h2 class="grow">${k('all')}</h2>${cards ? `<a class="b go" href="#${ROLES}">${k('roles.title')}</a>${canEdit() ? `<a class="b go" href="#${PRINT}">${k('print.title')}</a>` : ''}` : ''}${canEdit() ? `<button class="b p" data-do="add">${k('add')}</button>` : ''}</div>
     ${location.hash.length > 1 ? `<p class="tip warn">${k('gone')}</p>` : ''}
     <div class="rots">${num(k('members'), on.length)}${num(k('ready'), k('of', { n: good.length, all: on.length }), '', good.length < on.length)}${num(k('attention'), rest, k('attentionNote'))}</div>
     ${state.crew.length ? `<section class="box"><div class="filter"><label>${k('search')}<input class="f" type="search" id="find" autocomplete="off" value="${esc(find)}"></label>
@@ -88,6 +89,80 @@ function otherFiles(edit) {
   return `<section class="box"><div class="row" style="margin-bottom:12px"><div class="grow"><h3>${k('files.other')}</h3><p class="mut">${k('files.otherNote')}</p></div>${edit ? `<button class="b" data-do="addFile" data-key="addFile">${k('files.add')}</button>` : ''}</div>
     ${list.map(f => `<div class="li"><span class="grow"><b>${esc(f.title)}</b><span class="mut sub">${k('files.info', { date: L.show(f.at, L.HOME), by: f.by })}</span></span>${edit ? `<button class="b" data-do="dropFile" data-id="${esc(f.id)}" data-key="x${esc(f.id)}" aria-label="${k('files.remove')}: ${esc(f.title)}">${k('files.remove')}</button>` : ''}${fileRow([f], f.title)}</div>`).join('') || `<p class="mut">${k('files.none')}</p>`}</section>`;
 }
+/* pažymėjimas: tik narių, kurie dabar yra komandoje; kandidatai nario kortelės neturi */
+function badgeBox(c, edit) {
+  if (!badge || !c.active) return '';
+  const b = { ...badge, photo: photo?.data }, has = badge.code, account = badge.accounts?.find(a => a.id === badge.account);
+  return `<section class="box"><div class="row"><h3 class="grow" style="margin:0">${k('badge.title')} <span class="tag ${!has ? 'none' : badge.valid ? 'good' : ''}">${k(!has ? 'badge.none' : badge.valid ? 'badge.valid' : 'badge.over', { date: badge.until })}</span></h3>${state.level >= 3 ? `<button class="b" data-do="badgeSet" data-key="badgeSet">${k('badge.settings')}</button>` : ''}</div>
+    <div class="badges"><figure>${PAZYMEJIMAS.front(b)}<figcaption>${k('badge.front')}</figcaption></figure><figure>${PAZYMEJIMAS.back(b)}<figcaption>${k('badge.back')}</figcaption></figure></div>
+    ${!edit ? '' : `${photo?.data ? '' : `<p class="tip warn">${k('badge.needPhoto')}</p>`}<div class="row" style="justify-content:center;margin:18px 0">${photo?.data ? `<button class="b${has && badge.valid ? '' : ' p'}" data-do="badge" data-key="badge">${k(has ? 'badge.again' : 'badge.issue')}</button>` : ''}${has && badge.valid ? `<button class="b" data-do="badgePrint" data-key="badgePrint">${k('badge.print')}</button>` : ''}</div>
+    ${state.level < 3 ? '' : `<div class="li"><span class="grow"><b>${k('badge.account')}</b><span class="mut sub">${account ? k('badge.linked', { name: account.name, user: account.username }) : k('badge.unlinked')}</span></span><button class="b" data-do="account" data-key="account">${k('badge.link')}</button></div>`}`}</section>`;
+}
+function issueBadge() {
+  const c = open1(), b = badge, d = new Date(); d.setFullYear(d.getFullYear() + 2);
+  form(T(b.code ? 'kom.badge.again' : 'kom.badge.issue'), `<p>${k(b.code ? 'badge.againText' : 'badge.issueText', { name: c.name, code: b.code })}</p><label>${k('until')}<input class="f" type="date" name="until" value="${d.toLocaleDateString('lt-LT')}"></label>`, T('kom.badge.issue'), async data => {
+    if (!data.get('until')) return T('kom.needDate');
+    await api.crew.issueBadge(c.id, b.version, data.get('until')); toast(T('kom.badge.done')); await load();
+  });
+}
+function linkAccount() {
+  const c = open1(), b = badge;
+  form(T('kom.badge.account'), `<p>${k('badge.linkText', { name: c.name })}</p><label>${k('badge.pick')}<select class="f" name="user"><option value="">${k('badge.nobody')}</option>${b.accounts.map(a => `<option value="${esc(a.id)}"${a.id === b.account ? ' selected' : ''}>${esc(a.name)} (${esc(a.username)})</option>`).join('')}</select></label>`, T('save'), async data => {
+    await api.crew.account(c.id, b.account, data.get('user') || null); toast(T('saved')); await load();
+  });
+}
+function badgeSettings() {
+  const b = cards, area = (name, rows, max) => `<label>${k('badge.' + name)}<textarea class="f" name="${name}" rows="${rows}" maxlength="${max}" style="height:auto;padding:12px 14px">${esc(b[name])}</textarea></label><p class="mut">${k(`badge.${name}Note`)}</p>`;
+  form(T('kom.badge.settings'), area('contact', 3, 160) + area('emergency', 2, 80), T('save'), async data => {
+    const v = name => data.get(name).replace(/\r/g, '').trim();
+    await api.crew.badgeContact(team.id, b.version, v('contact'), v('emergency')); toast(T('saved')); await load();
+  });
+}
+/* kiekviena pusė spausdinama atskirame lape: priekinė, po jos nugarinė. make(wide) grąžina visų lapų vaizdą */
+let wide = false;
+async function printCards(make) {
+  const box = $('print'); box.innerHTML = await make(wide);
+  const loaded = [...box.querySelectorAll('image')].map(x => new Promise(yes => { x.onload = x.onerror = yes; }));
+  await Promise.race([Promise.all(loaded), new Promise(yes => setTimeout(yes, 3000))]);
+  document.body.classList.add('printing'); setTimeout(() => print(), 300);
+}
+/* prieš spausdinant pasirenkama kryptis; sample(wide) – pavyzdys lange */
+function askPrint(title, count, sample, make) {
+  form(title, `<fieldset class="doc"><legend>${k('print.way')}</legend><div class="ways">${[false, true].map(w => `<label><input type="radio" name="wide" value="${w ? 1 : ''}"${w === wide ? ' checked' : ''}><span>${k(w ? 'print.wide' : 'print.tall')}</span>${sample(w)}</label>`).join('')}</div></fieldset><p class="mut">${k('print.sheets', { n: count * 2 })}</p>`, T('kom.badge.print'), async data => { wide = !!data.get('wide'); await printCards(make); });
+}
+const bothSides = (b, w) => PAZYMEJIMAS.front(b, w) + PAZYMEJIMAS.back(b, w), roleSides = (r, w) => PAZYMEJIMAS.roleFront(r, cards, w) + PAZYMEJIMAS.roleBack(cards, w);
+function printBadge() { const b = { ...badge, photo: photo.data }; askPrint(T('kom.badge.title'), 1, w => PAZYMEJIMAS.front(b, w), w => bothSides(b, w)); }
+
+/* visų narių pažymėjimų spausdinimas; off – nuimti varnele, withRole – kartu ir rolės kortelė pagal pagrindines pareigas */
+const PRINT = 'spausdinti', onPrint = () => location.hash === '#' + PRINT && cards && canEdit(), off = new Set(); let withRole = false;
+const canPrint = b => b.valid && b.has_photo, chosen = () => badges.filter(b => canPrint(b) && !off.has(b.id));
+function drawPrint() {
+  const why = b => !b.has_photo ? 'print.noPhoto' : !b.code ? 'badge.none' : 'badge.over', list = badges && [...badges].sort((a, b) => canPrint(b) - canPrint(a) || a.name.localeCompare(b.name, 'lt')), can = badges?.filter(canPrint).length, n = badges && chosen().length;
+  shell(`<a class="back" href="#">← ${k('all')}</a><div class="row head"><h2 class="grow">${k('print.title')}</h2></div>
+    ${!badges ? `<p class="mut">${t('loading')}</p>` : `<section class="box"><p>${k('print.text')}</p>
+      <label class="tick" style="margin:14px 0"><input type="checkbox" id="withRole"${withRole ? ' checked' : ''}><span>${k('print.withRole')}</span></label>
+      <div class="row"><button class="b p" data-do="printAll" data-key="printAll"${n ? '' : ' disabled'}>${k('print.go', { n, all: can })}</button>${can ? `<button class="b" data-do="printPick" data-key="printPick">${k(n ? 'print.nobody' : 'print.everybody')}</button>` : ''}</div></section>
+    <section class="box">${list.map(b => canPrint(b) ? `<label class="li pick"><input type="checkbox" data-print="${esc(b.id)}" data-key="k${esc(b.id)}"${off.has(b.id) ? '' : ' checked'}><span class="grow"><b>${esc(b.name)}</b><span class="mut sub">${esc(roleName(b.role))} · ${esc(b.code)}</span></span><span class="tag good">${k('badge.valid', { date: b.until })}</span></label>`
+      : `<div class="li"><span class="grow"><b>${esc(b.name)}</b><span class="mut sub">${esc(roleName(b.role))}</span></span><span class="tag">${k(why(b), { date: b.until })}</span><a class="b go" href="#${esc(b.id)}" aria-label="${k('print.open')}: ${esc(b.name)}">${k('print.open')}</a></div>`).join('') || `<p class="mut">${k('none')}</p>`}</section>`}`);
+}
+function printAll() {
+  const list = chosen(), first = list[0], role = withRole; let got = null;
+  askPrint(T('kom.print.title'), list.length * (role ? 2 : 1), w => PAZYMEJIMAS.front({ ...first, photo: '' }, w), async w => {
+    /* nuotraukos siunčiamos po kelias, kad didelės komandos kortelės neapkrautų ryšio viena užklausa */
+    if (!got) { const all = []; for (let i = 0; i < list.length; i += 4) all.push(...await Promise.all(list.slice(i, i + 4).map(async b => ({ ...b, photo: (await api.crew.photo(b.id, 0)).data })))); got = all; }
+    return got.map(b => bothSides(b, w) + (role ? roleSides(b.role, w) : '')).join('');
+  });
+}
+/* misijos rolių kortelės: bendros visai komandai, asmens duomenų jose nėra */
+const ROLES = 'roliu-korteles', onRoles = () => location.hash === '#' + ROLES && cards;
+function drawRoles() {
+  shell(`<a class="back" href="#">← ${k('all')}</a><div class="row head"><h2 class="grow">${k('roles.title')}</h2>${state.level >= 3 ? `<button class="b" data-do="badgeSet" data-key="badgeSet">${k('badge.settings')}</button>` : ''}</div>
+    <p class="mut">${k('roles.text')}</p>${cards.contact && cards.emergency ? '' : `<p class="tip warn">${k('roles.empty')}</p>`}
+    <section class="box"><div class="row"><h3 class="grow" style="margin:0">${k('roles.back')}</h3><button class="b p" data-do="rolePrint" data-key="rolePrint">${k('roles.printAll', { n: state.roles.length })}</button></div><div class="badges"><figure>${PAZYMEJIMAS.roleBack(cards)}</figure></div></section>
+    <section class="box"><h3>${k('roles.front')}</h3><div class="badges many">${state.roles.map(r => `<figure>${PAZYMEJIMAS.roleFront(r, cards)}<figcaption>${esc(roleName(r))}</figcaption><button class="b" data-do="rolePrint" data-role="${esc(r)}" data-key="p${esc(r)}" aria-label="${k('badge.print')}: ${esc(roleName(r))}">${k('badge.print')}</button></figure>`).join('')}</div></section>`);
+}
+function printRoles(b) { const list = b.dataset.role ? [b.dataset.role] : state.roles; askPrint(T('kom.roles.title'), list.length, w => PAZYMEJIMAS.roleFront(list[0], cards, w), w => list.map(r => roleSides(r, w)).join('')); }
+addEventListener('afterprint', () => { document.body.classList.remove('printing'); $('print').innerHTML = ''; });
 function drawCard(c) {
   const edit = canEdit(), bad = blocks(c), soon = todo(c).filter(d => !bad.includes(d) && d.state === 'baigiasi'), v = cardOf === c.id ? card.data.card : null;
   const list = a => a.map(d => kindName(d).toLowerCase()).join(', '), row = f => `<dt>${esc(T('kom.fields')[f])}</dt><dd${v[f] ? '' : ' class="mut"'}>${v[f] ? link(f, v[f]) : k('empty')}</dd>`;
@@ -96,7 +171,8 @@ function drawCard(c) {
     <section class="box can${!c.active ? '' : c.ok ? ' yes' : ' no'}"><h3>${!c.active ? k('off') : c.ok ? k('can') : k('cannot')}</h3>${c.active && bad.length ? `<p>${k('why', { list: list(bad) })}</p>` : ''}${c.active && soon.length ? `<p>${k('soon', { list: list(soon) })}</p>` : ''}</section>
     <section class="box"><h3>${k('docs')}</h3><p class="mut" style="margin:-6px 0 8px">${k('docsNote')}</p>${c.docs.map(d => `<div class="li"><span class="grow"><b>${esc(kindName(d))}</b>${d.travel ? ` <span class="mut">${k('must')}</span>` : ''}<span class="mut sub">${d.checked ? k('checked', { date: d.checked, by: d.by }) : ''}</span></span><span class="tag ${{ good: 'good', soon: 'soon', bad: '', none: 'none' }[tone(d)]}">${esc(stateText(d))}</span>${edit ? `<button class="b" data-do="doc" data-kind="${d.kind}" data-key="d${d.kind}" aria-label="${k('mark')}: ${esc(kindName(d))}">${k('mark')}</button>` : ''}${fileRow(filesOf(d.kind), kindName(d))}</div>`).join('')}</section>
     ${otherFiles(edit)}
-    ${sheet && (sheet.parts || sheet.see_health) ? `<section class="box"><h3>${t('ank.title')}</h3><div class="row"><p class="grow mut">${t('ank.checked', { date: sheet.checked })}</p><button class="b" data-do="sheet" data-key="sheet">${t('ank.open')}</button></div></section>` : ''}
+    ${badgeBox(c, edit)}
+    ${sheet && (sheet.answers || (sheet.health && sheet.see_health)) ? `<section class="box"><h3>${t('ank.title')}</h3><div class="row"><p class="grow mut">${t('ank.checked', { date: sheet.checked })}</p><button class="b" data-do="sheet" data-key="sheet">${t('ank.open')}</button></div></section>` : ''}
     ${!edit ? `<p class="tip">${k('hidden')}</p>` : !v ? `<p class="mut">${t('loading')}</p>` : `<section class="box"><h3>${k('contacts')}</h3><dl>${['phone', 'email', 'workplace', 'position', 'langs', 'licence_no'].map(row).join('')}</dl></section>
     <section class="box"><h3>${k('kin')}</h3><p class="mut" style="margin:-6px 0 12px">${k('kinNote')}</p><div class="kins">${[1, 2].map(n => v[`kin${n}_name`] || v[`kin${n}_phone`] || n === 1 ? `<dl>${['name', 'rel', 'phone'].map(f => row(`kin${n}_${f}`)).join('')}</dl>` : '').join('')}</div></section>
     <section class="box"><h3>${k('log')}</h3><p class="mut" style="margin:-6px 0 10px">${k('logNote')}</p>${card.log.map(r => `<div class="li"><span class="mut when">${esc(L.show(r.at, L.HOME))}</span><span class="grow"><b>${esc(r.by || T('kom.system'))}</b> ${esc(logText(r))}</span></div>`).join('')}</section>`}`);
@@ -104,9 +180,12 @@ function drawCard(c) {
 const link = (f, v) => f === 'email' ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : f.endsWith('phone') ? `<a href="tel:${esc(v.replace(/[^+\d]/g, ''))}">${esc(v)}</a>` : esc(v);
 function logText({ action, detail: d }) {
   if (action === 'doc') return T('kom.logs.' + (d.until ? 'docUntil' : 'doc'), { kind: kindName(d), date: d.until });
+  if (action === 'form_open') return T('kom.logs.form_open');
   if (action.startsWith('file')) return T('kom.logs.' + action, { kind: d.kind ? kindName(d) : d.title });
   const w = key => T('kom.logWhat.' + key, key === 'role' ? { from: roleName(d.role.from), to: roleName(d.role.to) } : {});
   if (action === 'edited' && Object.keys(d).length === 1 && 'active' in d) return w(d.active ? 'on' : 'off');
+  if ('badge' in d) return T('kom.logs.badge', { date: d.badge });
+  if ('account' in d) return T('kom.logs.' + (d.account ? 'account' : 'accountOff'));
   if ('photo' in d) return w(d.photo ? 'photo' : 'photoOff');
   const what = Object.keys(d).flatMap(key => key === 'card' ? [...new Set(d.card.map(f => T('kom.logFields')[f]))] : key === 'active' ? w(d.active ? 'on' : 'off') : w(key));
   return T('kom.logs.' + action, { what: what.join(', ') });
@@ -164,7 +243,10 @@ function dropFile(b) {
 }
 /* nuotrauka parodoma lange, PDF atidaromas naujame skirtuke; į kompiuterį niekas neišsaugoma */
 async function openFile(b) {
-  const f = files.files.find(x => x.id === b.dataset.id), tab = f.type === 'application/pdf' ? window.open('', '_blank') : null; b.disabled = true;
+  const f = files.files.find(x => x.id === b.dataset.id);
+  /* kodo paprašoma prieš atidarant skirtuką, kad langas liktų matomas */
+  if (!await api.code.fresh()) try { await window.KODAS(); } catch { return; }
+  const tab = f.type === 'application/pdf' ? window.open('', '_blank') : null; b.disabled = true;
   try {
     const r = await api.crew.file(f.id);
     if (r.type.startsWith('image/')) {
@@ -231,22 +313,26 @@ function removePhoto() {
   form(T('kom.photo.sure'), `<p>${k('photo.sureText', { name: c.name })}</p>`, T('kom.photo.remove'), async () => { await api.crew.savePhoto(c.id, version, null); toast(T('saved')); await load(); });
 }
 
-function showSheet() {
+async function showSheet(b) {
+  const c = open1(), f = sheet; b.disabled = true;
+  try { f.parts = f.answers ? await api.form.parts(c.id) : []; } catch (e) { console.warn(e); b.disabled = false; if (e.code !== 'cancelled') toast(errT(e)); return; }
+  b.disabled = false; if (open1()?.id !== c.id) return;
   dlg.className = 'wide';
-  dlg.innerHTML = `<div class="in"><h2>${t('ank.title')}: ${esc(open1().name)}</h2><div class="sheet">${window.ANKETA.view(sheet)}</div><p class="err" id="derr" role="alert" hidden></p><div class="ft"><button class="b p" data-do="close">${t('done')}</button></div></div>`;
+  dlg.innerHTML = `<div class="in"><h2>${t('ank.title')}: ${esc(c.name)}</h2><div class="sheet">${window.ANKETA.view(f)}</div><p class="err" id="derr" role="alert" hidden></p><div class="ft"><button class="b p" data-do="close">${t('done')}</button></div></div>`;
   dlg.showModal(); dlg.scrollTop = 0;
 }
 
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
+  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => e.code === 'cancelled' || toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, rolePrint: printRoles, printAll, printPick: () => { const n = chosen().length; off.clear(); if (n) for (const b of badges) off.add(b.id); draw(); }, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });
+addEventListener('change', e => { const id = e.target.dataset.print; if (id) off[e.target.checked ? 'delete' : 'add'](id); else if (e.target.id === 'withRole') withRole = e.target.checked; else return; draw(); });
 addEventListener('input', e => { if (e.target.id === 'find') find = e.target.value; else if (e.target.id === 'role') role = e.target.value; else return; $('rows').innerHTML = rows(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; photo = null; files = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
+addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; photo = null; files = null; badge = null; badges = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
 addEventListener('focus', () => { if (document.activeElement?.id !== 'find') quiet(); }); addEventListener('online', quiet);
 start();
 })();

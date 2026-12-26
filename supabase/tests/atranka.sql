@@ -12,10 +12,12 @@ begin
   return u;
 end $$;
 create function bandymas.id(vardas text) returns uuid language sql security definer as $$ select user_id from public.members where username = vardas $$;
-create function bandymas.kaip(vardas text, kodas boolean default true) returns void language plpgsql as $$
+-- pries: prieš kiek minučių įvestas kodas iš telefono
+create function bandymas.kaip(vardas text, kodas boolean default true, pries integer default 0) returns void language plpgsql as $$
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', bandymas.id(vardas), 'role', 'authenticated', 'aal', case when kodas then 'aal2' else 'aal1' end)::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', bandymas.id(vardas), 'role', 'authenticated', 'aal', case when kodas then 'aal2' else 'aal1' end,
+    'amr', case when kodas then jsonb_build_array(jsonb_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint - pries * 60)) end)::text, true);
   set local role authenticated;
 end $$;
 create function bandymas.lygu(gauta anyelement, laukta anyelement, kas text) returns void language plpgsql as $$
@@ -41,7 +43,13 @@ insert into public.teams (id, name) values ('kita', 'Kita komanda');
 select bandymas.zmogus('b.veda', '{"atr":2}'), bandymas.zmogus('b.nustato', '{"atr":3}'), bandymas.zmogus('b.mato', '{"atr":1}'), bandymas.zmogus('b.kom', '{"kom":3}'), bandymas.zmogus('b.kitas', '{"atr":3}', false, 'kita');
 create function bandymas.dok(rusis text) returns jsonb language sql as $$ select d from jsonb_array_elements(public.candidate_card(bandymas.g('k')) -> 'docs') d where d ->> 'id' = rusis $$;
 create function bandymas.mano(rusis text) returns jsonb language sql as $$ select d from jsonb_array_elements(public.my_selection() -> 'docs') d where d ->> 'id' = rusis $$;
-create function bandymas.pdf() returns text language sql as $$ select encode(convert_to('%PDF-1.4 pramanytas', 'UTF8'), 'base64') $$;
+-- Vietoj funkcijos „saugykla“: tokia pati įrašo pradžia, tik turinys neužšifruotas (raktas bandymams neduodamas)
+create function bandymas.uz(rusis text, turinys text) returns bytea language sql as $$ select convert_to('LXS1rakt' || rusis || repeat('0', 28) || turinys, 'UTF8') $$;
+create function bandymas.at(b64 text) returns text language sql as $$ select convert_from(substring(decode(b64, 'base64') from 38), 'UTF8') $$;
+create function bandymas.pdf() returns text language sql as $$ select encode(bandymas.uz('p', '%PDF-1.4 pramanytas'), 'base64') $$;
+create function bandymas.irasyti(u uuid, v integer, c jsonb, s boolean) returns integer language sql security definer as $$
+  select public.store_form(u, v, c -> 'open', encode(bandymas.uz('g', c ->> 'data'), 'base64'), encode(bandymas.uz('h', c ->> 'health'), 'base64'), s) $$;
+create function bandymas.save_my_form(v integer, a jsonb, s boolean) returns integer language sql as $$ select bandymas.irasyti(auth.uid(), v, public.check_my_form(v, a, s), s) $$;
 create function bandymas.maisa(r text) returns text language sql as $$ select encode(sha256(convert_to(r, 'UTF8')), 'hex') $$;
 create function bandymas.jungiasi(raktas text, vardas text) returns void language plpgsql as $$
 begin
@@ -115,7 +123,7 @@ select public.send_my_doc('licencija', 0, ' MPL-0001 ', null, '', '');
 select bandymas.draudziama($$select public.send_my_doc('pasas', 0, '', '2035-01-01', 'p.pdf', bandymas.pdf())$$, 'conflict', 'pasikartojanti uzklausa neperraso');
 select bandymas.draudziama($$select public.candidate_file(bandymas.g('k'), 'pasas')$$, 'denied', 'kandidatas failu funkcijos nekviecia');
 select bandymas.kaip('b.veda');
-select bandymas.lygu(convert_from(decode(public.candidate_file(bandymas.g('k'), 'pasas') ->> 'data', 'base64'), 'UTF8'), '%PDF-1.4 pramanytas', 'tikrintojas atidaro faila');
+select bandymas.lygu(bandymas.at(public.candidate_file(bandymas.g('k'), 'pasas') ->> 'data'), '%PDF-1.4 pramanytas', 'tikrintojas atidaro faila');
 select bandymas.lygu(public.candidate_card(bandymas.g('k')) #>> '{log,0,action}', 'viewed', 'atidarymas irasytas i zurnala');
 select bandymas.draudziama($$select public.check_candidate_doc(bandymas.g('k'), 'pasas', 1, false, null, '')$$, 'need_comment', 'grazinant butina paaiskinti');
 select public.check_candidate_doc(bandymas.g('k'), 'pasas', 1, false, null, 'Neryški nuotrauka');
@@ -185,41 +193,45 @@ select bandymas.draudziama($$select public.candidate_form(bandymas.g('k'))$$, 'n
 select bandymas.kaip('b.kandidatas', false);
 select bandymas.lygu(public.my_form() #>> '{start,phone}' || (public.my_form() ->> 'version'), '+370 600 000010', 'telefonas pasiulomas is kandidato duomenu');
 select bandymas.lygu(public.my_form()::text ~ 'Slapta pastaba', false, 'vidine pastaba i anketa nepatenka');
-select bandymas.lygu(public.save_my_form(0, '{"ak": "1", "nesamas": "x"}', false), 1, 'juodrastis issaugomas be privalomu');
-select bandymas.lygu(public.my_form() -> 'answers', '{"ak": "1"}'::jsonb, 'nezinomi laukai atmetami');
-select bandymas.draudziama($$select public.save_my_form(1, '{"ak": "1"}', true)$$, 'form_lack', 'nebaigtos nepateikia');
-select bandymas.draudziama($$select public.save_my_form(0, '{}', false)$$, 'conflict', 'senas langas neperraso');
-select bandymas.draudziama($$select public.save_my_form(1, bandymas.atsakymai('{"ugis": "aukstas"}'), false)$$, 'bad_number', 'skaicius');
-select bandymas.draudziama($$select public.save_my_form(1, bandymas.atsakymai('{"tikr_data": "2026-02-31"}'), false)$$, 'bad_date', 'data');
-select bandymas.draudziama($$select public.save_my_form(1, bandymas.atsakymai('{"kraujas": "Z"}'), false)$$, 'bad_request', 'tik is saraso');
-select bandymas.draudziama($$select public.save_my_form(1, bandymas.atsakymai('{"vair": ["B", "Z"]}'), false)$$, 'bad_request', 'tik is saraso, keli');
-select bandymas.draudziama($$select public.save_my_form(1, bandymas.atsakymai('{"mob": "abc"}'), false)$$, 'bad_phone', 'telefonas');
-select public.save_my_form(1, bandymas.atsakymai(), true);
+select bandymas.lygu(bandymas.save_my_form(0, '{"ak": "1", "nesamas": "x"}', false), 1, 'juodrastis issaugomas be privalomu');
+select bandymas.lygu(bandymas.at(public.my_form() ->> 'sealed')::jsonb, '{"ak": "1"}'::jsonb, 'nezinomi laukai atmetami');
+select bandymas.draudziama($$select bandymas.save_my_form(1, '{"ak": "1"}', true)$$, 'form_lack', 'nebaigtos nepateikia');
+select bandymas.draudziama($$select bandymas.save_my_form(0, '{}', false)$$, 'conflict', 'senas langas neperraso');
+select bandymas.draudziama($$select bandymas.save_my_form(1, bandymas.atsakymai('{"ugis": "aukstas"}'), false)$$, 'bad_number', 'skaicius');
+select bandymas.draudziama($$select bandymas.save_my_form(1, bandymas.atsakymai('{"tikr_data": "2026-02-31"}'), false)$$, 'bad_date', 'data');
+select bandymas.draudziama($$select bandymas.save_my_form(1, bandymas.atsakymai('{"kraujas": "Z"}'), false)$$, 'bad_request', 'tik is saraso');
+select bandymas.draudziama($$select bandymas.save_my_form(1, bandymas.atsakymai('{"vair": ["B", "Z"]}'), false)$$, 'bad_request', 'tik is saraso, keli');
+select bandymas.draudziama($$select bandymas.save_my_form(1, bandymas.atsakymai('{"mob": "abc"}'), false)$$, 'bad_phone', 'telefonas');
+select bandymas.save_my_form(1, bandymas.atsakymai(), true);
 reset role;
-select bandymas.lygu((select data ? 'alergijos' or data ? 'kraujas' from public.member_forms), false, 'sveikata saugoma atskirai');
+select bandymas.lygu((select bandymas.at(encode(sealed, 'base64')) ~ 'alergij|kraujas' from public.member_forms), false, 'sveikata saugoma atskirai');
+select bandymas.lygu((select data::text ~ 'X ak|X adresas|alergij' from public.member_forms), false, 'nesifruoti lieka tik nario kortelei skirti atsakymai');
 select bandymas.kaip('b.veda');
 select bandymas.lygu(public.candidate_form(bandymas.g('k')) ->> 'status', 'sent', 'vedantis mato pateikta anketa');
-select bandymas.lygu(public.candidate_form(bandymas.g('k'))::text ~ 'Slapta alergija', false, 'vedantis sveikatos nemato');
+select bandymas.lygu(public.candidate_form(bandymas.g('k')) ? 'sealed_health' or bandymas.at(public.candidate_form(bandymas.g('k')) ->> 'sealed') ~ 'Slapta alergija', false, 'vedantis sveikatos nemato');
 insert into bandymas.k select 'f', public.candidate_form(bandymas.g('k')) ->> 'id';
 select bandymas.draudziama($$select public.form_health(bandymas.g('f')::uuid)$$, 'denied', 'vedantis sveikatos neatidaro');
+select bandymas.draudziama($$select public.store_form(auth.uid(), 1, '{}', null, null, true)$$, 'permission denied', 'irasyti aplenkiant patikra negalima');
 select bandymas.draudziama($$select count(*) from public.member_forms$$, 'permission', 'lentele tiesiogiai neskaitoma');
 select bandymas.draudziama($$select public.check_form(bandymas.g('k'), 2, false, ' ')$$, 'need_comment', 'grazinant anketa butina paaiskinti');
 select public.check_form(bandymas.g('k'), 2, false, 'Patikslinkite');
 select bandymas.kaip('b.kandidatas', false);
 select bandymas.lygu(public.my_selection() ->> 'form_comment', 'Patikslinkite', 'kandidatas mato anketos pastaba');
-select public.save_my_form(3, bandymas.atsakymai(), true);
+select bandymas.save_my_form(3, bandymas.atsakymai(), true);
 select bandymas.kaip('b.svk', false);
 select bandymas.draudziama($$select public.form_health(bandymas.g('f')::uuid)$$, 'denied', 'sveikatai butinas telefono kodas');
+select bandymas.kaip('b.svk', true, 11);
+select bandymas.draudziama($$select public.form_health(bandymas.g('f')::uuid)$$, 'fresh_code', 'sveikatai reikia ka tik ivesto kodo');
 select bandymas.kaip('b.svk2');
 select bandymas.draudziama($$select public.form_health(bandymas.g('f')::uuid)$$, 'denied', 'kita komanda sveikatos nemato');
 select bandymas.kaip('b.svk');
-select bandymas.lygu(public.form_health(bandymas.g('f')::uuid)::text ~ 'Slapta alergija', true, 'turintis teise sveikata mato');
-select bandymas.lygu(public.form_health(bandymas.g('f')::uuid)::text ~ 'X adresas', false, 'su sveikata bendra dalis neatiduodama');
+select bandymas.lygu(bandymas.at(public.form_health(bandymas.g('f')::uuid) ->> 'sealed_health') ~ 'Slapta alergija', true, 'turintis teise sveikata mato');
+select bandymas.lygu((public.form_health(bandymas.g('f')::uuid) -> 'parts')::text ~ 'adresas', false, 'su sveikata bendra dalis neatiduodama');
 select bandymas.draudziama($$select public.candidate_form(bandymas.g('k'))$$, 'denied', 'sveikatos teise atrankos neatveria');
 select bandymas.kaip('b.nustato');
 insert into bandymas.k select 's2', public.selection_list('lt-emt') ->> 'setup';
 select public.save_selection('lt-emt', bandymas.g('s2')::jsonb, jsonb_set(bandymas.g('s2')::jsonb, '{form,sections,7,health}', 'false'));
-select bandymas.lygu(public.candidate_form(bandymas.g('k'))::text ~ 'Slapta alergija', false, 'pakeitus zyma ankstesni sveikatos atsakymai neatsiveria');
+select bandymas.lygu(public.candidate_form(bandymas.g('k')) ? 'sealed_health' or bandymas.at(public.candidate_form(bandymas.g('k')) ->> 'sealed') ~ 'Slapta alergija', false, 'pakeitus zyma ankstesni sveikatos atsakymai neatsiveria');
 select public.save_selection('lt-emt', public.selection_list('lt-emt') -> 'setup', bandymas.g('s2')::jsonb);
 select bandymas.draudziama($$select public.save_selection('lt-emt', bandymas.g('s2')::jsonb, jsonb_set(bandymas.g('s2')::jsonb, '{form,sections,7,fields,2,map}', '"langs"'))$$, 'bad_request', 'sveikata i kortele neperkeliama');
 select bandymas.draudziama($$select public.save_selection('lt-emt', bandymas.g('s2')::jsonb, jsonb_set(bandymas.g('s2')::jsonb, '{form,sections,0,fields,1,map}', '"phone"'))$$, 'bad_map', 'ta pati kortelės lauka pildo vienas klausimas');
@@ -233,7 +245,8 @@ select bandymas.kaip('b.veda');
 select bandymas.lygu(jsonb_path_exists(public.candidate_card(bandymas.g('k')) -> 'log', '$[*] ? (@.action == "health_viewed" && @.by == "b.svk")'), true, 'sveikatos atidarymas zurnale');
 select public.check_form(bandymas.g('k'), 4, true, '');
 select bandymas.kaip('b.kandidatas', false);
-select bandymas.draudziama($$select public.save_my_form(5, bandymas.atsakymai(), true)$$, 'conflict', 'priimtos anketos kandidatas nekeicia');
+select bandymas.draudziama($$select bandymas.save_my_form(5, bandymas.atsakymai(), true)$$, 'conflict', 'priimtos anketos kandidatas nekeicia');
+select bandymas.lygu(coalesce(public.my_form() ->> 'sealed', public.my_form() ->> 'sealed_health', ''), '', 'priimtos anketos atsakymu kandidatas nebemato');
 
 -- 7. Tapimas nariu
 select bandymas.kaip('b.veda');
@@ -242,7 +255,7 @@ select public.set_candidate_stage(bandymas.g('k'), 'anketa', 'tvirtinimas');
 select bandymas.draudziama($$select public.make_member(bandymas.g('k'), '', '2026-01-01')$$, 'need_approval', 'butina nurodyti, kas patvirtino');
 reset role;
 update public.selection_setup set data = data || '{"keep": true}' where team_id = 'lt-emt';
-update public.candidate_docs set file = '%PDF-1.4 paso', file_name = 'p2.pdf', file_type = 'application/pdf' where candidate_id = bandymas.g('k') and doc = 'pasas';
+update public.candidate_docs set file = bandymas.uz('p', 'paso'), file_name = 'p2.pdf', file_type = 'application/pdf' where candidate_id = bandymas.g('k') and doc = 'pasas';
 select bandymas.kaip('b.veda');
 insert into bandymas.k select 'n', public.make_member(bandymas.g('k'), 'Direktorius, Nr. 1', '2026-01-01');
 select bandymas.draudziama($$select public.make_member(bandymas.g('k'), 'Direktorius', '2026-01-01')$$, 'conflict', 'antra karta nario nesukuria');
@@ -250,7 +263,12 @@ select bandymas.draudziama($$update public.candidate_log set by_name = 'x'$$, 'p
 select bandymas.kaip('b.kom');
 select bandymas.lygu(public.crew_card(bandymas.g('n')) -> 'data' -> 'card', '{"phone": "+370 600 00077", "email": "b@example.com", "workplace": "X darboviete", "position": "X pareigos", "licence_no": "MPL-0001", "kin1_name": "X a1_v", "kin1_rel": "X a1_k", "kin1_phone": "+370 600 00077", "kin2_name": "X a2_v", "kin2_rel": "X a2_k", "kin2_phone": "+370 600 00077"}'::jsonb, 'kontaktai, artimieji ir licencijos numeris perkelti, vidine pastaba ne');
 select bandymas.lygu((select string_agg((f ->> 'kind') || ' ' || (f ->> 'name') || ' ' || (f ->> 'by'), ', ') from jsonb_array_elements(public.crew_file_list(bandymas.g('n')) -> 'files') f), 'pasas p2.pdf B Kandidatas', 'paso kopija perejo i nario kortele');
-select bandymas.lygu(public.crew_form(bandymas.g('n'))::text ~ 'X ak' and public.crew_form(bandymas.g('n'))::text !~ 'Slapta alergija', true, 'nario anketa matoma be sveikatos');
+select bandymas.lygu(public.crew_form(bandymas.g('n'))::text ~ 'X ak|Slapta alergija', false, 'korteleje anketos atsakymu nera');
+select bandymas.lygu(bandymas.at(public.crew_form_parts(bandymas.g('n')) ->> 'sealed') ~ 'X ak' and not public.crew_form_parts(bandymas.g('n')) ? 'sealed_health', true, 'nario anketa matoma be sveikatos');
+select bandymas.lygu(public.crew_card(bandymas.g('n')) #>> '{log,0,action}', 'form_open', 'anketos atidarymas zurnale');
+select bandymas.kaip('b.kom', true, 11);
+select bandymas.draudziama($$select public.crew_form_parts(bandymas.g('n'))$$, 'fresh_code', 'anketai reikia ka tik ivesto kodo');
+select bandymas.kaip('b.kom');
 select bandymas.draudziama($$select public.form_health(bandymas.g('f')::uuid)$$, 'denied', 'Personalo administratorius sveikatos nemato');
 select bandymas.lygu((select string_agg((d ->> 'kind') || ' ' || coalesce(d ->> 'until', '-'), ', ' order by d ->> 'kind') from jsonb_array_elements(public.crew_list('lt-emt') -> 'crew') c, jsonb_array_elements(c -> 'docs') d where c ->> 'id' = bandymas.g('n') and d ->> 'checked' is not null), 'licencija -, pasas 2035-02-02', 'priimti dokumentai perkelti, nepriimti ne');
 reset role;
@@ -262,5 +280,5 @@ update public.candidates set status = 'active', stage = 'anketa' where id = band
 select bandymas.kaip('b.veda');
 select public.end_candidate(bandymas.g('k'), true);
 reset role;
-select bandymas.lygu((select data::text || health::text from public.member_forms), '{}{}', 'nutraukus anketos atsakymai istrinami');
+select bandymas.lygu((select data::text || coalesce(sealed, sealed_health, 'nera')::text from public.member_forms), '{}' || 'nera'::bytea::text, 'nutraukus anketos atsakymai istrinami');
 rollback;
