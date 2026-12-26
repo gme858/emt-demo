@@ -39,7 +39,7 @@ async function load() {
   /* uždaryta misija tik skaitoma, todėl keitimo mygtukų nerodoma */
   list = all.map(x => closings[x.id] ? { ...x, level: Math.min(x.level, 1), closing: closings[x.id] } : x);
   const x = open1(), here = location.hash;
-  const [rows, answers, state, short, end, away] = await Promise.all([x ? api.missions.log(x.id) : [], x ? api.ready.poll(x.id) : null, onReady() ? api.ready.load(team.id) : null, x ? api.missions.brief(x.id) : null, x && (x.stage === 'po' || x.closing) ? api.missions.closing(x.id) : null, x ? api.outing.brief(x.id).catch(e => { console.warn(e); return null; }) : null]);
+  const [rows, answers, state, short, end, away] = await Promise.all([x ? api.missions.log(x.id) : [], x ? api.ready.poll(x.id) : null, onReady() ? api.ready.load(team.id) : null, x ? api.missions.brief(x.id) : null, x && (x.stage === 'po' || x.closing) ? api.missions.closing(x.id) : null, x && !window.EMT_CONFIG?.base ? api.outing.brief(x.id).catch(e => { console.warn(e); return null; }) : null]);
   if (location.hash !== here) return;
   log = rows; poll = answers; brief = short; closing = end; outs = away; logOf = x?.id || ''; ready = state; draw();
 }
@@ -114,11 +114,11 @@ function reopenMission(x) {
     await api.missions.reopen(x.id, data.get('reason')); toast(T('mis.close.reopened')); await load();
   });
 }
-/* misijos dalys pagal grupes */
+/* misijos dalys pagal grupes; išvykos į misijos serverį dar nekeliauja, todėl jame nerodomos */
 const PARTS = { administravimas: ['rotacijos', 'dokumentai'], veikla: ['isvykos'], klinika: ['klinika'], logistika: ['inventorius', 'vykimas'] };
 function parts(x) {
-  const id = esc(x.id), href = { rotacijos: `#${id}/rotacijos`, inventorius: `inventorius.html#m/${id}` }, can = k => k !== 'inventorius' || APLIKACIJOS(team).some(a => a.id === 'inv' && a.href);
-  return `<div class="groups">${Object.entries(PARTS).map(([g, list]) => `<section class="box"><h3>${esc(T('mis.partGroups')[g])}</h3><div class="plist">${list.filter(can).map(k => { const [name, about] = T('mis.partList')[k];
+  const id = esc(x.id), href = { rotacijos: `#${id}/rotacijos`, inventorius: `inventorius.html#m/${id}` }, can = k => k === 'isvykos' ? !window.EMT_CONFIG?.base : k !== 'inventorius' || APLIKACIJOS(team).some(a => a.id === 'inv' && a.href);
+  return `<div class="groups">${Object.entries(PARTS).filter(([, list]) => list.some(can)).map(([g, list]) => `<section class="box"><h3>${esc(T('mis.partGroups')[g])}</h3><div class="plist">${list.filter(can).map(k => { const [name, about] = T('mis.partList')[k];
     return `<a class="part" href="${href[k] || `${k}.html#${id}`}"><b>${esc(name)}</b><span class="mut">${esc(about)}</span>${k === 'rotacijos' && logOf === x.id ? brief.rotations.map(r => `<span class="rline"><b>${p('rot', { n: r.no })}</b> ${esc(rotState(r))}${r.asks ? ` <span class="tag soon">${m('rots.asks', { n: r.asks })}</span>` : ''}</span>`).join('') : ''}${k === 'isvykos' && logOf === x.id && outs ? outLine() : ''}</a>`; }).join('')}</div></section>`).join('')}</div>`;
 }
 const outLine = () => `<span class="rline">${m('outNow', { n: outs.out })}${outs.help ? ` <span class="tag">${m('outHelp', { n: outs.help })}</span>` : ''}${outs.late ? ` <span class="tag">${m('outLate', { n: outs.late })}</span>` : ''}${outs.asked ? ` <span class="tag soon">${m('outAsked', { n: outs.asked })}</span>` : ''}</span>`;

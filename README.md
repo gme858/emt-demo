@@ -250,6 +250,7 @@ Bandymai: `supabase/tests/klinika.sql`.
 - Vėlavimo laipsnį skaičiuoja `private.outing_alert` ir `alertOf` faile `isvykos.js`: keičiant vieną, keisti ir kitą. Langas duomenis atnaujina kas 20 s. Žinutės niekam nesiunčiamos.
 - Laikai ir privalomų daiktų sąrašas – `outing_rules`, atskirai kiekvienai misijai. Kol neišsaugota, galioja reikšmės iš `private.outing_rule`; daiktų sąrašas jose yra pavyzdys.
 - Vietas ir vardus mato budintis, galintys keisti misiją ir patys vykstantieji; kiti misijos nariai – tik suplanuotų išvykų vietą, laiką ir skaičių; stebėtojai – tik skaičius. Todėl į misijos žurnalą vieta ir priežastis nerašoma.
+- Į misijos serverį išvykos dar nekeliauja, todėl jame šis langas ir nuorodos į jį nerodomi (`EMT_CONFIG.base`).
 - Bandymai: `supabase/tests/isvykos.sql`.
 
 ## Misijos serveris (bazėje be interneto)

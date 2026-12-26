@@ -19,7 +19,8 @@ async function start() {
     if (!team || access.must_change || access.need_code) return location.replace('app');
     hasMis = APLIKACIJOS(team).some(a => a.id === 'mis');
     if (window.TEKSTAI[team.lang]?.isv) window.TKalba = document.documentElement.lang = team.lang;
-    if (!route().id) return location.replace(hasMis ? 'misijos.html' : 'aktyvios.html');
+    /* misijos serveryje įrašytos išvykos į debesį negrįžtų, todėl langas ten kol kas neatidaromas */
+    if (!route().id || window.EMT_CONFIG?.base) return location.replace(hasMis ? 'misijos.html' : 'aktyvios.html');
     await load();
   } catch (e) {
     console.error(e); const gone = e.code === 'mission_not_found';

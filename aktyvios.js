@@ -60,7 +60,7 @@ function draw() {
     <div class="head"><h2>${esc(x.name)}</h2><p class="mut">${esc([x.country, x.place, V('rot', { n: x.no }), x.from && `${x.from} – ${x.to || '…'}`].filter(Boolean).join(' · '))}</p><p>${s('as', { post: post(x.post) })}${x.lead ? `<br>${s('lead', { name: x.lead })}` : ''}</p></div>
     ${x.final ? '' : `<p class="tip" style="margin:0">${s('draft')}</p>`}
     ${first(x)}${lacks(x)}${takes(x)}${x.info ? `<section class="box"><h3>${s('info')}</h3><p class="pre">${esc(x.info)}</p></section>` : ''}${route(x)}
-    <p class="row"><a class="b go" href="isvykos.html#${esc(encodeURIComponent(x.id))}">${s('outings')}</a><a class="b go" href="dokumentai.html#${esc(encodeURIComponent(x.id))}">${s('docs')}</a></p>`}</main>`;
+    <p class="row">${window.EMT_CONFIG?.base ? '' : `<a class="b go" href="isvykos.html#${esc(encodeURIComponent(x.id))}">${s('outings')}</a>`}<a class="b go" href="dokumentai.html#${esc(encodeURIComponent(x.id))}">${s('docs')}</a></p>`}</main>`;
   if (focus) document.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
 async function pack(box) {
