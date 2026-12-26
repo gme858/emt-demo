@@ -83,7 +83,15 @@ window.EMT = (() => {
   };
   /* išvaizda: null – šioje aplinkoje dar neįjungta. Atnaujinama fone: nepavykus lieka paskutinė matyta */
   const look = async (team, known) => { const r = await sb.rpc('my_look', { p_team: team, p_known: known ?? null }); return r.error?.code === 'PGRST202' ? null : ok(r); };
-  const refreshLook = a => { const team = a?.teams?.[0]?.id; if (team && window.TEMA) look(team, TEMA.look?.team === team ? TEMA.look.version : null).then(r => TEMA.take(r, team)).catch(e => console.warn(e)); };
+  /* užšaldytos ar archyvuotos aplinkos juosta visuose languose; ką tik skaityti, sprendžia duomenų bazė */
+  const frozenBand = a => {
+    const state = a?.teams?.[0]?.state, old = document.getElementById('frozenBand'); if (!window.T || !a) return;
+    if (!state || state === 'active') return void old?.remove();
+    const b = old || Object.assign(document.createElement('div'), { id: 'frozenBand', className: 'frozen' });
+    b.innerHTML = '<strong></strong> <span></span>'; b.firstChild.textContent = T('frozenBand.' + state); b.lastChild.textContent = T('frozenNote');
+    if (!old) { const demo = document.querySelector('body>.demo'); demo ? demo.after(b) : document.body.prepend(b); }
+  };
+  const refreshLook = a => { frozenBand(a); const team = a?.teams?.[0]?.id; if (team && window.TEMA) look(team, TEMA.look?.team === team ? TEMA.look.version : null).then(r => TEMA.take(r, team)).catch(e => console.warn(e)); };
   function live() {
     chan = sb.channel('emt').on('postgres_changes', { event: '*', schema: 'public', table: 'records' }, () => { clearTimeout(timer); timer = setTimeout(quiet, 250); })
       .subscribe(s => { if (s === 'SUBSCRIBED') quiet(); });
@@ -152,6 +160,8 @@ window.EMT = (() => {
           })),
         };
       },
+      /* kas dabar laikinai padeda šiai komandai */
+      helpers: async team => { const r = await sb.rpc('team_helpers', { p_team: team }); return r.error?.code === 'PGRST202' ? [] : ok(r); },
       /* modulių jungikliai; null – šioje aplinkoje dar neįjungti */
       modules: async team => { const r = await sb.rpc('module_state', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
       setModule: async (team, id, on) => ok(await sb.rpc('set_module', { p_team: team, p_module: id, p_on: on })),
@@ -201,6 +211,18 @@ window.EMT = (() => {
       close: async (id, version, note) => ok(await sb.rpc('close_mission', { p_id: id, p_version: version, p_note: note })),
       reopen: async (id, reason) => ok(await sb.rpc('reopen_mission', { p_id: id, p_reason: reason })),
       stage: async (id, from, to) => ok(await sb.rpc('set_mission_stage', { p_id: id, p_from: from, p_to: to })),
+    },
+    /* komandų aplinkos: tik platformos administratoriui; svarbiems veiksmams bazė prašo ką tik įvesto kodo */
+    env: {
+      list: async () => { const r = await sb.rpc('env_list'); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      due: async () => ok(await sb.rpc('env_due')),
+      create: (name, short, until, keep, org) => sure(() => sb.rpc('env_create', { p_name: name, p_short: short, p_contract: until, p_keep: keep, p_org: org })),
+      save: async (team, name, until, keep, org) => ok(await sb.rpc('env_save', { p_team: team, p_name: name, p_contract: until, p_keep: keep, p_org: org })),
+      state: (team, from, to) => sure(() => sb.rpc('env_set_state', { p_team: team, p_from: from, p_to: to })),
+      help: (team, reason) => sure(() => sb.rpc('help_start', { p_team: team, p_reason: reason })),
+      end: async id => ok(await sb.rpc('help_end', { p_id: id })),
+      bulkOff: (team, keepAdmins) => sure(() => sb.rpc('bulk_off', { p_team: team, p_keep_admins: keepAdmins })),
+      bulkUndo: id => sure(() => sb.rpc('bulk_undo', { p_id: id })),
     },
     look: {
       load: team => look(team),

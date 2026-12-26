@@ -26,7 +26,7 @@ window.ZURNALAS = (() => {
 
   function line(r, rights) {
     const where = [r.about, r.detail.title, r.detail.ip, device(r.detail.device)].filter(Boolean).join(' · ');
-    return `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(who(r))}</b>: ${BAD.includes(r.action) && r.src === 'action' ? `<span class="tag">${esc(text(r, rights))}</span>` : esc(text(r, rights))}${where ? `<span class="mut zw">${esc(where)}</span>` : ''}</span><span class="mut za">${esc(T('zur.areas')[r.area] || r.area)}</span></div>`;
+    return `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(who(r))}</b>: ${BAD.includes(r.action) && r.src === 'action' ? `<span class="tag">${esc(text(r, rights))}</span>` : esc(text(r, rights))}${r.detail.help ? ` <span class="tag">${esc(T('apl.mark'))}</span>` : ''}${where ? `<span class="mut zw">${esc(where)}</span>` : ''}</span><span class="mut za">${esc(T('zur.areas')[r.area] || r.area)}</span></div>`;
   }
   /* shell – lango rėmas; pradinis užkrovimas arba tęsinys (next). Grąžina false, jei bazėje žurnalo dar nėra */
   async function draw(o, next) {
@@ -35,7 +35,7 @@ window.ZURNALAS = (() => {
     if (mine !== turn || !o.here()) return true;
     rows = next ? rows.concat(got.rows) : got.rows; more = got.rows.length === 100; unlocked = got.unlocked;
     const opt = (v, n) => `<option value="${esc(v)}"${v === q.area ? ' selected' : ''}>${esc(n)}</option>`, day = k => `<label>${esc(z(k))}<input class="f" type="date" name="${k}" value="${esc(q[k])}"></label>`;
-    o.shell(`<section class="box zur"><div class="row"><h2 class="grow">${esc(z('title'))}</h2><button class="b" data-do="logSave" data-key="logSave">${esc(z('save'))}</button></div>
+    o.shell(`<section class="box zur"><div class="row"><h2 class="grow">${esc(z('title'))}</h2>${o.noSave ? '' : `<button class="b" data-do="logSave" data-key="logSave">${esc(z('save'))}</button>`}</div>
       <p class="mut" style="margin:4px 0 14px">${esc(z('note'))} ${esc(z('noteNames'))}</p>
       ${unlocked.length ? `<p class="tip warn">${esc(z('unlocked', { list: unlocked.join(', ') }))}</p>` : ''}
       <form id="zform" class="zf"><label>${esc(z('area'))}<select class="f" name="area">${opt('', z('all'))}${Object.entries(T('zur.areas')).map(x => opt(...x)).join('')}</select></label>

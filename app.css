@@ -125,3 +125,4 @@ legend{font-size:14px;font-weight:600;padding-inline:6px}.fg fieldset label{grid
 /* organizacijos logotipas (tema.js) */
 :root.logo .top .bar:before{content:"";flex:none;width:var(--logoW);height:var(--logoH);box-sizing:content-box;padding:var(--platePad);border-radius:6px;background:var(--logo) center/contain no-repeat content-box,var(--plate)}
 @media print{:root[data-theme]{color-scheme:light}}
+.frozen{padding:8px clamp(16px,3vw,32px);font-size:15px;background:var(--info,#e7eaf4);color:var(--ink,#17201c)}
