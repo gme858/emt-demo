@@ -103,11 +103,14 @@ function drawSettings() {
         <label>${a('set.stage')}<select class="f" data-l="docs" data-i="${i}" data-f="stage"${dis}>${draft.stages.map(s => opt(s.id, s.name, s.id === d.stage)).join('')}</select></label><label>${a('set.type')}<select class="f" data-l="docs" data-i="${i}" data-f="type"${dis}>${Object.entries(T('atr.set.types')).map(([k, n]) => opt(k, n, k === d.type)).join('')}</select></label>
         <label>${a('set.kind')}<select class="f" data-l="docs" data-i="${i}" data-f="kind"${dis}>${opt('', T('atr.set.noKind'), !d.kind)}${[...new Set([...state.kinds, d.kind].filter(Boolean))].map(k => opt(k, state.kind_names?.[k] || T('kom.kinds')[k] || k, k === d.kind)).join('')}</select></label>
         <label>${a('set.from')}<input class="f" type="date" data-l="docs" data-i="${i}" data-f="from" value="${esc(d.from)}"${dis}></label></div>
-        <div class="ticks">${tick(i, 'must', d.must)}${tick(i, 'dated', d.dated)}${tick(i, 'medic', d.medic)}</div>${lines(draft.docs, 'docs', i)}</div>`).join('')}
+        <div class="ticks">${tick(i, 'must', d.must)}${tick(i, 'dated', d.dated)}${tick(i, 'medic', d.medic)}${d.type === 'file' ? `<label class="tick"><input type="checkbox" data-paper="${i}"${d.paper ? ' checked' : ''}${dis}><span>${a('paper.set')}</span></label>` : ''}</div>${d.paper ? paperSet(d.paper, i, dis) : ''}${lines(draft.docs, 'docs', i)}</div>`).join('')}
       ${can && draft.stages.length ? `<button class="b" style="margin-top:14px" data-do="more" data-l="docs">${a('set.addDoc')}</button>` : ''}</section>
     ${drawForm(can, opt)}
     ${can ? `<div class="stick"><button class="b p" data-do="saveSet">${t('save')}</button><a class="b go" href="#">${t('cancel')}</a></div>` : ''}`);
 }
+/* pildomos formos tekstas; laukelių sąrašas visoms formoms vienodas */
+const paperNew = d => ({ to: '', title: d.name || T('atr.paper.title'), date: '(data)', place: '(sudarymo vieta)', ask: '', mine: 'Mano duomenys:', fields: Object.entries(T('atr.paper.fields')).map(([id, label]) => ({ id, label })), text: '', sign: '(vardas, pavardė, parašas)' });
+const paperSet = (f, i, dis) => `<details data-part="paper${i}"${openPart === 'paper' + i ? ' open' : ''}><summary>${a('paper.setText')}</summary><div class="paperset">${[['to', 'setTo', 1], ['title', 'setTitle', 2], ['ask', 'setAsk', 2], ['text', 'setBody', 0], ['sign', 'setSign', 1]].map(([k, name, rows]) => `<label>${a('paper.' + name)}${rows === 1 ? `<input class="f" maxlength="300" data-p="docs.${i}.paper.${k}" value="${esc(f[k])}"${dis}>` : `<textarea class="f" style="min-height:${rows ? 64 : 220}px" maxlength="${rows ? 500 : 9000}" data-p="docs.${i}.paper.${k}"${dis}>${esc(f[k])}</textarea>`}</label>`).join('')}<p class="mut">${a('paper.setFields', { list: f.fields.map(q => q.label).join(', ') })}</p></div></details>`;
 /* anketos sudėtis: data-p – kelias iki keičiamos reikšmės juodraštyje */
 let openPart = '';
 const CARD = ['phone', 'email', 'workplace', 'position', 'langs', 'kin1_name', 'kin1_rel', 'kin1_phone', 'kin2_name', 'kin2_rel', 'kin2_phone'];
@@ -197,6 +200,13 @@ async function checkForm() {
     f.status === 'back' ? [] : [[T('ank.acceptBack'), 'bad', act(false)], ...f.status === 'ok' ? [] : [[T('ank.accept'), 'p', act(true)]]], true);
   dlg.scrollTop = 0; $('dform').querySelector('button')?.focus({ preventScroll: true });
 }
+/* kas pasirašė elektroniniu parašu: rodoma, kas įrašyta faile; galiojimas tikrinamas oficialioje svetainėje */
+const words = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z]+/).filter(Boolean).sort().join(' ');
+function signNote(bytes, name, paper) {
+  const l = window.PRASYMAS.signers(bytes); if (!l.length) return paper ? a('paper.none') : '';
+  return l.map(x => { const who = x.name || T('atr.paper.noName'); return `<div><b>${x.at ? a('paper.signedBy', { who, at: L.show(x.at, L.HOME) }) : a('paper.signedNoTime', { who })}</b></div>`; }).join('')
+    + (l.some(x => words(x.name) === words(name)) ? '' : `<div class="err">${a('paper.other')}</div>`) + `<div>${a('paper.verify')} <a href="https://www.gosign.lt" target="_blank" rel="noopener noreferrer">${a('paper.verifyAt')}</a>.</div>`;
+}
 /* nuotrauka parodoma čia pat, PDF atidaromas naujame skirtuke; į kompiuterį niekas neišsaugoma */
 async function showFile(b) {
   const c = open1();
@@ -204,8 +214,10 @@ async function showFile(b) {
   const tab = card.docs.find(d => d.id === b.dataset.id).file_name.toLowerCase().endsWith('.pdf') ? window.open('', '_blank') : null; b.disabled = true;
   try {
     const f = await api.selection.file(c.id, b.dataset.id);
-    if (f.type.startsWith('image/')) { tab?.close(); $('scan').innerHTML = `<img class="scan" alt="${esc(f.name)}" src="data:${esc(f.type)};base64,${esc(f.data)}">`; return; }
-    const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(f.data), x => x.charCodeAt(0))], { type: 'application/pdf' }));
+    const paper = !!card.docs.find(d => d.id === b.dataset.id).paper, note = html => { $('sig')?.remove(); if (html) $('scan')?.insertAdjacentHTML('beforeend', `<div class="tip" id="sig" role="status">${html}</div>`); };
+    if (f.type.startsWith('image/')) { tab?.close(); $('scan').innerHTML = `${paper ? `<p class="mut">${a('paper.photo')}</p>` : ''}<img class="scan" alt="${esc(f.name)}" src="data:${esc(f.type)};base64,${esc(f.data)}">`; return; }
+    const bytes = Uint8Array.from(atob(f.data), x => x.charCodeAt(0)); note(signNote(bytes, c.name, paper));
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
     if (tab) tab.location = url; else location.assign(url);
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (e) { tab?.close(); console.warn(e); toast(errT(e)); }
@@ -255,7 +267,7 @@ const DO = {
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });
 addEventListener('toggle', e => { const id = e.target.dataset?.part; if (id && e.target.open) openPart = id; else if (id === openPart) openPart = ''; }, true);
-addEventListener('input', e => { const x = e.target, { l, i, f } = x.dataset; if (x.dataset.p) setAt(x); else if (x.id === 'keep') draft.keep = x.checked; else if (l && f) draft[l][+i][f] = x.type === 'checkbox' ? x.checked : ['kind', 'from'].includes(f) ? x.value || null : x.value; });
+addEventListener('input', e => { const x = e.target, { l, i, f } = x.dataset; if (x.dataset.paper) { const d = draft.docs[+x.dataset.paper]; if (x.checked) { d.paper = paperNew(d); openPart = 'paper' + x.dataset.paper; } else delete d.paper; redraw(); document.querySelector(`[data-paper="${x.dataset.paper}"]`).focus({ preventScroll: true }); } else if (x.dataset.p) setAt(x); else if (x.id === 'keep') draft.keep = x.checked; else if (l && f) { draft[l][+i][f] = x.type === 'checkbox' ? x.checked : ['kind', 'from'].includes(f) ? x.value || null : x.value; if (f === 'type') { if (x.value !== 'file') delete draft[l][+i].paper; redraw(); document.querySelector(`[data-l=docs][data-i="${i}"][data-f=type]`).focus({ preventScroll: true }); } } });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
 addEventListener('hashchange', () => { if (!state) return; card = null; draft = null; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
 addEventListener('focus', quiet); addEventListener('online', quiet);
