@@ -36,7 +36,7 @@ window.TEKSTAI = {
     notices: 'Pranešimai', noticesNone: 'Naujų pranešimų nėra.', ownChange: '{who} pakeitė savo paties teises', ok: 'Susipažinau',
 
     /* administravimas */
-    tabPeople: 'Žmonės ir teisės', tabLog: 'Pakeitimų žurnalas', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
+    tabPeople: 'Žmonės ir teisės', tabLog: 'Pakeitimų žurnalas', tabBoxes: 'Dėžės', people: 'Žmonės', you: '(Jūs)', newPerson: 'Pakviesti žmogų', newPersonHelp: 'Naujas žmogus nemato nieko, kol nesuteikiate teisių.',
     edit: 'Redaguoti', org: 'Organizacija, kuriai atstovauja', noOrg: 'organizacija nenurodyta', viewAs: 'Žiūrėti šio žmogaus akimis', viewAsTitle: 'Ką mato {name}', viewAsText: 'Taip atrodo šio žmogaus pradžios langas. Pats žmogus apie tai nesužino, nieko pakeisti čia negalima.', noAppsHe: 'Šis žmogus nemato jokios aplikacijos.',
     resetPw: 'Naujas slaptažodis', resetCode: 'Atstatyti telefono kodą', turnOff: 'Išjungti prieigą', turnOn: 'Įjungti prieigą', remove: 'Ištrinti paskyrą',
     isOff: 'Prieiga išjungta', tempPw: 'Dar nesusikūrė savo slaptažodžio', adminsSystem: 'Administruoja sistemą', adminsModule: 'Administruoja: {list}', noAdmin: 'Be administratoriaus teisių',
@@ -50,6 +50,22 @@ window.TEKSTAI = {
       active_true: '{target}: prieiga įjungta', active_false: '{target}: prieiga išjungta', person: '{target}: pakeisti duomenys ({change})', account_created: '{target}: sukurta paskyra', account_deleted: '{target}: ištrinta paskyra',
       password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas', selection_setup: 'pakeisti atrankos etapai arba dokumentų sąrašas',
     },
+    boxes: {
+      title: 'LEMTis dėžės', note: 'Serveriai, kurie misijos bazėje veikia be interneto. Kol misija dėžėje, čia ją galima tik peržiūrėti.', none: 'Dėžių dar nėra.', off: 'Šioje aplinkoje dėžės dar neįjungtos.',
+      states: { ruosiama: 'Ruošiama', parengta: 'Parengta', misijoje: 'Misijoje', grizo: 'Grąžinta', prarasta: 'Prarasta' }, spare: 'dirba atsarginė', mission: 'Misija: {name}',
+      ready: 'Parengta: dėžė pati atsinaujina, misija dar keičiama čia. Naujausi duomenys dėžėje {at}.', fresh: 'Komandos duomenys dėžėje atnaujinti {at}.',
+      waitingFor: 'Laukia, kol dėžėje bus įvestas kodas. Paruošta {at}.', seen: 'Paskutinį kartą atsiliepė {at}.', quiet: 'Neatsiliepia ilgiau nei 10 min.', quietNote: 'Dažniausiai tai reiškia, kad bazėje nėra interneto. Dėžė gali veikti toliau.',
+      synced: 'Viskas išsiųsta.', waiting: 'Dar neišsiųsta įrašų: {n}.', patients: 'Pacientų: {n}.', back: 'Grąžinta {at}, duomenys sutapo.', lostAt: 'Pažymėta prarasta {at}. Paskutinį kartą atsiliepė: {seen}.', never: 'niekada',
+      add: 'Paruošti dėžę', addTitle: 'Nauja dėžė', name: 'Dėžės pavadinimas', pick: 'Misija', pickOne: 'Pasirinkite misiją', noMissions: 'Nėra misijos, kurią būtų galima perduoti.', make: 'Gauti kodą', bad: 'Įrašykite pavadinimą ir pasirinkite misiją.',
+      codeTitle: 'Dėžės kodas', codeText: 'Kodas rodomas tik dabar. Įveskite jį dėžėje, kai ji paprašys (./lemtis.sh paimti). Nuo tada dėžė pati atsinaujina, o misiją perima tik išvykstant (./lemtis.sh perimti). Kas turi šį kodą, gali paimti misijos duomenis.', lost: 'Pažymėti prarasta',
+    },
+    /* juosta misijos languose: iš kur ir kurio laiko duomenys */
+    baze: {
+      here: 'Bazės serveris „{name}“.', alone: 'Dėžė veikia atskirai, su debesimi nesusieta.', ready: 'Misija dar keičiama debesyje. Čia ją galima tik peržiūrėti.', got: 'Duomenys iš Lietuvos: {at}.', sent: 'Į Lietuvą išsiųsta: {at}.', waiting: 'Laukia siuntimo: {n}.',
+      off: 'Ryšio su debesimi nėra. Bazės duomenys naujausi, o iš Lietuvos gauti {at}.', back: 'Misija grąžinta į debesį. Čia ją galima tik peržiūrėti.', replaced: 'Darbą perėmė atsarginė dėžė. Šioje dirbti nebegalima.',
+      cloud: 'Misija bazėje, čia ji tik rodoma.', at: 'Bazės duomenys: {at}.', cloudOff: 'Bazė neatsiliepia. Rodomi {at} duomenys, naujesnių gali būti bazėje.', more: 'Bazėje dar neišsiųsta įrašų: {n}.',
+      now: 'ką tik', min: 'prieš {n} min.', hours: 'prieš {n} val. ({when})', never: 'dar negauta',
+    },
     logName: 'vardas „{from}“ → „{to}“', logOrg: 'organizacija „{from}“ → „{to}“', empty: 'nenurodyta',
 
     handTitle: 'Perduokite prisijungimo duomenis', handText: '{name} prisijungs šiais duomenimis ir iškart susikurs savo slaptažodį. Vėliau laikino slaptažodžio čia nebematysite.', handBody: '{url}\nVartotojo vardas: {user}\nLaikinas slaptažodis: {pw}', copy: 'Kopijuoti', copied: 'Nukopijuota', copyFail: 'Pažymėkite ir nukopijuokite tekstą',
@@ -58,6 +74,7 @@ window.TEKSTAI = {
     critical: 'Kritinis veiksmas, {n} patvirtinimas iš 2', again: 'Patvirtinkite dar kartą', typeWord: 'Kad patvirtintumėte antrą kartą, įrašykite', word: 'TIKRAI', go: 'Tęsti',
     ask: {
       sysOn: ['Ar tikrai skirti sistemos administratoriumi?', '{name} galės kviesti žmones ir keisti teises visuose moduliuose, taip pat ir Jūsų. Prisijungiant reikės kodo iš telefono.', 'Taip, skirti'],
+      boxLost: ['Ar tikrai pažymėti dėžę prarasta?', '„{name}“, misija „{mission}“. Dėžės kodas nustos galioti ir ji nieko nebeatsiųs. Dar neišsiųsti įrašai liks tik joje ir jos kopijose. Misiją vėl bus galima keisti čia.', 'Taip, dėžė prarasta'],
       sysOff: ['Ar tikrai atimti sistemos administratoriaus teises?', '{name} nebegalės kviesti žmonių ir keisti teisių.', 'Taip, atimti teises'],
       modOn: ['Ar tikrai skirti modulio administratoriumi?', '{name} galės viską keisti modulyje „{module}“ ir suteikti jo teises kitiems. Prisijungiant reikės kodo iš telefono.', 'Taip, skirti'],
       modOff: ['Ar tikrai atimti modulio administratoriaus teises?', '{name} nebeadministruos modulio „{module}“. Nauja teisė: {level}.', 'Taip, atimti teises'],
@@ -115,11 +132,12 @@ window.TEKSTAI = {
         answers: { gali: 'Gali', nezino: 'Dar nežino', negali: 'Negali' }, wait: 'Neatsakė', noDocs: 'dokumentai netvarkingi', empty: 'Narių dar nėra. Juos pridėsite modulyje „Personalas“.',
       },
       teamLogs: { picked: '{no} rotacija: parinko žmonių: {n}', unpicked: '{no} rotacija: pašalino parinktą žmogų', answer: '{no} rotacija: įrašė parinkto žmogaus atsakymą', notice: '{no} rotacija: parodomai pranešė parinktiems ({n}), kitiems ({rest})', sent: '{no} rotacija: pateikė sudėtį tvirtinti, žmonių: {n}', approved: '{no} rotacija: įrašė sudėties patvirtinimą. Patvirtino: {by}, {on}. Dokumentas: {doc}', reopened: '{no} rotacija: atrakino sudėtį, ankstesnis patvirtinimas nebegalioja' },
-      logs: { callout: 'išsiuntė parodomąją apklausą ({what}), žmonių: {n}', rotationNew: 'pridėjo {n} rotaciją ({from} – {to})', rotation: 'pakeitė {n} rotacijos datas ({from} – {to})', created: 'sukūrė misiją', edited: 'pakeitė: {what}', stage: 'pakeitė etapą: „{from}“ → „{to}“' }, fields: { name: 'pavadinimą', country: 'šalį', place: 'vietą', notified_on: 'žinios datą', situation: 'aprašymą', requested_at: 'prašymo gavimo laiką', comp: 'komandos sudėtį', tz: 'laiko juostą', clocks: 'laikrodžius' },
+      logs: { base_prepared: 'paruošė perdavimą į „LEMTis dėžę“', base_lost: 'pažymėjo, kad „LEMTis dėžė“ prarasta', callout: 'išsiuntė parodomąją apklausą ({what}), žmonių: {n}', rotationNew: 'pridėjo {n} rotaciją ({from} – {to})', rotation: 'pakeitė {n} rotacijos datas ({from} – {to})', created: 'sukūrė misiją', edited: 'pakeitė: {what}', stage: 'pakeitė etapą: „{from}“ → „{to}“' }, fields: { name: 'pavadinimą', country: 'šalį', place: 'vietą', notified_on: 'žinios datą', situation: 'aprašymą', requested_at: 'prašymo gavimo laiką', comp: 'komandos sudėtį', tz: 'laiko juostą', clocks: 'laikrodžius' },
     },
 
     errors: {
       bad_zone: 'Pasirinkite misijos vietos laiko juostą.', bad_dates: 'Pabaiga negali būti ankstesnė už pradžią.', bad_comp: 'Įrašykite pareigų pavadinimus ir žmonių skaičius nuo 0 iki 999.', bad_stock: 'Įrašykite, kas turi būti paruošta.', member_not_found: 'Šio nario nebėra.', stock_not_found: 'Šio įrašo nebėra.',
+      mission_at_base: 'Misija dabar bazės serveryje („LEMTis dėžėje“). Čia ją galima tik peržiūrėti.', mission_returned: 'Misija jau grąžinta į debesį. Dėžėje ją galima tik peržiūrėti.', box_replaced: 'Darbą perėmė atsarginė dėžė. Šioje nieko keisti nebegalima.', not_started: 'Misija dar keičiama debesyje, dėžei ji neperduota.', other_mission: 'Bazėje galima keisti tik šią misiją.', only_in_cloud: 'Tai keičiama tik debesyje, ne bazėje.',
       bad_mission: 'Įrašykite pavadinimą, šalį ir datą.', conflict: 'Ką tik pakeitė kitas žmogus. Peržiūrėkite naujausius duomenis ir bandykite dar kartą.', mission_not_found: 'Šios misijos nebėra arba jos nematote.',
       invalid_credentials: 'Neteisingas vartotojo vardas arba slaptažodis.', weak_password: 'Slaptažodis per silpnas. Sugalvokite ilgesnį.', same_password: 'Naujas slaptažodis turi skirtis nuo dabartinio.',
       over_request_rate_limit: 'Per daug bandymų. Palaukite kelias minutes.', rejected: 'Serveris užklausą atmetė. Perkraukite puslapį ir bandykite dar kartą.', mfa_verification_failed: 'Kodas netinka. Įrašykite naujausią programėlės rodomą kodą.', mfa_challenge_expired: 'Kodas nebegalioja. Įrašykite naują.',

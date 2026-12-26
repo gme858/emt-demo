@@ -1,0 +1,40 @@
+{
+	default_sni {$PIRMAS_ADRESAS}
+	admin off
+}
+(tarnybos) {
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy rest:3000
+	}
+	handle_path /functions/v1/* {
+		reverse_proxy functions:9000
+	}
+}
+# tik viduje, kitiems kompiuteriams neprieinama
+http://web:8000 {
+	import tarnybos
+}
+{$ADRESAI} {
+	tls internal
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+	}
+	route {
+		# Tarnybų administravimo adresai per „Wi-Fi“ neprieinami
+		@uzdrausta path /auth/v1/admin /auth/v1/admin/* /auth/v1/signup*
+		respond @uzdrausta 403
+		redir / /app
+		import tarnybos
+		handle {
+			root * /svetaine
+			header Cache-Control no-cache
+			try_files {path} {path}.html
+			file_server
+		}
+	}
+}

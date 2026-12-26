@@ -1,0 +1,97 @@
+# „LEMTis dėžė“: viskas, ko reikia bazėje. Paleidžia lemtis.sh, reikšmės – .env faile.
+name: lemtis
+x-log: &log { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+services:
+  db:
+    image: supabase/postgres:17.6.1.136
+    restart: unless-stopped
+    logging: *log
+    volumes:
+      - ./sql/pradzia-roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - db:/var/lib/postgresql/data
+      - db-raktas:/etc/postgresql-custom
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: postgres
+      PGDATABASE: postgres
+    command: [postgres, -c, config_file=/etc/postgresql/postgresql.conf, -c, log_min_messages=fatal]
+    healthcheck: { test: [CMD, pg_isready, -U, postgres, -h, localhost], interval: 3s, timeout: 5s, retries: 40 }
+
+  auth:
+    image: supabase/gotrue:v2.200.0
+    restart: unless-stopped
+    logging: *log
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: https://${PIRMAS_ADRESAS}/auth/v1
+      GOTRUE_SITE_URL: https://${PIRMAS_ADRESAS}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_PASSWORD_MIN_LENGTH: 10
+    healthcheck: { test: [CMD, wget, -q, --tries=1, --spider, "http://localhost:9999/health"], interval: 3s, timeout: 5s, retries: 40 }
+
+  rest:
+    image: postgrest/postgrest:v14.18
+    restart: unless-stopped
+    logging: *log
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_ADMIN_SERVER_PORT: 3001
+      PGRST_ADMIN_SERVER_HOST: localhost
+    healthcheck: { test: [CMD, postgrest, --ready], interval: 3s, timeout: 5s, retries: 40 }
+
+  # Paskyrų kūrimas ir slaptažodžių atkūrimas. Pirmą kartą paleidžiant reikia interneto, vėliau – ne.
+  functions:
+    image: supabase/edge-runtime:v1.82.0
+    restart: unless-stopped
+    logging: *log
+    mem_limit: 1g
+    volumes:
+      - ../supabase/functions/team:/home/deno/functions/team:ro
+      - deno:/root/.cache/deno
+    environment:
+      SUPABASE_URL: http://web:8000
+      SUPABASE_SECRET_KEYS: '{"default":"${SERVICE_KEY}"}'
+    command: [start, --main-service, /home/deno/functions/team]
+    healthcheck: { test: [CMD-SHELL, "timeout 1 bash -c '</dev/tcp/127.0.0.1/9000'"], interval: 3s, timeout: 5s, retries: 40 }
+
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    logging: *log
+    ports: ["${HTTPS_PORT:-443}:443", "${HTTP_PORT:-80}:80"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./svetaine:/svetaine:ro
+      - caddy:/data
+    environment: { ADRESAI: "${ADRESAI}", PIRMAS_ADRESAS: "${PIRMAS_ADRESAS}" }
+
+  # Kai yra ryšys, siunčia pakeitimus į debesį ir pasiima, kas pasikeitė ten
+  siuntejas:
+    image: supabase/postgres:17.6.1.136
+    restart: unless-stopped
+    logging: *log
+    depends_on: { db: { condition: service_healthy } }
+    entrypoint: [bash, /siusti.sh]
+    init: true
+    healthcheck: { disable: true }
+    volumes: ["./siusti.sh:/siusti.sh:ro", "./raktai:/raktai:ro"]
+    environment: { PGHOST: db, PGUSER: postgres, PGDATABASE: postgres, PGPASSWORD: "${POSTGRES_PASSWORD}", SERVICE_KEY: "${SERVICE_KEY}", KAS: "${SIUSTI_KAS:-60}" }
+
+volumes: { db: {}, db-raktas: {}, deno: {}, caddy: {} }

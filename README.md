@@ -102,6 +102,10 @@ Bandymai: `supabase/tests/sudarymas.sql`.
 
 Bandymai: `supabase/tests/klinika.sql`.
 
+## „LEMTis dėžė“ (bazėje be interneto)
+
+Įdiegimo rinkinys ir duomenų perdavimas tarp bazės serverio ir debesies: [`deze/README.md`](deze/README.md). DEMO bazėje įjungta 2026-12-26.
+
 ## Priežiūra
 
 - Nemokamas „Supabase“ projektas po savaitės be naudojimo sustabdomas (duomenys lieka). Paleidžiama „Supabase“ skydelyje: „Resume project“.

@@ -93,14 +93,16 @@ async function start() {
 /* ---------- langai ---------- */
 const canAdmin = id => team.sys || team.levels[id] === 3;
 const isAdmin = () => team.sys || Object.values(team.levels).includes(3);
-const page = () => { const h = location.hash.slice(1); return h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : 'home'; };
+/* dėžes tvarko sistemos administratorius ir tik debesyje */
+const hasBoxes = () => team.sys && !window.EMT_CONFIG?.base;
+const page = () => { const h = location.hash.slice(1); return h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : 'home'; };
 
 function shell(title, body) {
   const here = page(), n = notices.length, cur = on => on ? ' aria-current="page"' : '';
   const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
   $('app').innerHTML = `<header class="top">
     <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
-      <div hidden><nav aria-label="${t('apps')}">${link('#', T('home'), here === 'home')}${link('#darbai', T('work'), here === 'work')}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log'].includes(here))).join('')}</nav></div></div>
+      <div hidden><nav aria-label="${t('apps')}">${link('#', T('home'), here === 'home')}${link('#darbai', T('work'), here === 'work')}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log', 'boxes'].includes(here))).join('')}</nav></div></div>
     <h1>${esc(title)}</h1>
     <button class="b" data-do="work">${t('work')} <span class="n ${n ? 'on' : ''}">${n}</span></button>
     <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>
@@ -131,7 +133,7 @@ function titleOf(p) {
   const mods = Object.keys(T('modules')).filter(m => p.levels[m] === 3).map(modName);
   return [p.sys && T('adminsSystem'), mods.length && T('adminsModule', { list: mods.join(', ') })].filter(Boolean).join('. ') || T('noAdmin');
 }
-const tabs = here => `<nav class="tabs"><a href="#administravimas"${here === 'people' ? ' aria-current="page"' : ''}>${t('tabPeople')}</a><a href="#zurnalas"${here === 'log' ? ' aria-current="page"' : ''}>${t('tabLog')}</a></nav>`;
+const tabs = here => `<nav class="tabs"><a href="#administravimas"${here === 'people' ? ' aria-current="page"' : ''}>${t('tabPeople')}</a><a href="#zurnalas"${here === 'log' ? ' aria-current="page"' : ''}>${t('tabLog')}</a>${hasBoxes() ? `<a href="#dezes"${here === 'boxes' ? ' aria-current="page"' : ''}>${t('tabBoxes')}</a>` : ''}</nav>`;
 
 async function drawPeople(fresh = true) {
   if (fresh) {
@@ -223,6 +225,40 @@ async function drawLog(more) {
   shell(T('admin'), `${tabs('log')}<section class="box"><h2>${t('logTitle')}</h2><p class="mut" style="margin:4px 0 14px">${t('logText')}</p>${logRows.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b>: ${esc(logText(r))}${r.by_user && r.by_user === r.target && ['right', 'item_right'].includes(r.action) ? ` <span class="tag">${t('ownMark')}</span>` : ''}</span></div>`).join('') || `<p class="mut">${t('logNone')}</p>`}${logMore ? `<button class="b" data-do="older">${t('older')}</button>` : ''}</section>`);
 }
 
+/* ---------- „LEMTis dėžės“ ---------- */
+let boxes = null;
+async function drawBoxes() {
+  if (!boxes) shell(T('admin'), tabs('boxes') + `<p class="mut">${t('loading')}</p>`);
+  boxes = await api.admin.boxes(team.id);
+  if (page() !== 'boxes') return;
+  const b = (k, v) => t('boxes.' + k, v);
+  const row = x => {
+    const ready = x.state === 'ruosiama' && x.seen_at, shown = ready ? 'parengta' : x.state;
+    const quiet = (x.state === 'misijoje' || ready) && new Date(boxes.now) - new Date(x.seen_at) > 6e5, seen = x.seen_at ? when(x.seen_at) : T('boxes.never');
+    const text = x.state === 'ruosiama' ? (ready ? b('ready', { at: x.fresh_at ? when(x.fresh_at) : T('boxes.never') }) : b('waitingFor', { at: when(x.made_at) })) : x.state === 'grizo' ? b('back', { at: when(x.back_at) }) : x.state === 'prarasta' ? b('lostAt', { at: when(x.back_at), seen })
+      : `${b('seen', { at: seen })} ${x.waiting ? b('waiting', { n: x.waiting }) : quiet ? '' : b('synced')}${x.fresh_at ? ' ' + b('fresh', { at: when(x.fresh_at) }) : ''}`;
+    return `<div class="li"><div class="grow"><b>${esc(x.name)}</b> <span class="tag st-${shown}">${b('states.' + shown)}</span>${x.spare && x.state === 'misijoje' ? ` <span class="mut">${b('spare')}</span>` : ''}
+      <div>${b('mission', { name: x.mission_name })}</div><div class="mut">${text}${x.patients ? ' ' + b('patients', { n: x.patients }) : ''}</div>
+      ${quiet ? `<div class="tip"><b>${b('quiet')}</b> ${b('quietNote')}</div>` : ''}</div>
+      ${['misijoje', 'ruosiama'].includes(x.state) ? `<button class="b" data-do="boxLost" data-id="${x.id}">${b('lost')}</button>` : ''}</div>`;
+  };
+  shell(T('admin'), `${tabs('boxes')}<section class="box"><div class="row"><h2 class="grow">${b('title')}</h2>${boxes ? `<button class="b p" data-do="boxAdd">${b('add')}</button>` : ''}</div><p class="mut" style="margin:4px 0 14px">${b('note')}</p>
+    ${!boxes ? `<p>${b('off')}</p>` : boxes.boxes.map(row).join('') || `<p>${b('none')}</p>`}</section>`);
+}
+function addBox() {
+  if (!boxes.missions.length) return toast(T('boxes.noMissions'));
+  let code = '';
+  onClose = () => { drawBoxes().catch(e => toast(errT(e))); };
+  form(T('boxes.addTitle'), field('bname', T('boxes.name'), 'text', 'maxlength="60" autocomplete="off"') + `<label>${t('boxes.pick')}<select class="f" id="bmis"><option value="">${t('boxes.pickOne')}</option>${boxes.missions.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>`, T('boxes.make'), async () => {
+    const name = $('bname').value.trim(), id = $('bmis').value;
+    if (!name || !id) return T('boxes.bad');
+    code = await api.admin.boxPrepare(id, name);
+    open(`<h2>${t('boxes.codeTitle')}</h2><p>${t('boxes.codeText')}</p><pre>${esc(code)}</pre><div class="ft"><button class="b" id="copy">${t('copy')}</button><button class="b p" data-do="close">${t('done')}</button></div>`);
+    $('copy').onclick = () => navigator.clipboard.writeText(code).then(() => { $('copy').textContent = T('copied'); }, () => { $('copy').textContent = T('copyFail'); });
+    return false;
+  });
+}
+
 /* ---------- dialogai ---------- */
 const dlg = $('dlg'); let onClose = null;
 function open(html, wide = false) { dlg.className = wide ? 'wide' : ''; dlg.innerHTML = `<div class="in">${html}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
@@ -256,6 +292,7 @@ function closeMenus(except) { for (const m of document.querySelectorAll('.menu')
 const account = (action, done) => { const p = current(); return async () => { await api.team(action, { team_id: team.id, user_id: p.user_id }); if (done) done(); }; };
 const DO = {
   start, out: () => api.signOut(), close: () => dlg.close(), work: () => { location.hash = 'darbai'; }, older: () => drawLog(true).catch(e => toast(errT(e))),
+  boxAdd: addBox, boxLost: b => { const x = boxes.boxes.find(y => y.id === +b.dataset.id); confirmed('boxLost', { name: x.name, mission: x.mission_name }, async () => { try { await api.admin.boxLost(x.mission); toast(T('saved')); } catch (e) { toast(errT(e)); } await drawBoxes().catch(e => toast(errT(e))); }, true); },
   menu: b => { const m = b.parentElement, on = m.lastElementChild.hidden; closeMenus(m); m.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
   password: () => form(T('changePw'), field('pw', T('newPassword'), 'password', 'autocomplete="new-password"') + field('pw2', T('repeat'), 'password', 'autocomplete="new-password"'), T('save'), async () => { const bad = badPassword(); if (bad) return bad; await api.password($('pw').value); toast(T('pwDone')); }),
   read: async b => { b.disabled = true; try { await api.noticeRead(+b.dataset.id); notices = await api.notices(); drawWork(); } catch (e) { b.disabled = false; toast(errT(e)); } },
@@ -277,7 +314,7 @@ addEventListener('change', e => {
   if (x.dataset.do === 'item') { const p = current(); change(() => api.admin.setItem(x.dataset.id, p.user_id, x.value === '' ? null : +x.value)); }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-function route() { Promise.resolve(({ home: drawHome, work: drawWork, people: drawPeople, log: drawLog })[page()]()).catch(e => { console.error(e); toast(errT(e)); }); }
+function route() { Promise.resolve(({ home: drawHome, work: drawWork, people: drawPeople, log: drawLog, boxes: drawBoxes })[page()]()).catch(e => { console.error(e); toast(errT(e)); }); }
 addEventListener('hashchange', () => { if (!team) return start(); route(); scrollTo(0, 0); });
 start();
 })();

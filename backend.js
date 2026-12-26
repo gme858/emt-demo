@@ -135,6 +135,10 @@ window.EMT = (() => {
           })),
         };
       },
+      /* „LEMTis dėžės“; null – šioje aplinkoje dar neįjungtos */
+      boxes: async team => { const r = await sb.rpc('base_boxes', { p_team: team }); return r.error?.code === 'PGRST202' ? null : ok(r); },
+      boxPrepare: async (mission, name) => ok(await sb.rpc('base_prepare', { p_id: mission, p_name: name })),
+      boxLost: async mission => ok(await sb.rpc('base_lost', { p_id: mission })),
       log: async (team, before) => { let q = sb.from('audit_log').select('*').eq('team_id', team).order('id', { ascending: false }).limit(100); if (before) q = q.lt('id', before); return ok(await q); },
       setRight: async (team, user, module, level) => ok(await sb.rpc('set_right', { p_team: team, p_user: user, p_module: module, p_level: level })),
       setItem: async (item, user, level) => ok(await sb.rpc('set_item_right', { p_item: item, p_user: user, p_level: level })),
@@ -142,6 +146,8 @@ window.EMT = (() => {
       setActive: async (team, user, on) => ok(await sb.rpc('set_active', { p_team: team, p_user: user, p_on: on })),
       setPerson: async (team, user, name, org) => ok(await sb.rpc('set_person', { p_team: team, p_user: user, p_name: name, p_org: org })),
     },
+    /* „LEMTis dėžė“: kurio laiko duomenis žmogus mato; null – dėžės nėra arba jos čia neįjungtos */
+    base: async id => { const r = await sb.rpc('base_state', { p_id: id }); return r.error?.code === 'PGRST202' ? undefined : ok(r); },
     /* misijos: mission_stages laiko etapų eilę, keičiama tik duomenų bazės funkcijomis */
     missions: {
       stages: async () => ok(await sb.from('mission_stages').select('id').order('sort')).map(s => s.id),
