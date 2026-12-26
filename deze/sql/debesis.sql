@@ -10,6 +10,7 @@ create table deze.boxes (
   made_at timestamptz not null default now(), made_by text not null,
   gen integer not null default 1,               -- kelinta dėžė: atsarginei perėmus darbą, senosios siuntiniai nebepriimami
   left_at timestamptz, seen_at timestamptz, back_at timestamptz,
+  fresh_at timestamptz,                         -- kada dėžė paskutinį kartą turėjo naujausius debesies duomenis
   waiting integer,                              -- kiek pakeitimų dėžėje dar laukė siuntimo
   counts jsonb not null default '[]'            -- pacientų skaičiai pagal dieną, be asmens duomenų
 );
@@ -75,7 +76,7 @@ declare b deze.boxes;
 begin
   perform private.need(private.item_level(p_id) >= 1, 'mission_not_found');
   select * into b from deze.boxes where mission_id = p_id and state <> 'prarasta' order by id desc limit 1;
-  return case when b.id is not null then jsonb_build_object('name', b.name, 'state', b.state, 'left_at', b.left_at, 'seen_at', b.seen_at, 'back_at', b.back_at, 'waiting', b.waiting, 'patients', b.patients, 'counts', b.counts) end;
+  return case when b.id is not null then jsonb_build_object('name', b.name, 'state', b.state, 'left_at', b.left_at, 'seen_at', b.seen_at, 'fresh_at', b.fresh_at, 'now', now(), 'back_at', b.back_at, 'waiting', b.waiting, 'patients', b.patients, 'counts', b.counts) end;
 end $$;
 
 -- Administravimo langui: visos komandos dėžės ir misijos, kurias dar galima perduoti
@@ -83,7 +84,7 @@ create function public.base_boxes(p_team text) returns jsonb language plpgsql st
 begin
   perform private.need(private.is_sys(p_team), 'denied');
   return jsonb_build_object('now', now(),
-    'boxes', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'mission', b.mission_id, 'mission_name', i.name, 'state', b.state, 'spare', b.gen > 1, 'made_at', b.made_at, 'left_at', b.left_at, 'seen_at', b.seen_at, 'back_at', b.back_at,
+    'boxes', coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'mission', b.mission_id, 'mission_name', i.name, 'state', b.state, 'spare', b.gen > 1, 'made_at', b.made_at, 'left_at', b.left_at, 'seen_at', b.seen_at, 'fresh_at', b.fresh_at, 'back_at', b.back_at,
         'waiting', b.waiting, 'patients', (select sum((x ->> 'all')::int) from jsonb_array_elements(b.counts) x)) order by array_position(array['misijoje', 'ruosiama', 'grizo', 'prarasta'], b.state), b.id desc)
       from deze.boxes b join public.module_items i on i.id = b.mission_id where b.team_id = p_team), '[]'),
     'missions', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'name', i.name) order by i.name) from public.module_items i join public.missions m on m.id = i.id
@@ -91,23 +92,10 @@ begin
 end $$;
 
 -- ============ Dėžė (atpažįstama pagal raktą) ============
--- Viskas, ko reikia misijai: komanda, teisės, nariai ir jų dokumentų galiojimas, misija. Slaptažodžiai ir narių kortelės (kontaktai, sveikata) nekeliauja.
-create function deze.package(b deze.boxes) returns jsonb language plpgsql stable security definer set search_path = '' set timezone = 'UTC' as $$
-declare t deze.tables; rows jsonb; data jsonb := '[]'; people jsonb;
-begin
-  select coalesce(jsonb_agg(jsonb_build_object('user', to_jsonb(m), 'place', to_jsonb(p),
-      'rights', coalesce((select jsonb_agg(to_jsonb(r) order by r.module) from public.rights r where r.team_id = b.team_id and r.user_id = m.user_id and r.module in ('mis', 'kom')), '[]'),
-      'item', (select to_jsonb(i) from public.item_rights i where i.item_id = b.mission_id and i.user_id = m.user_id)) order by m.username), '[]') into people
-    from public.team_people p join public.members m using (user_id) where p.team_id = b.team_id and p.active
-      -- tik tie, kam misijoje yra ką veikti: kandidatai ir kiti komandos žmonės paskyrų dėžėje negauna
-      and (p.sys or exists (select 1 from public.rights r where r.team_id = b.team_id and r.user_id = m.user_id and r.module in ('mis', 'kom') and r.level > 0)
-        or exists (select 1 from public.item_rights i where i.item_id = b.mission_id and i.user_id = m.user_id and i.level > 0));
-  for t in select * from deze.tables where b.patients or not patient order by sort loop
-    execute format('select coalesce(jsonb_agg(to_jsonb(x) order by to_jsonb(x)::text), ''[]'') from public.%I x where x.%I = $1', t.name, t.scope)
-      into rows using b.mission_id;
-    data := data || jsonb_build_object('table', t.name, 'rows', rows);
-  end loop;
-  return jsonb_build_object('version', deze.version(), 'box', b.id, 'name', b.name, 'mission', b.mission_id, 'patients', b.patients,
+-- Tai, kas visada tvarkoma debesyje: komanda, paskyros ir teisės, nariai ir jų dokumentų galiojimas, kortelės laukai.
+-- Slaptažodžiai ir narių kortelės (kontaktai, sveikata) nekeliauja.
+create function deze.team_part(b deze.boxes) returns jsonb language sql stable security definer set search_path = '' set timezone = 'UTC' as $$
+  select jsonb_build_object('version', deze.version(), 'box', b.id, 'name', b.name, 'mission', b.mission_id, 'patients', b.patients,
     'demo', to_regclass('public.demo_aplinka') is not null,
     'team', (select to_jsonb(x) from public.teams x where x.id = b.team_id),
     'comp', (select to_jsonb(x) from public.team_comp x where x.team_id = b.team_id),
@@ -115,11 +103,36 @@ begin
     'docs', coalesce((select jsonb_agg(to_jsonb(d) order by d.crew_id, d.kind) from public.crew_docs d join public.crew x on x.id = d.crew_id where x.team_id = b.team_id), '[]'),
     'stock', coalesce((select jsonb_agg(to_jsonb(x) order by x.id) from public.stock_checks x where x.team_id = b.team_id), '[]'),
     'templates', coalesce((select jsonb_agg(to_jsonb(x) order by x.version) from public.clinic_templates x where x.team_id = b.team_id), '[]'),
-    'people', people, 'data', data);
+    'people', (select coalesce(jsonb_agg(jsonb_build_object('user', to_jsonb(m) - 'must_change', 'place', to_jsonb(p),
+        'rights', coalesce((select jsonb_agg(to_jsonb(r) order by r.module) from public.rights r where r.team_id = b.team_id and r.user_id = m.user_id and r.module in ('mis', 'kom')), '[]'),
+        'item', (select to_jsonb(i) from public.item_rights i where i.item_id = b.mission_id and i.user_id = m.user_id)) order by m.username), '[]')
+      from public.team_people p join public.members m using (user_id) where p.team_id = b.team_id and p.active
+        -- tik tie, kam misijoje yra ką veikti: kandidatai ir kiti komandos žmonės paskyrų dėžėje negauna
+        and (p.sys or exists (select 1 from public.rights r where r.team_id = b.team_id and r.user_id = m.user_id and r.module in ('mis', 'kom') and r.level > 0)
+          or exists (select 1 from public.item_rights i where i.item_id = b.mission_id and i.user_id = m.user_id and i.level > 0))))
+$$;
+-- Kol misija dar debesyje, kartu keliauja ir ji pati
+create function deze.package(b deze.boxes) returns jsonb language plpgsql stable security definer set search_path = '' set timezone = 'UTC' as $$
+declare t deze.tables; rows jsonb; data jsonb := '[]';
+begin
+  for t in select * from deze.tables where b.patients or not patient order by sort loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(x) order by to_jsonb(x)::text), ''[]'') from public.%I x where x.%I = $1', t.name, t.scope)
+      into rows using b.mission_id;
+    data := data || jsonb_build_object('table', t.name, 'rows', rows);
+  end loop;
+  return deze.team_part(b) || jsonb_build_object('data', data);
 end $$;
-create function public.base_package(p_code text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare b deze.boxes := deze.box(p_code, array['ruosiama']); p jsonb := deze.package(b);
-begin return p || jsonb_build_object('check', md5(p::text)); end $$;
+-- Dėžė klausia kas minutę: p_check – ką ji jau turi. Jei niekas nepasikeitė, atsakymas trumpas.
+-- Ruošiama dėžė gauna viską, misijoje esanti – tik tai, kas tvarkoma debesyje.
+create function public.base_refresh(p_code text, p_gen integer, p_version text, p_check text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare b deze.boxes := deze.box(p_code, array['ruosiama', 'misijoje']); p jsonb; c text;
+begin
+  perform private.need(p_version = deze.version(), 'other_version');
+  perform private.need(b.state = 'ruosiama' or p_gen = b.gen, 'box_replaced');
+  p := case when b.state = 'ruosiama' then deze.package(b) else deze.team_part(b) end; c := md5(p::text);
+  update deze.boxes set seen_at = now(), fresh_at = case when c = p_check then now() else fresh_at end where id = b.id;
+  return case when c = p_check then '{}' else p end || jsonb_build_object('check', c, 'state', b.state, 'same', c is not distinct from p_check);
+end $$;
 -- Dėžė viską įsirašė. Jei debesyje per tą laiką kas nors pasikeitė, paketą reikia paimti iš naujo.
 create function public.base_start(p_code text, p_check text) returns void language plpgsql security definer set search_path = '' as $$
 declare b deze.boxes := deze.box(p_code, array['ruosiama', 'misijoje']); n text;
@@ -128,7 +141,7 @@ begin
   -- palaukiama jau pradėtų pakeitimų, o nauji sulauks šios funkcijos pabaigos ir bus sustabdyti
   for n in select name from deze.tables order by sort loop execute format('lock table public.%I in share row exclusive mode', n); end loop;
   perform private.need(md5(deze.package(b)::text) = p_check, 'changed');
-  update deze.boxes set state = 'misijoje', left_at = now(), seen_at = now(), waiting = 0 where id = b.id;
+  update deze.boxes set state = 'misijoje', left_at = now(), seen_at = now(), fresh_at = now(), waiting = 0 where id = b.id;
 end $$;
 
 -- Pakeitimai iš dėžės. Tą patį siuntinį galima gauti kelis kartus: jau priimti įrašai praleidžiami.
@@ -177,6 +190,6 @@ end $$;
 
 revoke execute on all functions in schema deze from public, anon, authenticated;
 revoke execute on function public.base_prepare(text, text, boolean), public.base_lost(text), public.base_state(text), public.base_boxes(text),
-  public.base_package(text), public.base_start(text, text), public.base_receive(text, integer, text, jsonb, integer, jsonb), public.base_missed(text, integer, bigint, jsonb), public.base_finish(text, jsonb) from public, anon, authenticated;
+  public.base_refresh(text, integer, text, text), public.base_start(text, text), public.base_receive(text, integer, text, jsonb, integer, jsonb), public.base_missed(text, integer, bigint, jsonb), public.base_finish(text, jsonb) from public, anon, authenticated;
 grant execute on function public.base_prepare(text, text, boolean), public.base_lost(text), public.base_state(text), public.base_boxes(text) to authenticated;
-grant execute on function public.base_package(text), public.base_start(text, text), public.base_receive(text, integer, text, jsonb, integer, jsonb), public.base_missed(text, integer, bigint, jsonb), public.base_finish(text, jsonb) to anon;
+grant execute on function public.base_refresh(text, integer, text, text), public.base_start(text, text), public.base_receive(text, integer, text, jsonb, integer, jsonb), public.base_missed(text, integer, bigint, jsonb), public.base_finish(text, jsonb) to anon;

@@ -52,11 +52,19 @@ window.TEKSTAI = {
     },
     boxes: {
       title: 'LEMTis dėžės', note: 'Serveriai, kurie misijos bazėje veikia be interneto. Kol misija dėžėje, čia ją galima tik peržiūrėti.', none: 'Dėžių dar nėra.', off: 'Šioje aplinkoje dėžės dar neįjungtos.',
-      states: { ruosiama: 'Ruošiama', misijoje: 'Misijoje', grizo: 'Grąžinta', prarasta: 'Prarasta' }, spare: 'dirba atsarginė', mission: 'Misija: {name}',
+      states: { ruosiama: 'Ruošiama', parengta: 'Parengta', misijoje: 'Misijoje', grizo: 'Grąžinta', prarasta: 'Prarasta' }, spare: 'dirba atsarginė', mission: 'Misija: {name}',
+      ready: 'Parengta: dėžė pati atsinaujina, misija dar keičiama čia. Naujausi duomenys dėžėje {at}.', fresh: 'Komandos duomenys dėžėje atnaujinti {at}.',
       waitingFor: 'Laukia, kol dėžėje bus įvestas kodas. Paruošta {at}.', seen: 'Paskutinį kartą atsiliepė {at}.', quiet: 'Neatsiliepia ilgiau nei 10 min.', quietNote: 'Dažniausiai tai reiškia, kad bazėje nėra interneto. Dėžė gali veikti toliau.',
       synced: 'Viskas išsiųsta.', waiting: 'Dar neišsiųsta įrašų: {n}.', patients: 'Pacientų: {n}.', back: 'Grąžinta {at}, duomenys sutapo.', lostAt: 'Pažymėta prarasta {at}. Paskutinį kartą atsiliepė: {seen}.', never: 'niekada',
       add: 'Paruošti dėžę', addTitle: 'Nauja dėžė', name: 'Dėžės pavadinimas', pick: 'Misija', pickOne: 'Pasirinkite misiją', noMissions: 'Nėra misijos, kurią būtų galima perduoti.', make: 'Gauti kodą', bad: 'Įrašykite pavadinimą ir pasirinkite misiją.',
-      codeTitle: 'Dėžės kodas', codeText: 'Kodas rodomas tik dabar. Įveskite jį dėžėje, kai ji paprašys (./lemtis.sh paimti). Kas turi šį kodą, gali paimti misijos duomenis.', lost: 'Pažymėti prarasta',
+      codeTitle: 'Dėžės kodas', codeText: 'Kodas rodomas tik dabar. Įveskite jį dėžėje, kai ji paprašys (./lemtis.sh paimti). Nuo tada dėžė pati atsinaujina, o misiją perima tik išvykstant (./lemtis.sh perimti). Kas turi šį kodą, gali paimti misijos duomenis.', lost: 'Pažymėti prarasta',
+    },
+    /* juosta misijos languose: iš kur ir kurio laiko duomenys */
+    baze: {
+      here: 'Bazės serveris „{name}“.', alone: 'Dėžė veikia atskirai, su debesimi nesusieta.', ready: 'Misija dar keičiama debesyje. Čia ją galima tik peržiūrėti.', got: 'Duomenys iš Lietuvos: {at}.', sent: 'Į Lietuvą išsiųsta: {at}.', waiting: 'Laukia siuntimo: {n}.',
+      off: 'Ryšio su debesimi nėra. Bazės duomenys naujausi, o iš Lietuvos gauti {at}.', back: 'Misija grąžinta į debesį. Čia ją galima tik peržiūrėti.', replaced: 'Darbą perėmė atsarginė dėžė. Šioje dirbti nebegalima.',
+      cloud: 'Misija bazėje, čia ji tik rodoma.', at: 'Bazės duomenys: {at}.', cloudOff: 'Bazė neatsiliepia. Rodomi {at} duomenys, naujesnių gali būti bazėje.', more: 'Bazėje dar neišsiųsta įrašų: {n}.',
+      now: 'ką tik', min: 'prieš {n} min.', hours: 'prieš {n} val. ({when})', never: 'dar negauta',
     },
     logName: 'vardas „{from}“ → „{to}“', logOrg: 'organizacija „{from}“ → „{to}“', empty: 'nenurodyta',
 
@@ -129,7 +137,7 @@ window.TEKSTAI = {
 
     errors: {
       bad_zone: 'Pasirinkite misijos vietos laiko juostą.', bad_dates: 'Pabaiga negali būti ankstesnė už pradžią.', bad_comp: 'Įrašykite pareigų pavadinimus ir žmonių skaičius nuo 0 iki 999.', bad_stock: 'Įrašykite, kas turi būti paruošta.', member_not_found: 'Šio nario nebėra.', stock_not_found: 'Šio įrašo nebėra.',
-      mission_at_base: 'Misija dabar bazės serveryje („LEMTis dėžėje“). Čia ją galima tik peržiūrėti.', mission_returned: 'Misija jau grąžinta į debesį. Dėžėje ją galima tik peržiūrėti.', box_replaced: 'Darbą perėmė atsarginė dėžė. Šioje nieko keisti nebegalima.', not_started: 'Misija į dėžę dar neperduota.', other_mission: 'Bazėje galima keisti tik šią misiją.', only_in_cloud: 'Tai keičiama tik debesyje, ne bazėje.',
+      mission_at_base: 'Misija dabar bazės serveryje („LEMTis dėžėje“). Čia ją galima tik peržiūrėti.', mission_returned: 'Misija jau grąžinta į debesį. Dėžėje ją galima tik peržiūrėti.', box_replaced: 'Darbą perėmė atsarginė dėžė. Šioje nieko keisti nebegalima.', not_started: 'Misija dar keičiama debesyje, dėžei ji neperduota.', other_mission: 'Bazėje galima keisti tik šią misiją.', only_in_cloud: 'Tai keičiama tik debesyje, ne bazėje.',
       bad_mission: 'Įrašykite pavadinimą, šalį ir datą.', conflict: 'Ką tik pakeitė kitas žmogus. Peržiūrėkite naujausius duomenis ir bandykite dar kartą.', mission_not_found: 'Šios misijos nebėra arba jos nematote.',
       invalid_credentials: 'Neteisingas vartotojo vardas arba slaptažodis.', weak_password: 'Slaptažodis per silpnas. Sugalvokite ilgesnį.', same_password: 'Naujas slaptažodis turi skirtis nuo dabartinio.',
       over_request_rate_limit: 'Per daug bandymų. Palaukite kelias minutes.', rejected: 'Serveris užklausą atmetė. Perkraukite puslapį ir bandykite dar kartą.', mfa_verification_failed: 'Kodas netinka. Įrašykite naujausią programėlės rodomą kodą.', mfa_challenge_expired: 'Kodas nebegalioja. Įrašykite naują.',

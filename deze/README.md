@@ -8,13 +8,24 @@ LEMTis serveris misijos bazėje, veikiantis be interneto. Žmonės prie jo jungi
 
 Kiekvienu metu misiją keičia tik viena pusė:
 
-1. **Ruošiama.** Sistemos administratorius debesyje („Administravimas“ → „Dėžės“) paruošia dėžę misijai ir gauna kodą. `./lemtis.sh paimti` įrašo misiją į dėžę.
-2. **Misijoje.** Keičiama tik dėžėje. Debesyje misija matoma, bet neredaguojama. Dėžė kas minutę siunčia pakeitimus; nesant ryšio jie laukia eilėje.
+1. **Parengta.** Sistemos administratorius debesyje („Administravimas“ → „Dėžės“) paruošia dėžę misijai ir gauna kodą. `./lemtis.sh paimti` įrašo misiją į dėžę. Misija toliau keičiama debesyje, o dėžė kas minutę pati pasiima naujausią versiją.
+2. **Misijoje.** Išvykstant paleidžiama `./lemtis.sh perimti`. Nuo tada misija keičiama tik dėžėje. Debesyje ji matoma, bet neredaguojama.
 3. **Grąžinta.** `./lemtis.sh grazinti` išsiunčia likusius įrašus ir sulygina abi puses. Tik joms sutapus debesyje vėl galima dirbti, o dėžė užsirakina.
+
+Misijos metu, kai yra ryšys, duomenys kas minutę keliauja abiem kryptimis, bet kiekvieną jų rūšį keičia tik viena pusė:
+
+| Kas | Kur keičiama | Kryptis |
+|---|---|---|
+| Misijos eiga, žurnalas, rotacijos, komandos sudarymas, klinika | Dėžėje | Dėžė → debesis |
+| Nariai, dokumentų galiojimas, paskyros ir teisės, įranga, standartinė sudėtis, kortelės laukai | Debesyje | Debesis → dėžė |
+
+Be ryšio abi pusės rodo paskutinius gautus duomenis. Misijos, klinikos ir komandos sudarymo languose juosta parašo, kurio laiko jie yra. Žmogui, kuriam debesyje atimta prieiga, ji dingsta ir dėžėje, kai tik ši pasiekia debesį. Slaptažodžio keitimas debesyje dėžės nepasiekia.
+
+Nurodymų iš Lietuvos į bazę su patvirtinimu, kad jie gauti, dar nėra.
 
 Tame pačiame lange matyti visų dėžių būsena, paskutinis atsiliepimas ir dar neišsiųstų įrašų skaičius. Pametus dėžę, ji ten pažymima prarasta: kodas nustoja galioti, misija vėl keičiama debesyje.
 
-**Kelios dėžės** gali dirbti vienu metu, jei kiekviena turi savo misiją. Dvi dėžės toje pačioje misijoje negalimos (atsarginė tik perima darbą). Komandai bendri dalykai – nariai, standartinė sudėtis, klinikos kortelės laukai – keičiami tik debesyje, todėl dėžės viena kitai netrukdo. Kortelės laukus sutvarkykite prieš paruošdami dėžę.
+**Kelios dėžės** gali dirbti vienu metu, jei kiekviena turi savo misiją. Dvi dėžės toje pačioje misijoje negalimos (atsarginė tik perima darbą). Komandai bendri dalykai – nariai, standartinė sudėtis, klinikos kortelės laukai – keičiami tik debesyje, todėl dėžės viena kitai netrukdo. Pakeisti kortelės laukai misijos metu galioja naujoms kortelėms, kai tik pasiekia dėžę.
 
 **Kas nekeliauja į dėžę:** slaptažodžiai, telefono kodai, narių kortelės (kontaktai, sveikata), biudžetas. Žmonės gauna laikinus slaptažodžius, o administratoriai dėžėje telefoną susieja iš naujo.
 
@@ -47,7 +58,9 @@ Debesyje vieną kartą paleidžiami `sql/bendra.sql` ir `sql/debesis.sql`.
 |---|---|
 | `idiegti [adresas]` | Įdiegia tuščią dėžę |
 | `pramanyti` | Sukuria pramanytą misiją be debesies |
-| `paimti <debesies adresas> <viešas raktas>` | Paklausia dėžės kodo ir paima misiją |
+| `paimti <debesies adresas> <viešas raktas>` | Paklausia dėžės kodo, paima misiją ir toliau ją atnaujina |
+| `perimti` | Išvykstant: misiją nuo šiol keičia tik dėžė |
+| `paskyros` | Išrašo naujų žmonių laikinus slaptažodžius |
 | `sertifikatas` | Išsaugo sertifikatą telefonams |
 | `busena`, `siusti` | Ar viskas veikia; išsiųsti dabar |
 | `saugoti <aplankas>` | Kas minutę daro užšifruotą kopiją (60 naujausių) |
@@ -73,4 +86,4 @@ Joje iš anksto paleidžiamas tik `idiegti`. Sugedus pagrindinei: ją išjunkite
 
 ## Bandymai
 
-`bandymai/bandymas.sh` šiame kompiuteryje paleidžia pramanytą „debesį“ ir tris dėžes ir pereina visą kelią: perdavimą, darbą, nutrūkusį ryšį, gedimą, grąžinimą. Keitus `sql`, `siusti.sh`, `lemtis.sh` arba misijų ir klinikos lenteles, paleisti būtina.
+`bandymai/bandymas.sh` šiame kompiuteryje paleidžia pramanytą „debesį“ ir tris dėžes ir pereina visą kelią: parengtį, perdavimą, darbą, atnaujinimą abiem kryptimis, nutrūkusį ryšį, gedimą, grąžinimą. Keitus `sql`, `siusti.sh`, `lemtis.sh` arba misijų ir klinikos lenteles, paleisti būtina.

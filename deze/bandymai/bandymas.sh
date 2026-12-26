@@ -45,7 +45,19 @@ yra "$(v debesis reg "select base_prepare('$M', 'Dėžė 1', true)")" denied 'd�
 yra "$(q deze1 -c "insert into missions (id) values ('x')")" not_started 'tuščioje dėžėje nieko įrašyti negalima'
 K=$(v debesis vadovas "select base_prepare('$M', 'Dėžė 1', true)")
 yra "$(paimti deze1 "$(printf 'a%.0s' $(seq 64))")" bad_box 'su neteisingu kodu misija neatiduodama'
-yra "$(paimti deze1 "$K")" 'Misija dėžėje' 'misija paimta'
+yra "$(paimti deze1 "$K")" 'Dėžė parengta' 'misija paimta'
+
+echo '== Parengtis: misija dar keičiama debesyje, dėžė pati atsinaujina'
+yra "$(v deze1 vadovas "select save_rotation('$M', 1, '2026-12-20', '2027-01-03')")" ERROR 'parengties būsenoje dėžėje keisti negalima'
+v debesis vadovas "select save_rotation('$M', 2, '2027-01-04', '2027-01-18')" >/dev/null
+zmogus() { q debesis -c "insert into invites (username, name, team_id, must_change) values ('$1', 'Pramanytas $1', 'lt-emt', false)"
+  i debesis docker compose exec -T db curl -sS -o /dev/null -H "Authorization: Bearer $(sed -n 's/^SERVICE_KEY=//p' "$W/debesis/deze/.env")" -H 'Content-Type: application/json' -d "{\"email\":\"$1@emt.invalid\",\"password\":\"Pramanytas-123\",\"email_confirm\":true}" http://auth:9999/admin/users
+  v debesis vadovas "select set_right('lt-emt', '$(q debesis -c "select user_id from members where username = '$1'")', 'mis', 1)" >/dev/null; }
+zmogus naujas
+sulaukti deze1 "select count(*) from members where username = 'naujas'" 1 && sulaukti deze1 "select count(*) from rotations" 2
+ok "$(q deze1 -c "select (select count(*) from rotations), (select state from deze.me), (select count(*) from deze.passwords)")" '2|ruosiama|1' 'nauja rotacija ir naujas žmogus dėžę pasiekė patys'
+sulaukti debesis "select fresh_at is not null from deze.boxes where state = 'ruosiama'" t; ok $? 0 'debesis žino, kad dėžė turi naujausius duomenis'
+yra "$(i deze1 ./lemtis.sh perimti 2>&1)" 'Misija dėžėje' 'išvykstant misija perduota dėžei'
 vienodi deze1 'po perdavimo abi pusės vienodos'
 yra "$(v debesis vadovas "select set_mission_stage('$M', (select stage from missions where id = '$M'), 'veikla')")" mission_at_base 'debesyje misijos keisti nebegalima'
 ok "$(q debesis -c "select state from deze.boxes")" misijoje 'debesis žino, kad dėžė misijoje'
@@ -53,13 +65,13 @@ q deze1 -c "update members set must_change = false"
 yra "$(v deze1 vadovas "select create_mission('lt-emt', 'pratybos', 'Kita', 'Šalis', '', '2026-12-20', '', 'UTC')")" other_mission 'dėžėje kitos misijos sukurti negalima'
 yra "$(v deze1 vadovas "select save_crew('lt-emt', 'b-1', null, '{\"name\":\"Kitas\"}')")" ERROR 'narių dėžėje keisti negalima'
 
-ok "$(q deze1 -c "select string_agg(username, ',' order by username) from members")" med,reg,vadovas 'žmogus be teisių misijose paskyros dėžėje negauna'
+ok "$(q deze1 -c "select string_agg(username, ',' order by username) from members")" med,naujas,reg,vadovas 'žmogus be teisių misijose paskyros dėžėje negauna'
 laukai() { v "$1" vadovas "select save_clinic_fields('$M', (s ->> 'version')::int, (select jsonb_agg(x.value || jsonb_build_object('on', x.value ->> 'id' <> 'gyvena' and (x.value ->> 'on')::boolean)) from jsonb_array_elements(s -> 'fields') x)) from (select clinic_state('$M') -> 'template' s) y"; }
 yra "$(laukai deze1)" only_in_cloud 'kortelės laukų dėžėje keisti negalima'
 
 echo '== Antra dėžė kitoje tos pačios komandos misijoje'
 M1=$M; nauja 'Antras bandymas' ANT; M2=$M; K2=$(v debesis vadovas "select base_prepare('$M2', 'Dėžė 3', false)"); M=$M1
-yra "$(paimti deze3 "$K2")" 'Misija dėžėje' 'antra dėžė paėmė savo misiją, kol pirmoji dirba'
+paimti deze3 "$K2" >/dev/null; yra "$(i deze3 ./lemtis.sh perimti 2>&1)" 'Misija dėžėje' 'antra dėžė paėmė savo misiją, kol pirmoji dirba'
 q deze3 -c "update members set must_change = false"
 antra() { M=$M2; P=false; "$@"; M=$M1; P=true; }
 
@@ -91,10 +103,23 @@ antra vienodi deze3 'antra dėžė dirbo tuo pačiu metu, jos misija irgi vienod
 ok "$(v debesis vadovas "select string_agg(x ->> 'name'||' '||(x ->> 'state')||' '||(x ->> 'patients'), ', ' order by x ->> 'name') from jsonb_array_elements(base_boxes('lt-emt') -> 'boxes') x")" 'Dėžė 1 misijoje 24, Dėžė 3 misijoje 9' 'administratorius mato abi dėžes'
 yra "$(v debesis reg "select base_boxes('lt-emt')")" denied 'kiti dėžių sąrašo nemato'
 
+echo '== Misijos metu Lietuva keičia narius, teises ir laukus'
+uid() { q debesis -c "select user_id from members where username = '$1'"; }
+zmogus velyvas; v debesis vadovas "select set_active('lt-emt', '$(uid naujas)', false)" >/dev/null
+q debesis -c "insert into crew (id, team_id, name, role) values ('b-2', 'lt-emt', 'Vėlesnis Narys', 'gydytojas')" -c "update crew set name = 'Pervadintas Narys' where id = 'b-1'" -c "insert into crew_docs (crew_id, kind, valid_until, checked_on, checked_by) select 'b-1', id, '2030-01-01', '2026-12-26', 'Pramanytas' from doc_kinds limit 1"
+for n in deze1 deze3; do sulaukti $n "select (select count(*) from crew) + (select count(*) from members where username = 'velyvas') + (select count(*) from team_people where not active)" 4
+  ok "$(q $n -c "select (select string_agg(name, ', ' order by id) from crew), (select count(*) from crew_docs), (select max(version) from clinic_templates), (select active from team_people join members using (user_id) where username = 'naujas')")" 'Pervadintas Narys, Vėlesnis Narys|1|2|f' "$n: narys, dokumentas, kortelės laukai ir atimta prieiga atėjo iš debesies"; done
+yra "$(v deze1 vadovas "select set_right('lt-emt', '$(uid reg)', 'mis', 2)")" only_in_cloud 'teisių dėžėje keisti negalima'
+yra "$(q deze1 -c "insert into invites (username, name, team_id, by_user) values ('vietinis', 'Vietinis', 'lt-emt', '$(uid vadovas)')")" only_in_cloud 'žmonių dėžėje kviesti negalima'
+v deze1 vadovas "select set_answer('$M', 1, 'b-2', 'gali')" >/dev/null; issiusta deze1; vienodi deze1 'naujas narys bazėje iškart naudojamas, abi pusės vienodos'
+ok "$(v deze1 vadovas "select (s ->> 'here') || (s ->> 'linked') || ((s ->> 'now')::timestamptz - (s ->> 'fresh_at')::timestamptz < '1 min') from base_state('$M') s")" truetruetrue 'dėžė rodo, kurio laiko debesies duomenis turi'
+
 echo '== Nutrūksta ryšys'
 i debesis docker compose stop web >/dev/null 2>&1; for k in 1 2 3; do skubus deze1; done; sulaukti deze1 "select error is not null from deze.me" t
 ok "$(q deze1 -c "select error is not null, (select count(*) from clinic_visits) from deze.me")" 't|27' 'be ryšio dėžė dirba toliau, klaida matoma'
+q debesis -c "update crew set name = 'Pakeistas Be Ryšio' where id = 'b-2'"
 i debesis docker compose start web >/dev/null 2>&1; issiusta deze1; vienodi deze1 'ryšiui grįžus viskas išsiųsta'
+sulaukti deze1 "select name from crew where id = 'b-2'" 'Pakeistas Be Ryšio'; ok $? 0 'ryšiui grįžus dėžė pasiėmė ir tai, kas tuo metu pakeista debesyje'
 ok "$(q deze1 -c "select error is null from deze.me")" t 'klaida dingo'
 
 echo '== Pasimeta atsakymas ir susimaišo eilė'

@@ -82,7 +82,7 @@ services:
       - caddy:/data
     environment: { ADRESAI: "${ADRESAI}", PIRMAS_ADRESAS: "${PIRMAS_ADRESAS}" }
 
-  # Siunčia pakeitimus į debesį, kai yra ryšys
+  # Kai yra ryšys, siunčia pakeitimus į debesį ir pasiima, kas pasikeitė ten
   siuntejas:
     image: supabase/postgres:17.6.1.136
     restart: unless-stopped
@@ -92,6 +92,6 @@ services:
     init: true
     healthcheck: { disable: true }
     volumes: ["./siusti.sh:/siusti.sh:ro", "./raktai:/raktai:ro"]
-    environment: { PGHOST: db, PGUSER: postgres, PGDATABASE: postgres, PGPASSWORD: "${POSTGRES_PASSWORD}", KAS: "${SIUSTI_KAS:-60}" }
+    environment: { PGHOST: db, PGUSER: postgres, PGDATABASE: postgres, PGPASSWORD: "${POSTGRES_PASSWORD}", SERVICE_KEY: "${SERVICE_KEY}", KAS: "${SIUSTI_KAS:-60}" }
 
 volumes: { db: {}, db-raktas: {}, deno: {}, caddy: {} }

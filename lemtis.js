@@ -233,10 +233,11 @@ async function drawBoxes() {
   if (page() !== 'boxes') return;
   const b = (k, v) => t('boxes.' + k, v);
   const row = x => {
-    const quiet = x.state === 'misijoje' && new Date(boxes.now) - new Date(x.seen_at) > 6e5, seen = x.seen_at ? when(x.seen_at) : T('boxes.never');
-    const text = x.state === 'ruosiama' ? b('waitingFor', { at: when(x.made_at) }) : x.state === 'grizo' ? b('back', { at: when(x.back_at) }) : x.state === 'prarasta' ? b('lostAt', { at: when(x.back_at), seen })
-      : `${b('seen', { at: seen })} ${x.waiting ? b('waiting', { n: x.waiting }) : quiet ? '' : b('synced')}`;
-    return `<div class="li"><div class="grow"><b>${esc(x.name)}</b> <span class="tag st-${x.state}">${b('states.' + x.state)}</span>${x.spare && x.state === 'misijoje' ? ` <span class="mut">${b('spare')}</span>` : ''}
+    const ready = x.state === 'ruosiama' && x.seen_at, shown = ready ? 'parengta' : x.state;
+    const quiet = (x.state === 'misijoje' || ready) && new Date(boxes.now) - new Date(x.seen_at) > 6e5, seen = x.seen_at ? when(x.seen_at) : T('boxes.never');
+    const text = x.state === 'ruosiama' ? (ready ? b('ready', { at: x.fresh_at ? when(x.fresh_at) : T('boxes.never') }) : b('waitingFor', { at: when(x.made_at) })) : x.state === 'grizo' ? b('back', { at: when(x.back_at) }) : x.state === 'prarasta' ? b('lostAt', { at: when(x.back_at), seen })
+      : `${b('seen', { at: seen })} ${x.waiting ? b('waiting', { n: x.waiting }) : quiet ? '' : b('synced')}${x.fresh_at ? ' ' + b('fresh', { at: when(x.fresh_at) }) : ''}`;
+    return `<div class="li"><div class="grow"><b>${esc(x.name)}</b> <span class="tag st-${shown}">${b('states.' + shown)}</span>${x.spare && x.state === 'misijoje' ? ` <span class="mut">${b('spare')}</span>` : ''}
       <div>${b('mission', { name: x.mission_name })}</div><div class="mut">${text}${x.patients ? ' ' + b('patients', { n: x.patients }) : ''}</div>
       ${quiet ? `<div class="tip"><b>${b('quiet')}</b> ${b('quietNote')}</div>` : ''}</div>
       ${['misijoje', 'ruosiama'].includes(x.state) ? `<button class="b" data-do="boxLost" data-id="${x.id}">${b('lost')}</button>` : ''}</div>`;

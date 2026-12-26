@@ -77,11 +77,16 @@ debesis() { # funkcija; užklausos turinys iš stdin
 }
 kodas() { sed -n 3p raktai/debesis; }
 
-paskyra() { # vardas ir, jei reikia, tas pats id kaip debesyje; laikinas slaptažodis įrašomas į paskyros.txt
+paskyra() { # vardas; laikinas slaptažodis lieka dėžėje, kol išrašomas komanda paskyros
   local pw; pw=$(atsitiktinis 6)
-  printf '{%s"email":"%s@emt.invalid","password":"%s","email_confirm":true}' "${2:-}" "$1" "$pw" |
+  printf '{"email":"%s@emt.invalid","password":"%s","email_confirm":true}' "$1" "$pw" |
     dc exec -T db curl -sS --fail-with-body -o /dev/null -H "Authorization: Bearer $(reiksme SERVICE_KEY)" -H 'Content-Type: application/json' --data-binary @- http://auth:9999/admin/users || stop "nepavyko sukurti paskyros: $1"
-  printf '%s\t%s\n' "$1" "$pw" >>paskyros.txt
+  sql -c "insert into deze.passwords values ('$1', '$pw')"
+}
+# Naujų žmonių laikini slaptažodžiai išrašomi į failą ir iš dėžės ištrinami
+paskyros() {
+  yra; sql -c "with x as (delete from deze.passwords returning username, pw) select username || E'\t' || pw from x order by 1" >>paskyros.txt
+  sakyti 'Laikini slaptažodžiai: paskyros.txt. Išdalinkite ir ištrinkite failą.'
 }
 # Išbandyti dėžę be debesies: pramanyta misija su klinika ir trys pramanyti žmonės
 pramanyti() {
@@ -93,47 +98,33 @@ pramanyti() {
     paskyra "${u%%:*}"
   done
   sql <sql/pramanyta.sql >/dev/null
-  sakyti "Atidarykite $(adresas). Paskyros ir laikini slaptažodžiai:"; cat paskyros.txt
+  sakyti "Atidarykite $(adresas). Paskyros ir laikini slaptažodžiai:"; paskyros >/dev/null; cat paskyros.txt
 }
 
+# Įrašo misiją į dėžę. Kol ji neperduota, keičiama debesyje, o dėžė kas minutę pati pasiima naujausią versiją.
 paimti() {
   yra; laukti
-  if [ $# -ge 2 ]; then
-    local kodas; read -rsp 'Dėžės kodas (parodytas ruošiant misiją): ' kodas; echo
-    [[ $kodas =~ ^[0-9a-f]{64}$ ]] || stop 'kodas netinkamas'
-    printf '%s\n%s\n%s\n' "${1%/}" "$2" "$kodas" >raktai/debesis
-  fi
-  [ -f raktai/debesis ] || stop 'naudojimas: ./lemtis.sh paimti <debesies adresas> <viešas raktas>'
-  # Praėjusį kartą viskas įrašyta, bet nesulaukta atsakymo: užtenka užbaigti
-  if [ $# -lt 2 ] && [ -f raktai/patikra ] && perimti; then return; fi
-  rm -f raktai/patikra
+  [ $# = 2 ] || stop 'naudojimas: ./lemtis.sh paimti <debesies adresas> <viešas raktas>'
+  case "$(sql -c 'select state from deze.me')" in '' | ruosiama) ;; *) stop 'šioje dėžėje jau yra misija' ;; esac
+  local kodas; read -rsp 'Dėžės kodas (parodytas ruošiant misiją): ' kodas; echo
+  [[ $kodas =~ ^[0-9a-f]{64}$ ]] || stop 'kodas netinkamas'
+  printf '%s\n%s\n%s\n' "${1%/}" "$2" "$kodas" >raktai/debesis
   sakyti 'Imama misija iš debesies...'
-  printf '{"p_code":"%s"}' "$(kodas)" | debesis base_package >raktai/paketas.json || { cat raktai/paketas.json; echo; stop 'debesis paketo neatidavė'; }
-  dc exec -T db sh -c 'umask 077; cat >/tmp/p.json' <raktai/paketas.json; rm raktai/paketas.json
-  printf '%s\n' '\set p `cat /tmp/p.json`' "select deze.invite(:'p'::jsonb);" | admin >/dev/null
-  # Kiekvienam žmogui laikinas slaptažodis. Pirmą kartą prisijungęs jis susikuria savo.
-  printf '%s\n' '\set p `cat /tmp/p.json`' "select x->'user'->>'user_id', x->'user'->>'username' from jsonb_array_elements(:'p'::jsonb->'people') x where not exists (select 1 from public.members m where m.user_id = (x->'user'->>'user_id')::uuid);" | admin >raktai/zmones
-  touch paskyros.txt
-  while IFS='|' read -r id vardas <&3; do
-    paskyra "$vardas" "\"id\":\"$id\","
-  done 3<raktai/zmones
-  rm raktai/zmones
-  printf '%s\n' '\set p `cat /tmp/p.json`' "select deze.load(:'p'::jsonb) \\g /dev/null" "select :'p'::jsonb->>'check';" | admin >raktai/patikra.n
-  mv raktai/patikra.n raktai/patikra
-  dc exec -T db rm -f /tmp/p.json
-  perimti || stop 'misija dar neperduota. Paleiskite ./lemtis.sh paimti dar kartą.'
+  dc exec -T siuntejas bash /siusti.sh atnaujinti || stop 'misijos paimti nepavyko'
+  paskyros
+  sakyti 'Dėžė parengta ir kas minutę atsinaujina iš debesies. Išvykstant paleiskite ./lemtis.sh perimti'
 }
+# Išvykstant: nuo šio veiksmo misiją keičia tik dėžė
 perimti() {
-  printf '{"p_code":"%s","p_check":"%s"}' "$(kodas)" "$(cat raktai/patikra)" | debesis base_start || { echo; return 1; }
-  sql -c "update deze.me set state = 'misijoje'"
-  rm -f raktai/patikra
+  yra; laukti
+  dc exec -T siuntejas bash /siusti.sh perimti || stop 'misija dar neperduota. Patikrinkite internetą ir paleiskite ./lemtis.sh perimti dar kartą.'
+  [ "$(sql -c 'select state from deze.me')" = misijoje ] || stop 'šioje dėžėje perduotinos misijos nėra'
   sakyti 'Misija dėžėje. Nuo dabar ją keičia tik bazė, debesyje ji tik skaitoma.'
-  sakyti 'Laikini slaptažodžiai: paskyros.txt. Išdalinkite ir ištrinkite failą.'
 }
 
 busena() {
   yra; dc ps --format '{{.Service}}: {{.Status}}'
-  sql -c "select concat_ws(E'\n', 'Misija: '||coalesce((select name from public.module_items where id = mission_id), '?')||' ('||state||')', 'Paskutinį kartą išsiųsta: '||coalesce(to_char(sent_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI')||' UTC', 'dar ne'), 'Laukia siuntimo: '||(select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl where o.sent_at is null and (m.patients or not t.patient)), case when not patients then 'Pacientų kortelių, esančių tik dėžėje: '||(select count(*) from public.clinic_visits) end, 'Klaida: '||error) from deze.me m"
+  sql -c "select concat_ws(E'\n', 'Misija: '||coalesce((select name from public.module_items where id = mission_id), '?')||' ('||state||')', 'Paskutinį kartą išsiųsta: '||coalesce(to_char(sent_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI')||' UTC', 'dar ne'), 'Naujausi debesies duomenys turėti: '||to_char(fresh_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI')||' UTC', 'Neišdalinti laikini slaptažodžiai (./lemtis.sh paskyros): '||(select nullif(count(*), 0) from deze.passwords), 'Laukia siuntimo: '||(select count(*) from deze.outbox o join deze.tables t on t.name = o.tbl where o.sent_at is null and (m.patients or not t.patient)), case when not patients then 'Pacientų kortelių, esančių tik dėžėje: '||(select count(*) from public.clinic_visits) end, 'Klaida: '||error) from deze.me m"
 }
 siusti() { yra; dc exec -T siuntejas bash /siusti.sh karta && sakyti 'Išsiųsta.' || stop "neišsiųsta: $(sql -c 'select error from deze.me')"; }
 
@@ -211,6 +202,6 @@ pasalinti() {
 }
 
 case "${1:-}" in
-  idiegti|pramanyti|paimti|sertifikatas|busena|siusti|kopija|saugoti|atkurti|grazinti|isjungti|ijungti|pasalinti) k=$1; shift; "$k" "$@" ;;
-  *) sakyti 'Naudojimas: ./lemtis.sh idiegti | pramanyti | paimti | sertifikatas | busena | siusti | kopija | saugoti | atkurti | grazinti | isjungti | ijungti | pasalinti'; exit 1 ;;
+  idiegti|pramanyti|paimti|perimti|paskyros|sertifikatas|busena|siusti|kopija|saugoti|atkurti|grazinti|isjungti|ijungti|pasalinti) k=$1; shift; "$k" "$@" ;;
+  *) sakyti 'Naudojimas: ./lemtis.sh idiegti | pramanyti | paimti | perimti | paskyros | sertifikatas | busena | siusti | kopija | saugoti | atkurti | grazinti | isjungti | ijungti | pasalinti'; exit 1 ;;
 esac
