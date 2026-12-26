@@ -29,6 +29,7 @@ async function join(key) {
   let who;
   try { who = await api.team('join_info', { key }); }
   catch (e) {
+    if (e.code === 'module_off') { $('app').innerHTML = `<main class="login"><div><h1 class="s">${a('closed')}</h1><p>${a('closedText')}</p></div></main>`; return; }
     if (e.code !== 'bad_link') throw e;
     $('app').innerHTML = `<main class="login"><div><h1 class="s">${a('badLink')}</h1><p>${a('badLinkText')}</p><a class="b p go" style="justify-content:center" href="app">${a('signIn')}</a></div></main>`; return;
   }
