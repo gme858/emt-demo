@@ -54,7 +54,7 @@ end $$;
 select bandymas.narys('g1', 'gydytojas'), bandymas.narys('g2', 'gydytojas', private.today() - 1), bandymas.narys('s1', 'slaugytojas'), bandymas.narys('l1', 'logistas');
 update public.crew set user_id = bandymas.id('b.narys') where id = bandymas.g('g2');
 create function bandymas.h(kelias text) returns jsonb language sql as $$ select public.home_state('b1') #> string_to_array(kelias, '.') $$;
-create function bandymas.dalys() returns text language sql as $$ select coalesce(string_agg(k, ',' order by k), '') from jsonb_object_keys(public.home_state('b1')) k $$;
+create function bandymas.dalys() returns text language sql as $$ select coalesce(string_agg(k, ',' order by k), '') from jsonb_object_keys(public.home_state('b1') - 'trips') k $$;
 
 -- 1. Kiekvienas gauna tik savo modulius
 select bandymas.kaip('b.visi');
@@ -249,4 +249,21 @@ update public.team_picks set state = 'out' where mission_id = bandymas.g('m') an
 select bandymas.kaip('b.vyksta');
 select bandymas.lygu(public.my_work('b1') -> 'tasks', '[]'::jsonb, 'nebevykstanciam uzduociu nelieka');
 select bandymas.draudziama($$select public.home_tick('b-u2', 1, true)$$, 'denied', 'nebevykstantis nepazymi');
+-- 10. Kelios misijos: matomos visos, skaičiai pagal pasirinktą
+reset role;
+select bandymas.zmogus('b.dvi', '{"mis": 1, "kom": 1}', false, 'b1');
+insert into public.module_items (id, team_id, module, name) values ('b-dvi', 'b1', 'mis', 'B antros'), ('b-sena', 'b1', 'mis', 'B sena'), ('b-svetima', 'lt-emt', 'mis', 'Svetima');
+insert into public.missions (id, kind, country, stage, notified_on) values ('b-dvi', 'pratybos', 'X', 'mobilizacija', private.today()), ('b-sena', 'misija', 'X', 'po', private.today()), ('b-svetima', 'misija', 'X', 'mobilizacija', private.today());
+select bandymas.kaip('b.dvi');
+select bandymas.lygu(jsonb_path_exists(public.home_state('b1'), '$.trips[*] ? (@.id == "b-dvi" && @.stage == "mobilizacija" && @.kind == "pratybos")'), true, 'sarase matosi ir pratybos');
+select bandymas.lygu(jsonb_path_exists(public.home_state('b1'), '$.trips[*] ? (@.id == "b-sena" || @.id == "b-svetima")'), false, 'pasibaigusios ir kitos komandos misijos sarase nera');
+select bandymas.lygu(public.home_state('b1') #>> '{mis,id}', public.home_state('b1') #>> '{trips,0,id}', 'nepasirinkus rodoma pirma is saraso');
+select bandymas.lygu(public.home_state('b1', 'b-dvi') #>> '{mis,name}', 'B antros', 'pasirinkus rodomi jos duomenys');
+select bandymas.lygu(public.home_state('b1', 'b-svetima') #>> '{mis,id}', public.home_state('b1') #>> '{mis,id}', 'svetimos pasirinkti negalima');
+select bandymas.lygu(public.home_state('b1', 'b-sena') #>> '{mis,id}', public.home_state('b1') #>> '{mis,id}', 'pasibaigusios pasirinkti negalima');
+select bandymas.lygu(public.home_state('b1', 'b-dvi') -> 'days', public.home_state('b1') -> 'days', 'Diena rodo visu misiju terminus');
+select bandymas.draudziama($$select public.home_state('lt-emt', 'b-svetima')$$, 'denied', 'kitos komandos lango negauna');
+select bandymas.kaip('b.vyksta');
+select bandymas.lygu(jsonb_path_exists(public.home_state('b1', 'b-dvi'), '$.trips[*] ? (@.id == "b-dvi")'), false, 'be teises misijos sarase nera');
+select bandymas.lygu(public.home_state('b1', 'b-dvi') #>> '{mis,id}' is distinct from 'b-dvi', true, 'be teises misijos pasirinkti negalima');
 rollback;

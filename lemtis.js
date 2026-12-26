@@ -139,9 +139,11 @@ function tiles(list, live) {
 }
 /* „Situacija“: moduliai pavaizduoti savo daiktais (pradzia.js). home: null – dar negauta, false – šioje aplinkoje neįjungta arba nepavyko */
 let home = null;
+/* kelios misijos: pasirinkta prisimenama, kol atidarytas naršyklės skirtukas; bazė pati grįžta prie įprastos, jei pasirinktos nebėra */
+const tripKey = () => 'lemtis-misija:' + team.id, loadHome = () => api.home.load(team.id, sessionStorage.getItem(tripKey()));
 async function drawHome() {
   if (!home) shell(T('system'), `<p class="mut">${t('loading')}</p>`); else paintHome();
-  try { await saving; const [next] = await Promise.all([api.home.load(team.id), loadWork()]); home = next && PRADZIA.any(next) ? next : false; }
+  try { await saving; const [next] = await Promise.all([loadHome(), loadWork()]); home = next && PRADZIA.any(next) ? next : false; }
   catch (e) { console.warn(e); if (home) toast(T('sit.old')); else home = false; }
   if (page() === 'home') paintHome();
 }
@@ -160,16 +162,21 @@ function paintHome() {
   if (path) path.scrollLeft = slid ?? (now ? now.offsetLeft - path.clientWidth / 2 : 0);
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 }
+function chooseTrip(id) {
+  sessionStorage.setItem(tripKey(), id); PRADZIA.pickTrip(home, id); paintHome();
+  /* skubiai paspaudus kelias, rodoma tik paskutinės atsakymas */
+  saving = saving.then(async () => { if (sessionStorage.getItem(tripKey()) !== id) return; const next = await loadHome(); if (sessionStorage.getItem(tripKey()) !== id) return; home = next; if (page() === 'home') paintHome(); }).catch(e => { console.warn(e); PRADZIA.pickTrip(home, ''); sessionStorage.setItem(tripKey(), home.mis?.id || ''); if (page() === 'home') paintHome(); toast(T('sit.old')); });
+}
 /* varnelė rodoma iškart; po to skaičiai ir kiti vaizdai paimami iš bazės */
 function tick(id, on) {
   const x = PRADZIA.tick(home, id, on); paintHome();
-  saving = saving.then(() => api.home.tick(id, x.ver, on)).catch(e => toast(errT(e))).then(() => Promise.all([api.home.load(team.id), loadWork()])).then(([next]) => { home = next; if (page() === 'home') paintHome(); }, () => toast(T('sit.old')));
+  saving = saving.then(() => api.home.tick(id, x.ver, on)).catch(e => toast(errT(e))).then(() => Promise.all([loadHome(), loadWork()])).then(([next]) => { home = next; if (page() === 'home') paintHome(); }, () => toast(T('sit.old')));
 }
 /* išdėstymas rodomas iškart, o saugomas iš eilės; nepavykus grįžtama prie to, kas įrašyta bazėje */
 let saving = Promise.resolve();
 function arrange(layout) {
   home.layout = layout; paintHome();
-  saving = saving.then(() => api.home.save(team.id, layout)).catch(e => { toast(errT(e)); return api.home.load(team.id).then(next => { home = next; if (page() === 'home') paintHome(); }, () => {}); });
+  saving = saving.then(() => api.home.save(team.id, layout)).catch(e => { toast(errT(e)); return loadHome().then(next => { home = next; if (page() === 'home') paintHome(); }, () => {}); });
 }
 async function drawWork() { paintWork(); await loadWork(); if (page() === 'work') paintWork(); }
 function paintWork() {
@@ -376,6 +383,7 @@ const DO = {
   homeReset: () => arrange({ order: [], hidden: [], first: 'sit' }),
   homeDay: b => { PRADZIA.pickDay(b.dataset.id); paintHome(); },
   homeView: b => { PRADZIA.turn(b.dataset.id); paintHome(); },
+  homeTrip: b => chooseTrip(b.dataset.id),
   homeStop: b => { PRADZIA.stopAt(b.dataset.id); paintHome(); },
   start, out: () => api.signOut(), close: () => dlg.close(), work: () => { location.hash = 'darbai'; }, older: () => drawLog(true).catch(e => toast(errT(e))),
   syncsOlder: b => { b.disabled = true; syncsOlder(+b.dataset.id, +b.dataset.before).catch(e => { b.disabled = false; toast(errT(e)); }); },
@@ -400,6 +408,7 @@ addEventListener('click', e => {
 addEventListener('change', e => {
   const x = e.target;
   if (x.dataset.do === 'homeShow') arrange(PRADZIA.show(home, x.dataset.id, x.checked));
+  if (x.dataset.do === 'homeTripList') chooseTrip(x.value);
   if (x.dataset.do === 'homeFirst') arrange(PRADZIA.keep(home, { first: x.value }));
   if (x.dataset.do === 'workTick') workTick(x.dataset.id, x.checked);
   if (x.dataset.do === 'homeTick') tick(x.dataset.id, x.checked);
