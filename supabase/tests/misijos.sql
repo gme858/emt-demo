@@ -92,4 +92,18 @@ select bandymas.lygu((select count(*) from public.missions where id = bandymas.m
 select bandymas.kaip('b.nieko', false);
 select public.set_mission_stage(bandymas.misija(), 'mobilizacija', 'vykimas');
 select bandymas.lygu((select stage from public.missions where id = bandymas.misija()), 'vykimas', 'isimtis leidzia keisti viena misija');
+
+-- 5. Laiko juosta ir laikrodžiai
+\set laikas '{"tz":"America/Caracas","clocks":["Europe/Vilnius","Europe/Brussels"]}'
+select bandymas.kaip('b.adm');
+select bandymas.draudziama($$select public.create_mission('lt-emt', 'misija', 'Laikas', 'Šalis', '', '2026-12-20', '', 'Nera/Tokios')$$, 'bad_zone', 'nezinoma juosta atmetama');
+select public.create_mission('lt-emt', 'misija', 'Laikas', 'Šalis', '', '2026-12-20', '', 'America/Caracas') as laiko \gset
+select bandymas.lygu(public.mission_poll(:'laiko') -> 'time', :'laikas'::jsonb, 'nauja misija turi juosta ir du laikrodzius');
+select public.set_mission_time(:'laiko', :'laikas', 'America/Caracas', '{Europe/Vilnius,Asia/Tokyo}');
+select set_config('bandymas.laiko', :'laiko', true);
+select bandymas.draudziama($$select public.set_mission_time(current_setting('bandymas.laiko'), '{"tz":"America/Caracas","clocks":["Europe/Vilnius","Europe/Brussels"]}', 'Asia/Tokyo', '{}')$$, 'conflict', 'pasenes laikas neperrasomas');
+select bandymas.draudziama($$select public.set_mission_time(current_setting('bandymas.laiko'), '{}', 'Asia/Tokyo', '{Nera/Tokios}')$$, 'bad_zone', 'nezinomas laikrodis atmetamas');
+select bandymas.lygu((select detail from public.mission_log where mission_id = :'laiko' and action = 'edited'), '{"clocks":{"from":["Europe/Vilnius","Europe/Brussels"],"to":["Europe/Vilnius","Asia/Tokyo"]}}'::jsonb, 'laikrodziu pakeitimas zurnale');
+select bandymas.kaip('b.mato', false);
+select bandymas.draudziama($$select public.set_mission_time(current_setting('bandymas.laiko'), '{}', 'Asia/Tokyo', '{}')$$, 'denied', 'matantis laiko nekeicia');
 rollback;

@@ -50,6 +50,8 @@ Savarankiškos registracijos nėra, el. paštas nenaudojamas: administratorius s
 
 Komandos sudėtis: standartinė laikoma `team_comp` (keičia modulio administratorius lange „Parengtis“), nauja misija gauna jos kopiją (`missions.comp`), kurią laisvai keičia galintys keisti misiją. Skaičius neribojamas; `team_comp.least` tik įspėja misijose. Įrašius pagalbos prašymo laiką, rodomas 72 val. terminas.
 
+Laikas: `missions.tz` – misijos vietos laiko juosta (pasirenkama kuriant misiją, pagal šalį parenkama pati, jei juosta viena), `missions.clocks` – kiti lange rodomi laikrodžiai. Misijos lange laikai rodomi Lietuvos laiku, klinikoje – misijos vietos laiku; klinikos diena prasideda vietos vidurnaktį (`private.mission_today`). Narių dokumentų galiojimas skaičiuojamas Lietuvos laiku (`private.today`).
+
 ### Klinika
 
 `klinika.html#<misija>` (`klinika.js`, `klinika.css`, `klinika.tekstai.js`) – viena iš misijos dalių, atidaroma misijos lange iš sąrašo „Misijos dalys“ (kita dalis pridedama `tekstai.js` sąraše `mis.partList`). Dabar yra registracija, skubus pacientas, eilė, rūšiavimas ir kortelės laukų nustatymai; gydytojo, vaistų, išleidimo, MDS ataskaitos ir nuorašo dar nėra.
@@ -104,4 +106,4 @@ Prie kiekvieno tiekėjo žymima užklausos būsena (nereikia, reikia susisiekti,
 
 ## Repozitorijos failai
 
-`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).
+`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).

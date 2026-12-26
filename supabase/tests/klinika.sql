@@ -182,6 +182,22 @@ select public.clinic_save_reg((bandymas.v(4)).id, 1, '{"name":"Vardas"}');
 select public.clinic_save_reg((bandymas.v(4)).id, 2, '{"name":""}');
 select bandymas.lygu((bandymas.v(4)).unknown_no, 3, 'istrynus varda lieka tas pats numeris');
 
+-- 7a. Klinikos diena prasideda misijos vietos laiku: tarp šių dviejų juostų visada yra bent paros skirtumas
+select bandymas.kaip('k.adm');
+select public.set_mission_time(bandymas.misija(), '{"tz":"Europe/Vilnius","clocks":["Europe/Vilnius","Europe/Brussels"]}', 'Pacific/Kiritimati', '{}');
+select bandymas.lygu(bandymas.bukle() #>> '{mission,tz}', 'Pacific/Kiritimati', 'klinika zino misijos laiko juosta');
+select bandymas.kaip('k.med', false);
+select public.clinic_urgent(bandymas.misija(), '00000000-0000-4000-8000-00000000000a');
+reset role;
+select bandymas.lygu((select day from public.clinic_visits where id = '00000000-0000-4000-8000-00000000000a'), (now() at time zone 'UTC' + interval '14 hours')::date, 'diena pagal misijos vieta');
+select bandymas.kaip('k.adm');
+select public.set_mission_time(bandymas.misija(), '{"tz":"Pacific/Kiritimati","clocks":[]}', 'Pacific/Pago_Pago', '{}');
+select bandymas.kaip('k.med', false);
+select public.clinic_urgent(bandymas.misija(), '00000000-0000-4000-8000-00000000000b');
+reset role;
+select bandymas.lygu((select day from public.clinic_visits where id = '00000000-0000-4000-8000-00000000000b'), (now() at time zone 'UTC' - interval '11 hours')::date, 'pakeitus juosta keiciasi ir diena');
+select bandymas.lygu((select no from public.clinic_visits where id = '00000000-0000-4000-8000-00000000000b') like 'ABC-' || to_char(now() at time zone 'UTC' - interval '11 hours', 'YYMMDD') || '-%', true, 'paciento numeryje vietos diena');
+
 -- 8. Netekus misijos netenkama ir klinikos
 select bandymas.kaip('k.adm');
 select public.set_item_right(bandymas.misija(), bandymas.id('k.med'), 0);

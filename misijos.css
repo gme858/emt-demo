@@ -47,3 +47,9 @@ main>.rots .rot.lack{background:#ffe3a8}
 
 /* misijos dalys */
 .part{display:grid;gap:4px;padding:18px 20px;border-radius:14px;background:var(--pale);color:inherit;text-decoration:none}.part b{font-size:22px;line-height:1.15}.part:hover{box-shadow:0 0 0 2.5px var(--green)}
+
+/* laikrodžiai */
+.clocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:12px}.clock{display:grid;gap:2px;align-content:start;padding:14px 18px;border-radius:14px;background:var(--bg);font-weight:600}
+.clock.here{background:var(--pale)}.clock strong{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums}.clock .mut{font-weight:400}.clist{display:grid;gap:12px}.clist .row{flex-wrap:nowrap}.clist .f{min-width:0;margin:0}
+.clist .b{flex:none}
+@media(max-width:620px){.clock{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:10px 14px}.clock strong{font-size:32px;grid-area:1/2/3/3}.clock .mut{font-size:15px}.clist .b{padding:0 12px}}

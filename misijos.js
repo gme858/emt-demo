@@ -5,7 +5,8 @@ const $ = id => document.getElementById(id), api = window.EMT, M = 'mis';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), m = (key, v) => t('mis.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
-const when = x => new Date(x).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' });
+/* laikas šiame modulyje rodomas Lietuvos laiku, kad ir kur būtų žiūrintis žmogus */
+const L = window.LAIKAS, when = x => L.show(x, L.HOME);
 const stageName = s => T('mis.stages')[s]?.[0] || s;
 
 let access = null, team = null, stages = [], list = [], log = [], poll = null, logOf = '', ready = null;
@@ -72,18 +73,45 @@ function drawMission(x) {
   shell(`<a class="back" href="#">← ${m('all')}</a>
     ${x.kind === 'pratybos' ? `<p class="drill"><b>${m('drill')}.</b> ${m('drillNote')}</p>` : ''}
     <div class="row head"><h2 class="grow">${esc(x.name)}</h2>${edit ? `<button class="b" data-do="edit">${t('edit')}</button>` : ''}</div>
+    ${logOf === x.id ? clockBox(x) : ''}
     <section class="box"><ol class="st">${stages.map((s, i) => `<li class="${state(x, i)}"${s === x.stage ? ' aria-current="step"' : ''}><span>${i + 1}</span>${esc(stageName(s))}</li>`).join('')}</ol>
       <div class="row cur"><div class="grow"><span class="mut">${m('now')}</span><h3>${esc(stageName(x.stage))}</h3><p>${esc(T('mis.stages')[x.stage]?.[1])}</p>${deadline(x)}<p class="mut">${m('building')}</p></div>${edit ? `<button class="b p" data-do="stage">${m('changeStage')}</button>` : ''}</div></section>
     <section class="box"><h3>${m('parts')}</h3><p class="mut" style="margin:-6px 0 14px">${m('partsNote')}</p><div class="tiles">${Object.entries(T('mis.partList')).map(([k, [name, about]]) => `<a class="part" href="${k}.html#${esc(x.id)}"><b>${esc(name)}</b><span class="mut">${esc(about)}</span></a>`).join('')}</div></section>
     ${logOf === x.id ? compBox(x) + pollBox(x) : ''}
-    <section class="box"><h3>${m('about')}</h3><dl>${row(T('mis.country'), x.country)}${row(T('mis.place'), x.place, T('mis.noPlace'))}${row(T('mis.notified'), x.notified_on)}${row(T('mis.situation'), x.situation, T('mis.noSituation'))}</dl></section>
+    <section class="box"><h3>${m('about')}</h3><dl>${row(T('mis.country'), x.country)}${row(T('mis.place'), x.place, T('mis.noPlace'))}${logOf === x.id ? row(T('mis.tz'), L.label(poll.time.tz)) : ''}${row(T('mis.notified'), x.notified_on)}${row(T('mis.situation'), x.situation, T('mis.noSituation'))}</dl></section>
     <section class="box"><h3>${m('log')}</h3><p class="mut" style="margin:-6px 0 10px">${m('logNote')}</p>${logOf === x.id ? log.map(r => `<div class="li"><span class="mut when">${esc(when(r.at))}</span><span class="grow"><b>${esc(r.by_name)}</b> ${esc(logText(r))}</span></div>`).join('') : `<p class="mut">${t('loading')}</p>`}</section>`);
+}
+/* ---------- laikrodžiai ---------- */
+const K = (key, v) => m('clocks.' + key, v), clockName = tz => T('mis.clocks.names')[tz] || L.label(tz).replace(/ \(UTC.*/, '');
+/* kiek vietos laikas skiriasi nuo Lietuvos */
+const gap = tz => { const d = L.offset(tz) - L.offset(L.HOME); return tz === L.HOME ? '' : d ? T('mis.clocks.gap', { n: L.sign(d) }) : T('mis.clocks.same'); };
+function clockBox(x) {
+  const { tz, clocks } = poll.time, now = Date.now();
+  const card = (z, here) => `<div class="clock${here ? ' here' : ''}"><span>${esc(here ? T('mis.clocks.here', { name: clockName(z) }) : clockName(z))}</span><strong data-tz="${esc(z)}">${L.time(now, z)}</strong><span class="mut"><span data-day="${esc(z)}">${esc(L.day(now, z))}</span>${gap(z) ? `<br>${esc(gap(z))}` : ''}</span></div>`;
+  return `<section class="box"><div class="row"><h3 class="grow">${K('title')}</h3>${x.level >= 2 ? `<button class="b" data-do="clocks" aria-label="${t('edit')}: ${K('title')}">${t('edit')}</button>` : ''}</div><div class="clocks">${card(tz, true)}${clocks.filter(z => z !== tz).map(z => card(z)).join('')}</div></section>`;
+}
+setInterval(() => { const now = Date.now(); for (const e of document.querySelectorAll('[data-tz]')) e.textContent = L.time(now, e.dataset.tz); for (const e of document.querySelectorAll('[data-day]')) e.textContent = L.day(now, e.dataset.day); }, 5000);
+const zoneOptions = v => `<option value="">${m('pickZone')}</option>${L.zones().map(z => `<option value="${esc(z.tz)}"${z.tz === v ? ' selected' : ''}>${esc(z.label)}</option>`).join('')}${v && !L.zones().some(z => z.tz === v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : ''}`;
+const clockRow = z => `<div class="row"><select class="f grow" name="clock" aria-label="${K('one')}">${zoneOptions(z)}</select><button type="button" class="b" data-do="unclock">${K('remove')}</button></div>`;
+function editClocks(x) {
+  const { tz, clocks } = poll.time;
+  form(T('mis.clocks.title'), `<p class="mut">${K('note', { name: clockName(tz) })}</p><div id="clist" class="clist">${clocks.map(clockRow).join('')}</div><button type="button" class="b" data-do="addClock">${K('add')}</button>`, T('save'), async data => {
+    const next = [...new Set(data.getAll('clock').filter(Boolean))]; if (next.length > 6) return T('mis.clocks.many');
+    await api.missions.time(x.id, poll.time, tz, next); toast(T('saved')); await load();
+  });
+}
+/* pagal įrašytą šalį laiko juosta parenkama pati, jei ji šalyje viena */
+function linkZone(x) {
+  const f = $('dform').elements; let own = !!x;
+  f.tz.addEventListener('change', () => { own = !!f.tz.value; });
+  const sync = () => { const z = L.ofCountry(f.country.value); if (!own) f.tz.value = z.length === 1 ? z[0].tz : ''; $('tznote').textContent = T(z.length > 1 ? 'mis.tzMany' : 'mis.tzNote'); };
+  f.country.addEventListener('input', sync); sync();
 }
 /* terminas rodomas, kol pagalba dar nepradėta teikti */
 function deadline(x) {
   if (logOf !== x.id || !poll.deadline || at(x) >= stages.indexOf('veikla')) return '';
   const h = Math.floor((new Date(poll.deadline) - Date.now()) / 36e5);
-  return `<p class="tip${h < 24 ? ' warn' : ''}">${m('deadline', { date: when(poll.deadline) })} <b>${h < 0 ? m('late') : m('left', { n: h })}</b></p>`;
+  return `<p class="tip${h < 24 ? ' warn' : ''}">${m('deadline', { date: when(poll.deadline) })} ${poll.time.tz === L.HOME ? '' : m('deadlineHere', { date: L.show(poll.deadline, poll.time.tz) })} <b>${h < 0 ? m('late') : m('left', { n: h })}</b></p>`;
 }
 
 /* ---------- komandos sudėtis ---------- */
@@ -205,6 +233,8 @@ function logText({ action, detail: d }) {
   if (action === 'rotation') return T('mis.logs.' + (d.new ? 'rotationNew' : 'rotation'), { n: d.no, from: d.from || '…', to: d.to || '…' });
   return T('mis.logs.' + action, { from: stageName(d.from), to: stageName(d.to), what: action === 'edited' ? Object.keys(d).map(k => {
     if (k === 'comp') return `${T('mis.fields.comp')} (${compDiff(d.comp)})`;
+    if (k === 'tz') return `${T('mis.fields.tz')} „${L.label(d.tz.from)}“ → „${L.label(d.tz.to)}“`;
+    if (k === 'clocks') return `${T('mis.fields.clocks')} (${d.clocks.to.map(clockName).join(', ') || T('empty')})`;
     if (k === 'requested_at') return `${T('mis.fields.requested_at')} „${d[k].from ? when(d[k].from) : T('empty')}“ → „${d[k].to ? when(d[k].to) : T('empty')}“`;
     const change = k === 'situation' ? '' : ` „${d[k].from || T('empty')}“ → „${d[k].to || T('empty')}“`; return T('mis.fields')[k] + change;
   }).join(', ') : '' });
@@ -225,22 +255,24 @@ function form(title, body, button, go) {
     send.disabled = false; if (r) { err.textContent = r; err.hidden = false; } else dlg.close();
   };
 }
-const today = () => new Date().toLocaleDateString('sv-SE');
-const local = v => v ? new Date(v).toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T') : '';
+const today = () => local(Date.now()).slice(0, 10), local = v => v ? L.toField(v, L.HOME) : '';
 function editMission(x) {
-  const asked = x ? local(poll?.requested) : '';
+  const asked = x ? local(poll.requested) : '', was = poll?.time;
   const f = (name, label, type, more = '') => `<label>${esc(label)}<input class="f" name="${name}" type="${type}" ${more} value="${esc(x ? x[name] : name === 'notified_on' ? today() : '')}"></label>`;
   form(x ? T('edit') : T('mis.create'), `${x ? '' : `<fieldset class="pick"><legend>${m('kind')} <span class="mut">${m('kindNote')}</span></legend>${Object.entries(T('mis.kinds')).map(([k, name], i) => `<label><input type="radio" name="kind" value="${k}" ${i ? '' : 'checked'}>${esc(name)}</label>`).join('')}</fieldset>`}
-    ${f('name', T('mis.name'), 'text', 'maxlength="120" autocomplete="off"')}${f('country', T('mis.country'), 'text', 'maxlength="100" autocomplete="off"')}${f('place', T('mis.place'), 'text', 'maxlength="200" autocomplete="off"')}${f('notified_on', T('mis.notified'), 'date')}
+    ${f('name', T('mis.name'), 'text', 'maxlength="120" autocomplete="off"')}${f('country', T('mis.country'), 'text', 'maxlength="100" autocomplete="off"')}${f('place', T('mis.place'), 'text', 'maxlength="200" autocomplete="off"')}
+    <label>${m('tz')}<select class="f" name="tz">${zoneOptions(poll && x ? poll.time.tz : '')}</select><span class="mut" id="tznote"></span></label>${f('notified_on', T('mis.notified'), 'date')}
     <label>${m('requested')}<input class="f" name="requested" type="datetime-local" value="${esc(asked)}"><span class="mut">${m('requestedNote')}</span></label>
     <label>${m('situation')}<textarea class="f" name="situation" maxlength="4000" rows="4">${esc(x?.situation)}</textarea></label>`, x ? T('save') : T('create'), async data => {
     const v = Object.fromEntries(data);
     if (!v.name.trim() || !v.country.trim() || !v.notified_on) return T('errors.bad_mission');
-    const ask = id => v.requested === asked ? null : api.missions.request(id, v.requested ? new Date(v.requested).toISOString() : null);
-    if (x) { await api.missions.edit(x.id, x.version, v); await ask(x.id); }
+    if (!v.tz) return T('errors.bad_zone');
+    const ask = id => v.requested === asked ? null : api.missions.request(id, v.requested ? L.fromField(v.requested, L.HOME) : null);
+    if (x) { await api.missions.edit(x.id, x.version, v); await api.missions.time(x.id, was, v.tz, was.clocks); await ask(x.id); }
     else { const id = await api.missions.create(team.id, v); await ask(id); history.pushState(null, '', '#' + id); scrollTo(0, 0); }
     toast(T('saved')); await load();
   });
+  linkZone(x);
 }
 /* pirmiausia pasirenkamas etapas, tada perklausiama */
 function changeStage(x) {
@@ -257,10 +289,11 @@ function changeStage(x) {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), create: () => editMission(), edit: () => editMission(open1()), stage: () => changeStage(open1()),
+  start, out: () => api.signOut(), close: () => dlg.close(), create: () => editMission(), edit: () => { if (logOf === open1().id) editMission(open1()); }, stage: () => changeStage(open1()),
   comp: () => { const x = open1(); editComp(T('mis.comp.title'), poll.comp, poll.roles, poll.groups, (from, to) => api.missions.comp(x.id, from, to)); },
   teamComp: () => editComp(T('mis.comp.team'), ready.comp, ready.roles.map(r => r.id), readyGroups(), (from, to) => api.missions.teamComp(team.id, from, to)),
   extra: () => { $('cextra').insertAdjacentHTML('beforeend', extraRow()); $('cextra').lastElementChild.querySelector('input').focus(); $('dform').oninput(); },
+  clocks: () => editClocks(open1()), addClock: () => { $('clist').insertAdjacentHTML('beforeend', clockRow('')); $('clist').lastElementChild.querySelector('select').focus(); }, unclock: b => b.parentElement.remove(),
   send: () => sendPoll(open1()), rotation: b => editRotation(open1(), +b.dataset.no), member: b => editMember(ready.crew.find(c => c.id === b.dataset.id)), stock: b => editStock(stockOf(b.dataset.id), b.dataset.area), unstock: b => removeStock(stockOf(b.dataset.id)),
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };

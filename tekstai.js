@@ -85,10 +85,15 @@ window.TEKSTAI = {
         po: ['Po misijos', 'Išlaidos, kompensavimas, pamokos, atsargų papildymas.'],
       },
       parts: 'Misijos dalys', partsNote: 'Kiekviena dalis atidaroma atskirame lange.', partList: { klinika: ['Klinika', 'Pacientų registracija, eilė, rūšiavimas, kortelės laukai'] },
-      log: 'Misijos žurnalas', logNote: 'Kas ir kada pakeitė. Įrašų ištrinti negali niekas.',
+      log: 'Misijos žurnalas', logNote: 'Kas ir kada pakeitė, Lietuvos laiku. Įrašų ištrinti negali niekas.',
       roles: { vadovas: 'Komandos vadovas', pavaduotojas: 'Vadovo pavaduotojas', med_vadovas: 'Medicinos vadovas', log_vadovas: 'Logistikos vadovas', rysiai: 'Ryšių karininkas', saugumas: 'Saugumo karininkas', gydytojas: 'Gydytojas', slaugytojas: 'Slaugytojas', paramedikas: 'Paramedikas', logistas: 'Logistas', wash: 'Logistas (WASH)', med_logistas: 'Medicinos logistas' },
       groups: { valdymo: 'Valdymo grupė', klinikine: 'Klinikinė grupė', logistikos: 'Logistikos grupė', kita: 'Kitos pareigos' },
-      requested: 'Kada gautas pagalbos prašymas', requestedNote: 'Nuo jo skaičiuojamos 72 val. pagalbai pradėti.', deadline: 'Pagalbą pradėti teikti iki {date} (72 val. nuo prašymo).', left: 'Liko {n} val.', late: 'Terminas praėjo.',
+      requested: 'Kada gautas pagalbos prašymas', requestedNote: 'Lietuvos laiku. Nuo jo skaičiuojamos 72 val. pagalbai pradėti.', deadline: 'Pagalbą pradėti teikti iki {date} Lietuvos laiku (72 val. nuo prašymo).', left: 'Liko {n} val.', late: 'Terminas praėjo.',
+      deadlineHere: 'Misijos vietos laiku: {date}.', tz: 'Misijos vietos laiko juosta', pickZone: 'Pasirinkite', tzNote: 'Pagal ją rodomas vietos laikas ir prasideda klinikos diena.', tzMany: 'Šioje šalyje yra kelios laiko juostos. Pasirinkite tą, kurioje dirbs komanda.',
+      clocks: {
+        title: 'Laikrodžiai', here: 'Misijos vieta: {name}', names: { 'Europe/Vilnius': 'Lietuva', 'Europe/Brussels': 'Briuselis (ERCC)' }, gap: '{n} val. nuo Lietuvos', same: 'kaip Lietuvoje',
+        note: 'Misijos vietos laikas ({name}) rodomas visada, jis keičiamas redaguojant misiją. Čia pasirinkite kitus laikrodžius, juos matys visi, kas mato šią misiją.', one: 'Laikrodis', add: 'Pridėti laikrodį', remove: 'Pašalinti', many: 'Galima pridėti iki 6 laikrodžių.',
+      },
       comp: {
         title: 'Komandos sudėtis', note: 'Pradžioje siūloma standartinė sudėtis. Ją galima laisvai keisti, žmonių skaičius neribojamas.', team: 'Standartinė sudėtis', teamNote: 'Siūloma kiekvienai naujai misijai ir pratyboms. Jau sukurtų nekeičia.', total: 'Iš viso žmonių: {n}', none: 'Sudėtis dar nenurodyta.',
         add: 'Pridėti kitas pareigas', name: 'Pareigos', n: 'Žmonių', low: 'Mažiau, nei reikalauja įsakymas V-933: {list}.', lowOne: '{name} {n}, reikia bent {min}', all: 'iš viso',
@@ -108,11 +113,11 @@ window.TEKSTAI = {
         now: 'Apklausos dabar', nowNote: 'Misijos, į kurias dar neišvykta.', nowNone: 'Dabar apklausų nėra. Jos atsiras sukūrus misiją.',
         answers: { gali: 'Gali', nezino: 'Dar nežino', negali: 'Negali' }, wait: 'Neatsakė', noDocs: 'dokumentai netvarkingi', empty: 'Narių dar nėra. Juos pridėsite skiltyje „Parengtis“.',
       },
-      logs: { callout: 'išsiuntė parodomąją apklausą ({what}), žmonių: {n}', rotationNew: 'pridėjo {n} rotaciją ({from} – {to})', rotation: 'pakeitė {n} rotacijos datas ({from} – {to})', created: 'sukūrė misiją', edited: 'pakeitė: {what}', stage: 'pakeitė etapą: „{from}“ → „{to}“' }, fields: { name: 'pavadinimą', country: 'šalį', place: 'vietą', notified_on: 'žinios datą', situation: 'aprašymą', requested_at: 'prašymo gavimo laiką', comp: 'komandos sudėtį' },
+      logs: { callout: 'išsiuntė parodomąją apklausą ({what}), žmonių: {n}', rotationNew: 'pridėjo {n} rotaciją ({from} – {to})', rotation: 'pakeitė {n} rotacijos datas ({from} – {to})', created: 'sukūrė misiją', edited: 'pakeitė: {what}', stage: 'pakeitė etapą: „{from}“ → „{to}“' }, fields: { name: 'pavadinimą', country: 'šalį', place: 'vietą', notified_on: 'žinios datą', situation: 'aprašymą', requested_at: 'prašymo gavimo laiką', comp: 'komandos sudėtį', tz: 'laiko juostą', clocks: 'laikrodžius' },
     },
 
     errors: {
-      bad_dates: 'Pabaiga negali būti ankstesnė už pradžią.', bad_comp: 'Įrašykite pareigų pavadinimus ir žmonių skaičius nuo 0 iki 999.', bad_stock: 'Įrašykite, kas turi būti paruošta.', member_not_found: 'Šio nario nebėra.', stock_not_found: 'Šio įrašo nebėra.',
+      bad_zone: 'Pasirinkite misijos vietos laiko juostą.', bad_dates: 'Pabaiga negali būti ankstesnė už pradžią.', bad_comp: 'Įrašykite pareigų pavadinimus ir žmonių skaičius nuo 0 iki 999.', bad_stock: 'Įrašykite, kas turi būti paruošta.', member_not_found: 'Šio nario nebėra.', stock_not_found: 'Šio įrašo nebėra.',
       bad_mission: 'Įrašykite pavadinimą, šalį ir datą.', conflict: 'Ką tik pakeitė kitas žmogus. Peržiūrėkite naujausius duomenis ir bandykite dar kartą.', mission_not_found: 'Šios misijos nebėra arba jos nematote.',
       invalid_credentials: 'Neteisingas vartotojo vardas arba slaptažodis.', weak_password: 'Slaptažodis per silpnas. Sugalvokite ilgesnį.', same_password: 'Naujas slaptažodis turi skirtis nuo dabartinio.',
       over_request_rate_limit: 'Per daug bandymų. Palaukite kelias minutes.', rejected: 'Serveris užklausą atmetė. Perkraukite puslapį ir bandykite dar kartą.', mfa_verification_failed: 'Kodas netinka. Įrašykite naujausią programėlės rodomą kodą.', mfa_challenge_expired: 'Kodas nebegalioja. Įrašykite naują.',
