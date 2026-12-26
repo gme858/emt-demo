@@ -19,7 +19,6 @@ async function start() {
     if (!await api.session() || await api.code.state() === 'ask') return location.replace('app');
     access = await api.access(); team = access?.teams[0];
     if (!team || access.must_change || access.need_code || ISJUNGTA(team, M)) return location.replace('app');
-    if (window.TEKSTAI[team.lang]?.mok) window.TKalba = document.documentElement.lang = team.lang;
     await load();
   } catch (e) {
     console.error(e);
@@ -193,7 +192,7 @@ function progPeople(g) {
     ${!g.people.length ? `<p class="mut" style="margin-top:14px">${k('noneIn')}</p>` : [...rest, ...ok].map(x => `<div class="li"><span class="grow"><b>${esc(x.name)}</b><span class="mut">${esc(roleOf(x))}</span></span>${tag(I('progN', { n: x.n, all }), x.n >= all ? 'good' : x.n ? 'soon' : 'none')}</div>`).join('')}</section>`;
 }
 function drawProgs() {
-  shell(`${head(I('tabs').programos, edit() ? btn('progNew', I('newProg'), 'p') : '')}${D.programs.length ? `<section class="box">${D.programs.map(g => `<a class="li go" href="#p/${esc(g.id)}" data-key="${esc(g.id)}"><span class="grow"><b>${esc(g.title)}</b><span class="mut">${esc([I('who')[g.who], g.must && I('progMustTag'), g.due && I('until', { date: g.due }), repeatText(g.months), I('tabs').kursai.toLowerCase() + ': ' + g.items.length].filter(Boolean).join(' · '))}</span></span>${stTag(g)}</a>`).join('')}</section>` : `<p class="box">${k('progNone')}</p>`}`, 'programos');
+  shell(`${head(I('tabs').programos, edit() ? btn('progNew', I('newProg'), 'p') : '')}${D.programs.length ? `<section class="box">${D.programs.map(g => `<a class="li go" href="#p/${esc(g.id)}" data-key="${esc(g.id)}"><span class="grow"><b>${esc(g.title)}</b><span class="mut">${esc([I('who')[g.who], g.must && I('progMustTag'), g.due && I('until', { date: g.due }), repeatText(g.months), KALBA.low(I('tabs').kursai) + ': ' + g.items.length].filter(Boolean).join(' · '))}</span></span>${stTag(g)}</a>`).join('')}</section>` : `<p class="box">${k('progNone')}</p>`}`, 'programos');
 }
 function drawProg() {
   const g = program(route().id); if (!g) return shell(`${back('programos')}<p class="box">${k('gone')}</p>`, 'programos');
@@ -298,7 +297,7 @@ function partForm(kind, p) {
 }
 function publish(c) {
   if (!real(c).length) return toast(T('errors.training_empty'));
-  const who = I('who')[c.who].toLowerCase();
+  const who = KALBA.low(I('who')[c.who]);
   form(I('publishSure', { name: c.title }), `<p>${!c.must ? k(c.who === 'cand' ? 'publishFree' : 'publishAll', { who }) : k('publishMust', { who, n: c.aud, date: c.due })}</p>`, I('publish'), async () => { await done(I('published'), 'to', c.id, c.version, 'open'); });
 }
 
@@ -332,7 +331,7 @@ const DO = {
   certNo: id => { const { x } = whose(id); form(I('certNoSure', { name: x.name }), `<label>${k('certWhy')}<textarea class="f" name="note" maxlength="500"></textarea></label>${help(I('certWhyHelp'))}`, I('certNo'), async d => { const n = d.get('note').trim(); if (!n) return T('errors.proof_note'); await done(I('certNoDone'), 'proofCheck', id, x.cert.version, false, n); }, 'c'); },
   certPut: id => { const x = course(route().id).people.find(x => String(x.last) === id); form(I('certPutTitle', { name: x.name }), certFile(), I('certAttach'), d => sendCert(d, (name, data) => done(T('saved'), 'proofAdd', x.last, name, data))); },
   progNew: () => progForm(), progEdit: id => progForm(program(id)), itemUp: id => moveItem(id, -1), itemDown: id => moveItem(id, 1), itemOut: id => { const g = program(route().id); return direct(setItems(g, g.items.filter(x => x !== id))); },
-  progPublish: id => { const g = program(id), n = g.aud; form(I('progPublishSure', { name: g.title }), `<p>${k('progPublishText', { who: I('who')[g.who].toLowerCase(), n })}${g.must ? ' ' + k('progPublishMust', { date: g.due }) : ''}</p>`, I('progPublish'), async () => { await done(I('progPublished'), 'programTo', g.id, g.version, 'open'); }); },
+  progPublish: id => { const g = program(id), n = g.aud; form(I('progPublishSure', { name: g.title }), `<p>${k('progPublishText', { who: KALBA.low(I('who')[g.who]), n })}${g.must ? ' ' + k('progPublishMust', { date: g.due }) : ''}</p>`, I('progPublish'), async () => { await done(I('progPublished'), 'programTo', g.id, g.version, 'open'); }); },
   progClose: id => { const g = program(id); form(I('progCloseSure', { name: g.title }), `<p>${k('progCloseText')}</p>`, I('progClose'), async () => { await done(I('progClosed'), 'programTo', g.id, g.version, 'closed'); }, 'c'); },
   partNew: kind => partForm(kind), partEdit: id => partForm(part(id).kind, part(id)), up: id => direct(done('', 'move', id, part(id).version, 'up')), down: id => direct(done('', 'move', id, part(id).version, 'down')),
   partDrop: id => { const p = part(id); form(I('dropSure', { name: p.title }), `<p>${k('dropText')}</p>`, I('drop'), async () => { await done(T('saved'), 'move', p.id, p.version, 'drop'); }, 'c'); },

@@ -12,6 +12,11 @@ window.TEKSTAI = {
     /* mokymų kortelė pradžios lange ir kandidato puslapyje */
     train: { title: 'Mokymai', due: 'Iki {date} baikite „{name}“', late: 'Terminas praėjo {date}: „{name}“', renew: 'Nebegalioja nuo {date}, baikite iš naujo: „{name}“', reminded: 'Instruktorius primena.', back: 'Pažymėjimas grąžintas, prisekite kitą: „{name}“', fine: 'Privalomus kursus baigėte', free: 'Kursai, kuriuos galite peržiūrėti' },
 
+    /* kalba */
+    demo: { note: 'Duomenys pramanyti, tikrų čia neveskite.', tools: 'Testavimo įrankiai' },
+    lang: { menu: 'Kalba', title: 'Užrašų kalba', note: 'Galioja tik Jums, visuose Jūsų įrenginiuose.', env: 'Kaip aplinkoje', content: 'Verčiami sistemos užrašai. Žmonių įrašytas turinys lieka ta kalba, kuria parašytas.',
+      team: 'Aplinkos kalba', teamNote: 'Ją mato visi, kas nepasirinko savo kalbos.', change: 'Keisti kalbą', is: 'Kalba: {lang}' },
+
     /* prisijungimas */
     username: 'Vartotojo vardas', password: 'Slaptažodis', signIn: 'Prisijungti', signOut: 'Atsijungti', back: 'Grįžti',
     accountHelp: 'Paskyrą sukuria administratorius. Pamiršus slaptažodį, naują taip pat suteikia administratorius.',
@@ -66,7 +71,7 @@ window.TEKSTAI = {
     log: {
       right: '{target}, {module}: {from} → {to}', item_right: '{target}, {item}: {from} → {to}', sys_true: '{target}: paskirtas sistemos administratoriumi', sys_false: '{target}: nebe sistemos administratorius',
       active_true: '{target}: prieiga įjungta', active_false: '{target}: prieiga išjungta', person: '{target}: pakeisti duomenys ({change})', account_created: '{target}: sukurta paskyra', module_true: 'įjungta: {module}', module_false: 'išjungta: {module}', account_deleted: '{target}: ištrinta paskyra',
-      password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas', view_limit: '{target} pasiekė asmens dokumentų peržiūros ribą. Įsitikinkite, kad tai tikrai šis žmogus, o jei ne, išjunkite jo prieigą', crew_setup: 'pakeisti Personalo dokumentų reikalavimai', selection_setup: 'pakeisti atrankos etapai arba dokumentų sąrašas',
+      password_reset: '{target}: suteiktas naujas laikinas slaptažodis', code_reset: '{target}: atstatytas telefono kodas', view_limit: '{target} pasiekė asmens dokumentų peržiūros ribą. Įsitikinkite, kad tai tikrai šis žmogus, o jei ne, išjunkite jo prieigą', lang: 'aplinkos kalba: {from} → {to}', crew_setup: 'pakeisti Personalo dokumentų reikalavimai', selection_setup: 'pakeisti atrankos etapai arba dokumentų sąrašas',
     },
     boxes: {
       title: 'Misijos serveriai', note: 'Serveriai, kurie misijoje veikia be interneto. Kol misija serveryje, čia ją galima tik peržiūrėti.', none: 'Serverių dar nėra.', off: 'Šioje aplinkoje misijos serveriai dar neįjungti.',
@@ -99,6 +104,7 @@ window.TEKSTAI = {
     /* patvirtinimai */
     critical: 'Kritinis veiksmas, {n} patvirtinimas iš 2', again: 'Patvirtinkite dar kartą', typeWord: 'Kad patvirtintumėte antrą kartą, įrašykite', word: 'TIKRAI', go: 'Tęsti',
     ask: {
+      teamLang: ['Ar tikrai keisti aplinkos kalbą?', 'Nauja kalba: {lang}. Užrašus ja matys visi komandos žmonės, kurie nepasirinko savo kalbos.', 'Taip, keisti'],
       switchOff: ['Ar tikrai išjungti „{name}“?', 'To iškart nebematys niekas komandoje. {now} Duomenys ir teisės liks, įjungus viskas grįš.', 'Taip, išjungti'],
       switchOn: ['Ar tikrai įjungti „{name}“?', 'Tai vėl matys visi, kuriems suteikta teisė, su ankstesniais duomenimis.', 'Taip, įjungti'],
       sysOn: ['Ar tikrai skirti sistemos administratoriumi?', '{name} galės kviesti žmones ir keisti teises visuose moduliuose, taip pat ir Jūsų. Prisijungiant reikės kodo iš telefono.', 'Taip, skirti'],

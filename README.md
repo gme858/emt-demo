@@ -122,10 +122,21 @@ Kiekviena komanda dirba savo aplinkoje (`teams`). „Administravimas“ → „A
 - **Išjungti vartotojus** (`bulk_off`, `bulk_undo`): platformos administratoriai praleidžiami, o atšaukus įjungiami tik to veiksmo išjungti žmonės.
 - **Organizacijos kortelė** yra `team_envs.org`; laukas pridedamas `aplinkos.js` sąraše `FIELDS` ir `aplinkos.tekstai.js`.
 - Suėjus duomenų saugojimo terminui sistema tik primena, pati nieko netrina.
-- Kitai komandai dar netinka: tik lietuviški tekstai, Lietuvos laikas, pažymėjimo spalvos, o biudžeto langas veikia tik `lt-nor` projektui.
+- Kitai komandai dar netinka: ne visi moduliai išversti (skyrius „Kalbos“), Lietuvos laikas, pažymėjimo spalvos, o biudžeto langas veikia tik `lt-nor` projektui.
 
 Bandymai: `supabase/tests/aplinkos.sql`.
 
+### Kalbos
+
+Užrašai rodomi lietuvių, anglų arba vokiečių kalba. Pirmiausia galioja paties žmogaus pasirinkta kalba (`user_look.lang`, meniu prie vardo → „Kalba“), jos nesant – aplinkos (`teams.lang`): ji nurodoma kuriant aplinką, vėliau ją keičia tos aplinkos sistemos administratorius („Išvaizda“) arba platformos administratorius („Aplinkos“). Žmonių įrašytas turinys neverčiamas.
+
+- Lietuviški užrašai yra `tekstai.js` ir `*.tekstai.js`, vertimai – `kalbos/en/` ir `kalbos/de/` tais pačiais vardais (`klinika.tekstai.js` → `kalbos/en/klinika.js`; `tekstai.js` → `bendra.js`). Ko vertime nėra, rodoma lietuviškai.
+- **Naujas langas ar užrašas:** kode teksto nerašyti, tik `T('raktas')`; lietuviškas tekstas – į `*.tekstai.js`, vertimai – į abu `kalbos/` aplankus. Lange `kalba.js` įkeliama iškart po visų `*tekstai.js`, prieš kitus lango failus.
+- Pakeitus vertimą, `?v=` skaičius didinamas prie to paties modulio `*tekstai.js` – vertimo failas įkeliamas su juo.
+- Skaičiams ir datų žodžiams – `KALBA.locale` ir `KALBA.num`, užrašui sakinio viduryje – `KALBA.low` (vokiškai daiktavardis lieka didžiąja raide), pavadinimui kabutėse – `KALBA.q`. Datos skaičiais visomis kalbomis rašomos vienodai: 2026-12-26.
+- Pakeitus kalbą langas perkraunamas. Paskutinė kalba prisimenama naršyklėje, todėl ir prisijungimo langas rodomas ja.
+
+Patikra: `node kalbos/patikra.mjs` parodo trūkstamus ir likusius lietuviškus tekstus; `node kalbos/patikra.mjs klinika` – tik vieno modulio. Bandymai: `supabase/tests/kalbos.sql`.
 ## Sistemos lenta, klausimai ir pasiūlymai
 
 „Administravimas“ → „Sistemos lenta“ (`#lenta`, `#lenta-klausimai`, `#lenta-pasiulymai`) mato tik platformos administratorius, „Pagalba“ (`#pagalba`) – komandos sistemos administratorius. Failai `lenta.js`, `lenta.css`, `lenta.tekstai.js`, migracija `20270810000000_platformos_lenta.sql`.
@@ -300,7 +311,7 @@ Langas `mokymai.html`: nario kursai, kas ką baigė ir kursų kūrimas. Lentelė
 - `training_passes` yra **vienintelis įrašas**, kad žmogus baigė mokymus. Jis siejamas su paskyra, nariu arba kandidatu, todėl paskyros nereikia, o kandidatui tapus nariu įrašai pereina į nario kortelę (`member_training`, `member_programs`).
 - Kita dalis (pavyzdžiui, mokymų grupė) įrašą kuria per `private.training_give(..., p_ref)` ir atšaukia per `private.training_untake`. Su tuo pačiu `p_ref` antras įrašas nesukuriamas.
 
-**Baigimo pažymėjimai** (migracija `20270812000000_kursu_pazymejimai.sql`, lentelė `training_proofs`):
+**Baigimo pažymėjimai** (migracija `20270813000000_kursu_pazymejimai.sql`, lentelė `training_proofs`):
 
 - Kursui, kuriam reikia pažymėjimo (`trainings.proof`, naujam kursui kitoje svetainėje siūloma iš karto), žmogus prisega PDF ar nuotrauką (`my_proof_send`). Kursas baigtas tik instruktoriui jį patvirtinus (`training_proof_check`), baigimo data – nurodyta pažymėjime. Grąžinant būtina priežastis.
 - Prie kito baigto kurso pažymėjimą prisegti galima, bet nebūtina. Instruktorius gali prisegti ir už žmogų (`training_proof_add`).
@@ -475,4 +486,4 @@ Prie kiekvieno tiekėjo žymima užklausos būsena (nereikia, reikia susisiekti,
 
 ## Repozitorijos failai
 
-`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js`, `pradzia.*` – pradžios langas; `tekstai.js` – jo tekstai (kita kalba pridedama čia); `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `planai.*` – vietų planai; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).
+`index.html`, `pristatymas.css`, `pristatymas.js` – pristatymo puslapis; `app.html`, `lemtis.css`, `lemtis.js`, `pradzia.*` – pradžios langas; `tekstai.js` – bendri tekstai; `kalba.js`, `kalbos/` – kalbos ir vertimai; `perjungejas.js` – aplikacijų perjungėjas; `biudzetas.html`, `app.css`, `app.js` – biudžetas; `misijos.html`, `misijos.css`, `misijos.js` – misijos; `laikas.js` – laiko juostos ir laikrodžiai; `klinika.html`, `klinika.css`, `klinika.js`, `klinika.tekstai.js` – klinika; `planai.*` – vietų planai; `backend.js` – ryšys su duomenų baze; `import.js` – Excel skaitymas ir palyginimas; `setup.sql` ir `supabase/migrations` – lentelės ir prieigos taisyklės; `supabase/functions/team` – paskyrų kūrimas; `lib/` – supabase-js 2.121.0, ExcelJS 4.4.0, fflate 0.8.4, Hanken Grotesk ir Sofia Sans šriftai (licencijos `lib/LICENSES.txt`).

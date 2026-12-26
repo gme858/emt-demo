@@ -76,6 +76,7 @@ window.ISVAIZDA = (() => {
   function paint() {
     const key = document.activeElement?.dataset?.key, y = scrollY;
     o.shell(`<div class="row"><div class="grow"><h2>${i('title')}</h2><p class="mut">${i('note')}</p></div></div>
+      <section class="box llang"><h3>${esc(T('lang.team'))}</h3><p class="mut">${esc(T('lang.teamNote'))}</p><div class="row"><select class="f" id="llang" aria-label="${esc(T('lang.team'))}">${Object.entries(KALBA.NAMES).map(([k, n]) => `<option value="${k}"${k === o.lang() ? ' selected' : ''}>${n}</option>`).join('')}</select><button class="b" data-do="lookLang" id="llangGo" disabled>${esc(T('lang.change'))}</button></div></section>
       <div class="look"><div class="lset"><section class="box"><h3>${i('logo')}</h3><div class="row">${draft.logo ? `<span class="shown${draft.plate ? ' pl8' : ''}"><img src="${png(draft.logo)}" alt="${i('logoAlt')}"></span>` : `<span class="shown none">${i('noLogo')}</span>`}
           <button class="b" data-do="lookFile" data-key="file">${i(draft.logo ? 'replace' : 'upload')}</button>${draft.logo ? `<button class="b t" data-do="lookNoLogo">${i('remove')}</button>` : ''}<input type="file" id="lfile" accept="image/png,image/svg+xml,image/jpeg,image/webp" hidden></div>
           <p class="mut">${i('logoNote')}</p>${draft.logo ? `<label class="tip"><input type="checkbox" id="lplate" data-key="plate"${draft.plate ? ' checked' : ''}><span><b>${i('plate')}</b><span>${i('plateNote')}</span></span></label>` : ''}</section>
@@ -84,6 +85,7 @@ window.ISVAIZDA = (() => {
         <div class="row lact"><button class="b p" data-do="lookSave" data-key="save"${changed() ? '' : ' disabled'}>${i('save')}</button><button class="b" data-do="lookUndo" id="lundo"${changed() ? '' : ' hidden'}>${i('undo')}</button>${saved.brand || saved.bar || saved.logo ? `<button class="b t" data-do="lookReset">${i('reset')}</button>` : ''}</div></section></div>`);
     if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
     scrollTo(0, y);
+    $('llang').onchange = e => { $('llangGo').disabled = e.target.value === o.lang(); };
     $('lfile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { draft.logo = await prepare(f); found = await palette(draft.logo); if (o.here()) paint(); } catch (x) { console.warn(x); o.toast(T('isv.' + (typeof x === 'string' ? x : 'badFile'))); } };
     if ($('lplate')) $('lplate').onchange = e => { draft.plate = e.target.checked; paint(); };
     /* renkantis spalvą perpiešiama tik peržiūra, kad neužsidarytų spalvų langelis */
@@ -111,6 +113,7 @@ window.ISVAIZDA = (() => {
     if (o.here()) paint();
   }
   const DO = {
+    lookLang: () => o.askLang($('llang').value),
     lookFile: () => $('lfile').click(), lookNoLogo: () => { draft.logo = null; draft.plate = true; found = []; paint(); },
     lookHue: b => { draft[b.dataset.k] = b.dataset.c || null; paint(); },
     lookUndo: () => { draft = { ...saved }; palette(saved.logo).catch(() => []).then(f => { found = f; paint(); }); },
