@@ -26,7 +26,7 @@ async function start() {
     $('app').innerHTML = `<main class="login"><div><p>${t('errors.other')}</p><button class="b p" data-do="start">${t('retry')}</button><button class="b t" data-do="out">${t('signOut')}</button></div></main>`;
   }
 }
-async function load() { [mine, progs, D] = await Promise.all([api.training.mine(), api.training.programs(), team.levels[M] >= 1 ? api.training.state(team.id) : null, team.levels[M] >= 1 ? GP.load({ team: team.id, cards: false, toast, quiet, saved: async text => { await load(); toast(text); } }) : null, KV.load(team.id, team.levels[M] >= 1)]); draw(); }
+async function load() { [mine, progs, D] = await Promise.all([api.training.mine(), api.training.programs(), team.levels[M] >= 1 ? api.training.state(team.id) : null, team.levels[M] >= 1 ? GP.load({ team: team.id, cards: false, toast, quiet, saved: async text => { await load(); toast(text); } }) : null, KV.load(team.id, team.levels[M])]); draw(); }
 /* grįžus į langą parodomi pakeitimai, bet nepertraukiamas atsakinėjimas */
 const quiet = () => { if (mine && !$('dlg').open && !document.hidden) load().catch(e => console.warn(e)); };
 
@@ -37,13 +37,13 @@ function shell(body, tab) {
       <div hidden><nav aria-label="${t('apps')}">${link('app', T('home'))}${D ? link('app#darbai', T('work')) : ''}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === M)).join('')}</nav></div></div>
     <h1>${esc(T('modules')[M][0])}</h1>
     <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden><button data-do="out">${t('signOut')}</button></div></div>
-  </header><main>${D ? `<nav class="tabs" aria-label="${esc(T('modules')[M][0])}">${Object.entries(I('tabs')).map(([id, name]) => link('#' + id, name, id === tab)).join('')}</nav>` : ''}${body}</main>`;
+  </header><main>${D ? `<nav class="tabs" aria-label="${esc(T('modules')[M][0])}">${Object.entries(I('tabs')).filter(([id]) => id !== 'sveciai' || D.level === 3).map(([id, name]) => link('#' + id, name, id === tab)).join('')}</nav>` : ''}${body}</main>`;
 }
 const btn = (what, name, cls = '', id = '', label = '') => `<button class="b ${cls}" data-do="${what}"${id ? ` data-id="${esc(id)}"` : ''} data-key="${what}${esc(id)}"${label ? ` aria-label="${esc(name)}: ${esc(label)}"` : ''}>${esc(name)}</button>`;
 const tag = (text, cls = '') => `<span class="tag ${cls}">${esc(text)}</span>`, back = tab => `<a class="back" href="#${tab}">← ${esc(I('all')[tab])}</a>`;
 const head = (name, buttons = '', note = '') => `<div class="row head"><div class="grow"><h2>${esc(name)}</h2>${note ? `<p class="mut">${esc(note)}</p>` : ''}</div>${buttons}</div>`;
 const VIEWS = { mano: drawMine, k: drawCourse, baige: drawWho, kursai: drawList, r: drawEdit, m: drawMyProg, programos: drawProgs, p: drawProg, grupes: () => shell(GP.listPage(), 'grupes'), g: () => shell(GP.onePage(route().id), 'grupes'),
-  i: () => shell(KV.myPage(route().id), 'mano'), kvietimai: () => shell(KV.listPage(), 'kvietimai'), v: () => shell(KV.onePage(route().id), 'kvietimai') };
+  i: () => shell(KV.myPage(route().id), 'mano'), kvietimai: () => shell(KV.listPage(), 'kvietimai'), v: () => shell(KV.onePage(route().id), 'kvietimai'), sveciai: () => D.level === 3 ? shell(KV.guestPage(), 'sveciai') : drawMine() };
 function draw() {
   const { what } = route(), focus = document.activeElement?.dataset?.key; (!D && !['mano', 'k', 'm', 'i'].includes(what) ? drawMine : VIEWS[what] || drawMine)();
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });

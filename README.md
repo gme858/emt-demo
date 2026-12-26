@@ -338,7 +338,14 @@ Langas `mokymai.html`: nario kursai, kas ką baigė ir kursų kūrimas. Lentelė
 - Atrinkti (`picked`) savo rezultatą mato tik pranešus (`told_at`). Kitų atsakymų narys nemato niekada, pastabas mato tik keičiantys Mokymus, dokumentų būklę – tik matantys Personalą.
 - Po mokymų pažymimi dalyvavusieji (`training_call_done`): sukuriamas nepaskelbtas kursas be dalių ir įprasti `training_passes` įrašai su `ref = 'call:<id>'`. Pažymėjimą dalyvis prisega iš kvietimo.
 
-Bandymai: `supabase/tests/mokymai.sql`, `supabase/tests/programos.sql`, `supabase/tests/pazymejimai.sql`, `supabase/tests/kvietimai.sql`.
+**Mokymų svečiai** (migracija `20270817000000_mokymu_sveciai.sql`, lentelė `training_guests`, puslapis `svecias.html`): lektorius ar kita organizacija, siūlanti komandai mokymus.
+
+- Svečias nėra komandos žmogus: `team_people` įrašo neturi, todėl visos kitos funkcijos jam atsako kaip pašaliniam. Savo mokymus gauna tik per `my_guest`, `guest_call_save`, `guest_call_to`, `guest_call_file`. Kuriant naują funkciją teisę visada tikrinti per komandą: bandymas `sveciai.sql` svečio vardu iškviečia visas viešas funkcijas ir skaito visas lenteles.
+- Svečius prideda, kviečia ir išjungia administruojantis Mokymus (`training_guest_save`, `training_guest_invite`, `training_guest_active`). Prieiga galioja iki nurodytos dienos, ne ilgiau kaip metus. Nuoroda `svecias#k=…` vienkartinė, 7 dienų, kaip ir kandidato; paskyrą sukuria ta pati funkcija `team`.
+- Svečio mokymai yra tas pats kvietimas (`training_calls.guest_id`): juodraštis, pateikta (`offered`), tada keičiantis Mokymus paskelbia arba grąžina su paaiškinimu (`training_call_back`). Svečio juodraščių komanda nemato, o paskelbto kvietimo svečias keisti nebegali.
+- Norinčių ir vykstančių svečias mato tik skaičių. Vykstančių vardus – tik kai komanda leidžia (`training_call_share`) ir atranka jau pranešta.
+
+Bandymai: `supabase/tests/mokymai.sql`, `supabase/tests/programos.sql`, `supabase/tests/pazymejimai.sql`, `supabase/tests/kvietimai.sql`, `supabase/tests/sveciai.sql`.
 
 ### Aktyvios misijos (nario langas)
 
