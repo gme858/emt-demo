@@ -1,5 +1,5 @@
 -- Jautrių duomenų peržiūra: kodas iš telefono prieš atidarant, atidarymų riba ir pranešimas kitam administratoriui.
--- Paleidžiama vieną kartą po 20270202000000_nario_failai.sql.
+-- Paleidžiama vieną kartą po 20270301000000_aplankai.sql.
 --
 -- Taisyklės:
 --  * dokumento kopija, pilna anketa ir sveikatos duomenys atiduodami tik per 10 min. nuo įvesto kodo;
@@ -117,6 +117,25 @@ begin
   select * into f from public.member_forms where candidate_id = c.id;
   return jsonb_build_object('form', s -> 'form', 'status', coalesce(f.status, 'draft'), 'version', coalesce(f.version, 0), 'comment', coalesce(f.comment, ''),
     'answers', case when f.status = 'ok' then '{}' else coalesce(f.data || f.health, '{}') end, 'start', c.data - 'note');
+end $$;
+
+-- ============ Misijos aplankai ============
+-- Griežto aplanko (pasai, vairuotojo pažymėjimai) įkeltiems failams galioja tas pats. Iš Personalo paimtiems tikrina private.crew_file_data.
+create or replace function public.doc_file(p_doc text, p_no integer) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare d public.mission_docs; g text; r jsonb;
+begin
+  select * into d from public.mission_docs where id = p_doc and active;
+  -- Ištrintas ir svetimas dokumentas atsako vienodai
+  perform private.need(private.folder_level(d.folder_id) >= 1, 'no_file');
+  perform private.folder_code(d.folder_id);
+  select jsonb_build_object('name', x.name, 'type', x.type, 'data', translate(encode(x.data, 'base64'), E'\n', '')) into r from public.mission_doc_files x where x.doc_id = p_doc and x.no = p_no;
+  perform private.need(r is not null, 'no_file');
+  select i.team_id into g from public.mission_folders x join public.module_items i on i.id = x.mission_id where x.id = d.folder_id and x.strict;
+  if g is not null then
+    perform private.open_gate(g);
+    perform private.doc_log(d, 'doc_open', jsonb_build_object('no', p_no));
+  end if;
+  return r;
 end $$;
 
 revoke execute on function private.fresh_code(), private.open_gate(text), public.crew_form_parts(text) from public, anon, authenticated;

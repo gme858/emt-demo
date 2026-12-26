@@ -56,7 +56,7 @@ select bandymas.lygu(bandymas.b(null, '2026-12-31', '2027-01-31', 'skiepai', tru
 select bandymas.lygu(bandymas.b(null, '2026-12-31', '2027-02-01', 'skiepai', true), 'atnaujinti', 'kasmetinis: nuo vasario reikia siu metu patikros');
 
 -- 2. Nariai ir dokumentai
-select bandymas.kaip('b.keicia', false);
+select bandymas.kaip('b.keicia');
 select bandymas.draudziama($$select public.save_member('lt-emt', null, 'x', 'logistas', true)$$, 'denied', 'be Komandos teises nario neprideda');
 select bandymas.draudziama('select * from public.crew', 'permission denied', 'nariu lentele tiesiogiai neskaitoma');
 select bandymas.draudziama('select * from public.rotation_answers', 'permission denied', 'atsakymu lentele tiesiogiai neskaitoma');
@@ -81,7 +81,7 @@ select bandymas.draudziama($$select public.save_member('kita', bandymas.g('med')
 insert into bandymas.k select 'svetimas', public.save_member('kita', null, 'B Svetimas', 'logistas', true);
 
 -- 3. Įranga ir atsargos
-select bandymas.kaip('b.keicia', false);
+select bandymas.kaip('b.keicia');
 select public.save_stock('lt-emt', null, 'iranga', 'B dėžė', false, '');
 insert into bandymas.k select 'deze', x ->> 'id' from jsonb_array_elements(public.readiness('lt-emt') -> 'stock') x where x ->> 'name' = 'B dėžė';
 select public.save_stock('lt-emt', bandymas.g('deze'), 'iranga', 'B dėžė', true, 'supakuota');
@@ -89,14 +89,14 @@ select bandymas.lygu((select (x ->> 'ok') || (x ->> 'by') from jsonb_array_eleme
 select bandymas.kaip('b.kitas');
 select bandymas.draudziama($$select public.save_stock('kita', bandymas.g('deze'), 'iranga', 'x', false, '')$$, 'stock_not_found', 'svetimos irangos nekeicia');
 select public.delete_stock('kita', bandymas.g('deze'));
-select bandymas.kaip('b.keicia', false);
+select bandymas.kaip('b.keicia');
 select bandymas.lygu((select count(*) from jsonb_array_elements(public.readiness('lt-emt') -> 'stock') x where x ->> 'name' = 'B dėžė'), 1::bigint, 'svetimos irangos neistrina');
 
 -- 4. Rotacijos
 select bandymas.kaip('b.adm');
 insert into bandymas.k select 'mis', public.create_mission('lt-emt', 'pratybos', 'B', 'LT', '', '2027-01-01', '');
 select bandymas.lygu(jsonb_array_length(public.mission_poll(bandymas.g('mis')) -> 'rotations'), 2, 'nauja misija turi dvi rotacijas');
-select bandymas.kaip('b.keicia', false);
+select bandymas.kaip('b.keicia');
 select public.set_answer(bandymas.g('mis'), 1, bandymas.g('med'), 'gali'), public.set_answer(bandymas.g('mis'), 2, bandymas.g('med'), 'negali'), public.set_answer(bandymas.g('mis'), 2, bandymas.g('log'), 'gali');
 select bandymas.lygu(public.mission_poll(bandymas.g('mis')) #>> '{rotations,0,roles,gydytojas}' || (public.mission_poll(bandymas.g('mis')) #>> '{rotations,1,roles,gydytojas}') || (public.mission_poll(bandymas.g('mis')) #>> '{rotations,1,roles,logistas}'), '101', 'rotacijos skaiciuojamos atskirai');
 select public.set_answer(bandymas.g('mis'), 1, bandymas.g('med'), null);
@@ -107,7 +107,7 @@ select bandymas.draudziama($$select public.save_rotation(bandymas.g('mis'), 1, '
 select public.save_rotation(bandymas.g('mis'), null, '2027-03-01', '2027-03-14');
 select bandymas.lygu((select detail ->> 'no' from public.mission_log where mission_id = bandymas.g('mis') and action = 'rotation'), '3', 'trecia rotacija ir irasas zurnale');
 select bandymas.draudziama($$select public.demo_callout(bandymas.g('mis'), array['fax'], 'x')$$, case when public.mission_poll(bandymas.g('mis')) ->> 'demo' = 'true' then 'bad_request' else 'only_demo' end, 'nezinomas budas atmetamas');
-reset role; create table if not exists public.demo_aplinka (x int); select bandymas.kaip('b.keicia', false);
+reset role; create table if not exists public.demo_aplinka (x int); select bandymas.kaip('b.keicia');
 select public.set_answer(bandymas.g('mis'), 1, bandymas.g('med'), 'negali');
 select public.demo_callout(bandymas.g('mis'), array['sms', 'skambutis'], 'Ar galite?');
 select bandymas.lygu((select x #>> '{answers,1,answer}' || (x #>> '{answers,1,channel}') from jsonb_array_elements(public.mission_poll(bandymas.g('mis')) -> 'crew') x where x ->> 'id' = bandymas.g('med')), 'negaliranka', 'zmogaus irasytas atsakymas neperrasomas');
@@ -127,7 +127,7 @@ select bandymas.lygu((public.mission_poll(bandymas.g('mis')) #>> '{comp,roles,sl
 select bandymas.lygu(public.mission_poll(bandymas.g('mis')) -> 'least', 'null'::jsonb, 'pratyboms maziausi skaiciai netaikomi');
 insert into bandymas.k select 'tikra', public.create_mission('lt-emt', 'misija', 'B2', 'LT', '', '2027-01-01', '');
 select bandymas.lygu(public.mission_poll(bandymas.g('tikra')) #>> '{least,total}', '18', 'misijai rodomas maziausias skaicius');
-select bandymas.kaip('b.keicia', false);
+select bandymas.kaip('b.keicia');
 select public.save_mission_comp(bandymas.g('mis'), public.mission_poll(bandymas.g('mis')) -> 'comp', '{"roles": {"gydytojas": 12, "slaugytojas": 30, "wash": 0}, "extra": [{"name": " Stebėtojas ", "n": 4}, {"name": "x", "n": 0}]}');
 select bandymas.lygu(public.mission_poll(bandymas.g('mis')) -> 'comp', '{"roles": {"gydytojas": 12, "slaugytojas": 30}, "extra": [{"name": "Stebėtojas", "n": 4}]}'::jsonb, 'galima daugiau nei 24 ir savos pareigos');
 select bandymas.lygu(public.mission_poll(bandymas.g('tikra')) #>> '{comp,roles,gydytojas}', '3', 'kita misija nepasikeite');

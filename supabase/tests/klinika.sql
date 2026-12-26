@@ -53,7 +53,7 @@ select bandymas.zmogus('k.adm', '{"mis":3}'), bandymas.zmogus('k.vad', '{"mis":1
 select bandymas.kaip('k.adm');
 select public.create_mission('lt-emt', 'pratybos', 'Klinikos bandymas', 'Šalis', '', '2026-12-20', '');
 select bandymas.lygu(bandymas.bukle() ->> 'open', 'false', 'pradzioje klinika neatidaryta');
-select bandymas.kaip('k.keicia', false);
+select bandymas.kaip('k.keicia');
 select bandymas.draudziama($$select public.clinic_open(bandymas.misija(), 'ABC', bandymas.id('k.vad'))$$, 'denied', 'keiciantis misija klinikos neatidaro');
 select bandymas.kaip('k.adm', false);
 select bandymas.draudziama($$select public.clinic_open(bandymas.misija(), 'ABC', bandymas.id('k.vad'))$$, 'denied', 'be kodo is telefono neatidaro');
@@ -119,7 +119,7 @@ select bandymas.lygu(bandymas.bukle() -> 'counts' ->> 'isejo', '1', 'isejes susk
 select public.clinic_move((bandymas.v(2)).id, 2, 'grizo');
 select bandymas.lygu((bandymas.v(2)).status, 'rusiavimas', 'sugrizes vel laukia rusiavimo');
 select bandymas.draudziama('select public.clinic_history(bandymas.misija())', 'denied', 'registracija zurnalo nemato');
-select bandymas.kaip('k.keicia', false);
+select bandymas.kaip('k.keicia');
 select bandymas.lygu(bandymas.bukle() ?| array['queue', 'template', 'people'], false, 'misija keiciantis mato tik skaicius');
 select bandymas.draudziama('select public.clinic_card((bandymas.v(1)).id)', 'visit_not_found', 'nepaskirtas korteles neatidaro');
 select bandymas.draudziama('select * from public.clinic_visits', 'permission denied', 'lentele tiesiogiai neskaitoma');
@@ -159,7 +159,7 @@ select bandymas.draudziama('update public.clinic_templates set fields = ''[]''',
 -- 6. Valdymo grandis: mato viską, nekeičia nieko
 select bandymas.kaip('k.vad', false);
 select public.set_clinic_staff(bandymas.misija(), bandymas.id('k.keicia'), null, 'valdymas');
-select bandymas.kaip('k.keicia', false);
+select bandymas.kaip('k.keicia');
 select bandymas.lygu(public.clinic_card((bandymas.v(1)).id) -> 'data' ->> 'allergy_text', 'Penicilinas', 'valdymo grandis mato visa kortele');
 select bandymas.lygu((public.clinic_card((bandymas.v(1)).id) ->> 'edit') || (bandymas.bukle() -> 'queue' -> 0 ->> 'allergy'), 'falseyra', 'valdymo grandis mato eile, bet kortele tik skaitoma');
 select bandymas.lygu(public.clinic_card((bandymas.v(1)).id) -> 'log', 'null'::jsonb, 'valdymo grandis zurnalo nemato');

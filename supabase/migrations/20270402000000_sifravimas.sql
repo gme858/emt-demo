@@ -7,7 +7,7 @@
 --  * teises, kodą iš telefono ir ribas toliau tikrina duomenų bazė, tik turinį ji atiduoda užšifruotą;
 --  * nešifruojama tai, ko reikia sąrašams ir patikroms: vardai, pareigos, kontaktai, dokumentų galiojimo datos, failų pavadinimai, nuotraukos.
 
--- Užšifruoto įrašo pradžia: „LXS1“, 4 baitai rakto atpažinimo, 1 baitas rūšies (p, j, n – failai, g, h – anketos dalys)
+-- Užšifruoto įrašo pradžia: „LXS1“, 4 baitai rakto atpažinimo, 1 baitas rūšies (p, j, n, z – failai, g, h – anketos dalys)
 create function private.sealed_kind(b bytea) returns text language sql immutable set search_path = '' as $$
   select case when length(b) >= 37 and substring(b from 1 for 4) = '\x4c585331'::bytea and get_byte(b, 8) between 97 and 122 then chr(get_byte(b, 8)) end
 $$;
@@ -19,9 +19,12 @@ create function private.b64(b bytea) returns text language sql immutable set sea
 -- Iki šiol DEMO įkeltos pramanytos kopijos nešifruotos, todėl pašalinamos: jas reikia įkelti iš naujo
 update public.candidate_docs set file = null, status = case when status = 'sent' then 'gone' else status end, version = version + 1 where file is not null;
 delete from public.crew_files;
+delete from public.mission_doc_files;
+delete from public.mission_docs;
 update public.member_forms set data = '{}', health = '{}', status = 'draft', version = version + 1;
 
 alter table public.crew_files add constraint crew_files_sealed check (private.sealed_type(data) is not null);
+alter table public.mission_doc_files add constraint mission_doc_files_sealed check (coalesce(private.sealed_kind(data) in ('p', 'j', 'n', 'z'), false));
 alter table public.candidate_docs add constraint candidate_docs_sealed check (file is null or private.sealed_type(file) is not null);
 alter table public.member_forms add column sealed bytea check (sealed is null or private.sealed_kind(sealed) is not distinct from 'g'),
   add column sealed_health bytea check (sealed_health is null or private.sealed_kind(sealed_health) is not distinct from 'h');
@@ -52,6 +55,23 @@ begin
   on conflict (candidate_id, doc) do update set version = candidate_docs.version + 1, status = 'sent', answer = excluded.answer, valid_until = excluded.valid_until, comment = '', file = excluded.file,
     file_name = excluded.file_name, file_type = excluded.file_type, sent_at = excluded.sent_at, checked_on = null, checked_by = '';
   perform private.sel_log(c.id, 'doc_sent', jsonb_build_object('doc', e ->> 'name'));
+end $$;
+-- Misijos aplankai: be PDF ir nuotraukų priimami Word, Excel ir PowerPoint (rūšis z), kuris iš jų – pagal pavadinimą
+create or replace function private.file_type(b bytea, p_name text) returns text language sql immutable set search_path = '' as $$
+  select case when private.sealed_kind(b) = 'z' then 'application/vnd.openxmlformats-officedocument.' || case lower(substring(p_name from '\.([A-Za-z]+)$')) when 'docx' then 'wordprocessingml.document' when 'xlsx' then 'spreadsheetml.sheet' when 'pptx' then 'presentationml.presentation' end
+    else private.sealed_type(b) end
+$$;
+create or replace function private.add_doc_file(p_doc text, p_name text, p_data text) returns void language plpgsql security definer set search_path = '' as $$
+declare b bytea; mime text; n text := left(trim(coalesce(p_name, '')), 200);
+begin
+  perform private.need(coalesce(p_data, '') <> '', 'need_file');
+  perform private.need(length(p_data) <= 7000000, 'big_file');
+  begin b := decode(p_data, 'base64'); exception when others then raise exception 'bad_file'; end;
+  perform private.need(length(b) <= 5242880 + 37, 'big_file');
+  mime := private.file_type(b, n);
+  perform private.need(mime is not null, 'bad_file');
+  -- size – tikrasis failo dydis, be 37 šifravimo baitų
+  insert into public.mission_doc_files (doc_id, no, name, type, size, data, by_name) values (p_doc, (select coalesce(max(no), 0) + 1 from public.mission_doc_files where doc_id = p_doc), n, mime, length(b) - 37, b, private.name_of(auth.uid()));
 end $$;
 create or replace function public.add_crew_file(p_id text, p_kind text, p_title text, p_name text, p_data text) returns uuid language plpgsql security definer set search_path = '' as $$
 declare c public.crew; f public.crew_files; b bytea; mime text; n text := case when p_kind is null then trim(coalesce(p_title, '')) else '' end;

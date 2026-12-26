@@ -141,7 +141,7 @@ const codes = list => list.map(b => b.code).join(', ');
 function drawShip() {
   const s = ship(route().id); if (!s) return goneBox('siuntos');
   const all = shipBoxes(s), w = total(all), ok = all.filter(b => b.checked_at).length, on = edit() && !s.closed, pallets = [...new Set(all.map(b => b.pallet))];
-  shell(`${back('siuntos')}${head(s.name, `${on && all.length ? btn('scan', I('scan'), 'p', s.id) : ''}${all.length ? btn('cargo', I('cargo'), '', s.id) : ''}${edit() ? btn('shipEdit', I('edit'), '', s.id) : ''}`, [s.mission, [s.origin, s.target].filter(Boolean).join(' → '), s.carrier].filter(Boolean).join(' · '))}
+  shell(`${back('siuntos')}${head(s.name, `${on && all.length ? btn('scan', I('scan'), 'p', s.id) : ''}${all.length ? btn('cargo', I('cargo'), '', s.id) : ''}${all.some(b => b.un) ? btn('danger', I('danger'), '', s.id) : ''}${edit() ? btn('shipEdit', I('edit'), '', s.id) : ''}`, [s.mission, [s.origin, s.target].filter(Boolean).join(' → '), s.carrier].filter(Boolean).join(' · '))}
     ${s.closed ? `<p>${tag(I('closed'), 'none')}</p>` : ''}${s.hidden ? `<p class="tip warn" style="margin:0">${k('hiddenGoods')}</p>` : ''}
     <div class="rots">${stat('boxes', all.length)}${stat('checkedN', I('of', { n: ok, all: all.length }), ok < all.length)}${stat('weight', kg(w), !w.full)}${stat('volume', m3(w), !w.all)}</div>
     ${s.moves.length || all.length ? `<section class="box"><h3>${k('points')}</h3>${points(s).map(p => { const left = all.filter(b => !p.ids.has(b.id)), n = all.length - left.length; return `<div class="point"><div class="row"><b class="grow">${esc(I('actions')[p.action])}: ${esc(p.place)}</b><span class="tag ${left.length ? 'soon' : 'good'}">${left.length ? k('of', { n, all: all.length }) : k('pointAll')}</span></div><div class="bar one"><i class="was" style="width:${all.length ? n / all.length * 100 : 0}%"></i></div><p class="mut">${esc(L.show(p.at, L.HOME))}${left.length ? `. <b class="crit">${k('pointMissing', { list: codes(left) })}</b>` : ''}</p></div>`; }).join('') || `<p class="mut">${k('pointsNone')}</p>`}</section>` : ''}
@@ -283,6 +283,15 @@ function printCargo(s) {
   window.print();
 }
 
+/* pagalbinis sąrašas: oficialų pavojingų krovinių manifestą rengia ir dėžes ženklina vežėjas */
+function danger(s) {
+  const P = (key, v) => k('paper.' + key, v), all = shipBoxes(s).filter(b => b.un), two = x => [x.lt, x.en].filter(Boolean).map(esc).join(' / ');
+  $('sheet').innerHTML = `<h1>${P('danger')}</h1><p><b>${esc(D.team)}</b>, ${esc([s.name, s.mission].filter(Boolean).join(', '))}<br>${P('from')}: ${esc(s.origin || '–')}. ${P('to')}: ${esc(s.target || '–')}. ${P('carrier')}: ${esc(s.carrier || '–')}. ${P('date')}: ${esc(D.today)}</p>
+    <table><thead><tr>${['un', 'box', 'pallet', 'content', 'kg'].map(x => `<th>${P(x)}</th>`).join('')}</tr></thead><tbody>${all.map(b => `<tr><td><b>${esc(b.un)}</b></td><td>${esc(b.code)}<br>${two(b)}</td><td>${esc(b.pallet)}</td><td>${lotsIn(b.id).map(l => `${two(product(l.product_id))}: ${esc(num(l.qty))} ${l.pack ? 'pak. / packs' : 'vnt. / pcs'}`).join('<br>')}</td><td>${weight(b).full ? num(weight(b).kg) : ''}</td></tr>`).join('')}</tbody></table>
+    ${s.hidden ? `<p><b>${k('hiddenGoods')}</b></p>` : ''}<p>${P('dangerNote')}</p>`;
+  window.print();
+}
+
 /* ---------- skenavimas ---------- */
 let cam = null, job = null;
 function stopCam() { if (cam) { cam.stream?.getTracks().forEach(x => x.stop()); clearTimeout(cam.timer); cam = null; } job = null; }
@@ -344,7 +353,7 @@ const DO = {
   boxNew: () => boxForm(), boxEdit: id => boxForm(box(id)), boxOff: id => boxOff(box(id)), put: id => lotForm({ box_id: id }), lotEdit: id => lotForm(lot(id)), lotMove: id => moveForm(lot(id)), norm: () => normForm(), normEdit: normForm, check: id => check(box(id)), uncheck: id => direct(done('check', id, box(id).version, false, '', null)),
   mark: id => form(I('mark'), placeField('place', I('scanWhere'), lastPlace), T('save'), async d => { lastPlace = d.get('place').trim(); await done('scan', null, id, 'moved', lastPlace); }),
   productNew: () => productForm(), productEdit: id => productForm(product(id)), productOff: id => productOff(product(id)), stock: id => lotForm({ product_id: id }),
-  shipNew: id => shipForm(null, id), shipEdit: id => shipForm(ship(id)), shipClose: id => shipClose(ship(id)), load: id => loadForm(ship(id)), cargo: id => cargo(ship(id)),
+  shipNew: id => shipForm(null, id), shipEdit: id => shipForm(ship(id)), shipClose: id => shipClose(ship(id)), load: id => loadForm(ship(id)), cargo: id => cargo(ship(id)), danger: id => danger(ship(id)),
   palletSet: id => { const s = here(); form(I('palletSet'), `<p><b>${esc(box(id).code)}</b></p>${field('pallet', I('pallet'), s.boxes.find(x => x.id === id).pallet, 'maxlength="30"')}${help(I('palletHelp'))}`, T('save'), async d => { await done('load', s.id, s.version, [id], d.get('pallet').trim(), true, true); }); },
   unload: id => { const s = here(); form(I('unload'), `<p>${k('unloadSure', { code: box(id).code })}</p>`, I('unload'), async () => { await done('load', s.id, s.version, [id], '', false, false); }, 'c'); },
   past: (id, b) => direct(api.stock.history(team.id, b.dataset.kind, id).then(h => { history = h; draw(); })),

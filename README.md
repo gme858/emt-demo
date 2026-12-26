@@ -64,7 +64,7 @@ Lange: `kodas.js` paprašo kodo, `backend.js` funkcija `sure` po to užklausą p
 
 ### Šifravimas
 
-Dokumentų kopijos (`crew_files`, `candidate_docs`) ir pilnos anketos atsakymai (`member_forms.sealed`, `sealed_health`) bazėje laikomi tik užšifruoti (AES-256-GCM). Raktą turi tik serverio funkcija `supabase/functions/saugykla`.
+Dokumentų kopijos (`crew_files`, `candidate_docs`), misijos aplankų failai (`mission_doc_files`) ir pilnos anketos atsakymai (`member_forms.sealed`, `sealed_health`) bazėje laikomi tik užšifruoti (AES-256-GCM). Raktą turi tik serverio funkcija `supabase/functions/saugykla`.
 
 - **Įdiegimas:** 1) `raktas.html` sukurkite raktą ir padėkite atsargines kopijas, 2) įrašykite jį „Supabase“ → „Edge Functions“ → „Secrets“ vardu `LEMTIS_RAKTAS`, 3) įdiekite funkciją `saugykla`, išjungę „Verify JWT“, 4) paleiskite migraciją `20270402000000_sifravimas.sql`. **Praradus raktą, dokumentų atkurti neįmanoma.**
 - Funkcija teisių nesprendžia: bazę kviečia prisijungusio žmogaus vardu, o teises, kodą ir ribas tikrina bazė. Kreipiantis tiesiai į bazę gaunamas tik šifruotas turinys.
@@ -105,6 +105,33 @@ Misijos dalis `sudarymas.html#<misija>/<rotacija>`: kas vyksta, kokiomis pareigo
 - Pranešimas parinktiems yra parodomasis: niekas neišsiunčiama, veikia tik DEMO aplinkoje.
 
 Bandymai: `supabase/tests/sudarymas.sql`.
+
+### Vykimas ir atvykimas
+
+Misijos dalis `vykimas.html#<misija>/<rotacija>/<skirtukas>[/<narys>]`. Lentelės `trip_*`, funkcijos `trip_state`, `trip_save_leg`, `trip_mark_leg`, `trip_save_info`, `trip_save_bag`, `trip_pack`, `trip_add`, `trip_save_item`, `trip_save_task`.
+
+- Kelionė skaidoma atkarpomis (žmonės, krovinys arba kartu), laikas saugomas su išvykimo ir atvykimo vietos juosta. Vėlavimas skaičiuojamas lange.
+- Vykstantieji imami iš komandos sudarymo. Nario misijos profilyje yra krepšiai su svoriu, ką turi pasiimti ir dokumentų būklė iš Personalo. Kopijos čia nelaikomos.
+- Vardus, krepšius ir atsakingus mato tik galintys keisti misiją, kiti mato skaičius.
+- Krovinio svoris imamas iš Inventoriaus siuntų, priskirtų misijai (`private.box_weight`), prie jo pridedami narių krepšiai.
+- Siūlomi sąrašai („Ką pasiimti“, dokumentai, atvykimo darbai) yra tekstuose `vykimas.tekstai.js` ir į bazę patenka tik žmogui pažymėjus.
+- Bazės serveryje („LEMTis dėžėje“) šios dalies dar nėra.
+
+Bandymai: `supabase/tests/vykimas.sql`.
+
+### Misijos dokumentai
+
+Misijos dalis `dokumentai.html#<misija>[/<aplankas>]`, be misijos rodomas žmogui prieinamų misijų sąrašas. Lentelės `folder_templates` (komandos aplankų struktūra), `mission_folders`, `folder_rights`, `mission_docs`, `mission_doc_files`, `folder_log`, funkcijos `folder_*` ir `doc_*`.
+
+- Sukūrus misiją arba pratybas, aplankai atsiranda patys pagal komandos struktūrą. Kuriantysis mato visą struktūrą, gali atsisakyti aplankų, pridėti savų ir nustatyti teises (`create_mission_folders`), taip pat įsiminti tai kitoms misijoms. Kiekvienas turi pastovų raktą (`key`): pagal jį sistema žino, kur dėti dokumentą, net jei aplankas pervadintas.
+- Lygiai: nemato, mato, papildo (taiso ir trina tik savo), taiso visus, trina visus. Aplankas turi teisę visiems misijos nariams ir atskiras teises žmonėms; poaplankis be savo nustatymo naudoja aukštesnio.
+- Misijos narys yra patvirtinęs dalyvavimą arba esantis pateiktoje sudėtyje. Jam nereikia Misijų modulio teisės. Vien matantys misiją aplankų nemato, galintys ją keisti tvarko viską.
+- Sistemos padedami dokumentai (`private.folder_auto`): pasirašyta komandos sudėtis, narių pasų ir vairuotojo pažymėjimų kopijos iš Personalo. Naujo modulio dokumentai pridedami čia. Sveikatos dokumentų aplankuose nėra.
+- Narių dokumentų aplankai yra griežti (`strict`): numatytai prieinami tik galintiems keisti misiją, failams atidaryti būtinas ką tik (per 10 minučių) įvestas kodas iš telefono, galioja ta pati atidarymų riba (`private.open_gate`), atidarymas įrašomas į aplankų žurnalą.
+- Failai iki 5 MB, tipas tikrinamas pagal turinį. Nauja versija senosios neištrina, ištrintą dokumentą gali grąžinti galintys keisti misiją.
+- Pacientų duomenų į aplankus nekelti.
+
+Bandymai: `supabase/tests/aplankai.sql`.
 
 ### Inventorius
 

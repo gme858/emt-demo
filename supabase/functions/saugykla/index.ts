@@ -44,20 +44,20 @@ const sealJson = (o: Obj, kind: string) => seal(Buffer.from(JSON.stringify(o)), 
 const openJson = async (s: string | null, kind: string): Promise<Obj> => s ? JSON.parse((await unseal(s, kind)).data.toString()) : {};
 
 /* ---------- failai ---------- */
-const TYPES: Record<string, string> = { p: 'application/pdf', j: 'image/jpeg', n: 'image/png' }, MAX = 5242880;
-// Tipas nustatomas pagal turinį, ne pagal pavadinimą
+const TYPES: Record<string, string> = { p: 'application/pdf', j: 'image/jpeg', n: 'image/png' }, OFFICE = 'application/vnd.openxmlformats-officedocument.', MAX = 5242880;
+// Tipas nustatomas pagal turinį, ne pagal pavadinimą. „z“ – Word, Excel arba PowerPoint: kuris, pagal pavadinimą nustato ir kur jie leidžiami, sprendžia duomenų bazė
 async function sealFile(text: unknown): Promise<string> {
   if (typeof text !== 'string' || !text) return '';
   if (text.length > 7000000) stop('big_file');
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(text)) stop('bad_file');
   const b = Buffer.from(text, 'base64'), h = b.subarray(0, 8).toString('hex');
   if (b.length > MAX) stop('big_file');
-  const kind = h.startsWith('255044462d') ? 'p' : h.startsWith('ffd8ff') ? 'j' : h === '89504e470d0a1a0a' ? 'n' : stop('bad_file') as never;
+  const kind = h.startsWith('255044462d') ? 'p' : h.startsWith('ffd8ff') ? 'j' : h === '89504e470d0a1a0a' ? 'n' : h.startsWith('504b0304') ? 'z' : stop('bad_file') as never;
   return await seal(b, kind);
 }
 async function openFile(r: Obj): Promise<Obj> {
-  const f = await unseal(r.data, 'pjn');
-  return { ...r, type: TYPES[f.kind], data: f.data.toString('base64') };
+  const f = await unseal(r.data, 'pjnz'), type = TYPES[f.kind] || (String(r.type).startsWith(OFFICE) ? r.type : 'application/octet-stream');
+  return { ...r, type, data: f.data.toString('base64') };
 }
 
 /* ---------- anketa ---------- */
@@ -74,6 +74,9 @@ const file = async (ask: Ask, fn: string, a: Obj) => openFile(await ask(fn, a));
 const put = async (ask: Ask, fn: string, a: Obj) => ask(fn, { ...a, p_data: await sealFile(a.p_data) });
 const DO: Record<string, (ask: Ask, fn: string, a: Obj, token: string) => Promise<unknown>> = {
   crew_file: file, candidate_file: file, add_crew_file: put, send_my_doc: put,
+  doc_file: file, doc_add: put, doc_new_version: put,
+  // Pasirašytas sudėties lapas (team) bazėje nešifruotas
+  folder_auto_open: (ask, fn, a) => a.p_kind === 'team' ? ask(fn, a) : file(ask, fn, a),
   candidate_form: async (ask, fn, a) => { const { sealed, ...r } = await ask(fn, a); return { ...r, parts: await fill({ parts: r.parts, sealed }, false) }; },
   crew_form_parts: async (ask, fn, a) => fill(await ask(fn, a), false),
   form_health: async (ask, fn, a) => fill(await ask(fn, a), true),
