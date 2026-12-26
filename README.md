@@ -205,6 +205,16 @@ Langas `inventorius.html`: dėžės, prekės, galiojimas, siuntos. Lentelės `in
 
 Bandymai: `supabase/tests/inventorius.sql`.
 
+### Aktyvios misijos (nario langas)
+
+`aktyvios.html` (`aktyvios.js`, `aktyvios.tekstai.js`), nuoroda atsiranda pradžios lange. Migracija `20270709000000_aktyvios_misijos.sql`, funkcijos `my_trips` ir `my_pack`.
+
+- Narys be teisės į Misijas mato savo keliones: išvykimą, ko trūksta, ką pasiimti, savo krepšius ir informaciją vykstantiems. Kitų narių duomenų čia nėra.
+- Kelionė atsiranda, kai dalyvavimas patvirtintas arba sudėtis pateikta tvirtinti (`private.trip_told`). Parinktas, bet nepaklaustas narys nieko nemato.
+- „Pasiėmiau“ žymisi pats narys, ta pati žyma matoma lange „Vykimas ir atvykimas“.
+
+Bandymai: `supabase/tests/aktyvios.sql`.
+
 ### Misijos uždarymas ir archyvas
 
 Misijos lange (`misijos.js`), kai etapas yra „Po misijos“. Migracija `20270708000000_misijos_uzdarymas.sql`, lentelė `mission_closings`.
