@@ -109,7 +109,10 @@ select bandymas.lygu(public.crew_photo(bandymas.g('n'), 1), '{"version": 2, "has
 select bandymas.lygu(public.crew_card(bandymas.g('n')) #> '{log,0,detail}', '{"photo": false}'::jsonb, 'pasalinimas zurnale');
 
 -- Dokumentų kopijos
-create function bandymas.pdf(kas text default '') returns text language sql as $$ select encode(convert_to('%PDF-1.4 ' || kas, 'UTF8'), 'base64') $$;
+-- Vietoj funkcijos „saugykla“: tokia pati įrašo pradžia, tik turinys neužšifruotas (raktas bandymams neduodamas)
+create function bandymas.uz(rusis text, turinys text) returns bytea language sql as $$ select convert_to('LXS1rakt' || rusis || repeat('0', 28) || turinys, 'UTF8') $$;
+create function bandymas.at(b64 text) returns text language sql as $$ select convert_from(substring(decode(b64, 'base64') from 38), 'UTF8') $$;
+create function bandymas.pdf(kas text default '') returns text language sql as $$ select encode(bandymas.uz('p', '%PDF-1.4 ' || kas), 'base64') $$;
 select bandymas.kaip('b.kom', false);
 select bandymas.draudziama($$select public.crew_file_list(bandymas.g('n'))$$, 'denied', 'keiciantis Personala be kodo is telefono nieko nemato');
 select bandymas.kaip('b.kom');
@@ -118,9 +121,9 @@ insert into bandymas.k select 'skiepai', public.add_crew_file(bandymas.g('n'), '
 insert into bandymas.k select 'kitas', public.add_crew_file(bandymas.g('n'), null, ' BSAFE ', 'b.pdf', bandymas.pdf('bsafe'))::text;
 select bandymas.draudziama($$select public.add_crew_file(bandymas.g('n'), null, ' ', 'b.pdf', bandymas.pdf())$$, 'need_title', 'kitam dokumentui reikia pavadinimo');
 select bandymas.draudziama($$select public.add_crew_file(bandymas.g('n'), 'kontaktai', '', 'b.pdf', bandymas.pdf())$$, 'bad_request', 'artimuju kontaktai kopijos neturi');
-select bandymas.draudziama($$select public.add_crew_file(bandymas.g('n'), 'cv', '', 'cv.pdf', encode('<html>', 'base64'))$$, 'bad_file', 'tipas tikrinamas pagal turini');
+select bandymas.draudziama($$select public.add_crew_file(bandymas.g('n'), 'cv', '', 'cv.pdf', encode('%PDF-1.4 neuzsifruotas pakankamai ilgas failas', 'base64'))$$, 'bad_file', 'nesifruotas failas nepriimamas');
 select bandymas.draudziama($$select public.add_crew_file(bandymas.g('n'), 'cv', '', 'cv.pdf', '')$$, 'need_file', 'tuscias failas');
-select bandymas.lygu(convert_from(decode(public.crew_file(bandymas.g('pasas')::uuid) ->> 'data', 'base64'), 'UTF8'), '%PDF-1.4 paso', 'keiciantis atidaro pasa');
+select bandymas.lygu(bandymas.at(public.crew_file(bandymas.g('pasas')::uuid) ->> 'data'), '%PDF-1.4 paso', 'keiciantis atidaro pasa');
 select bandymas.lygu(public.crew_card(bandymas.g('n')) #> '{log,0}' ->> 'action', 'file_open', 'atidarymas zurnale');
 select bandymas.lygu((public.crew_card(bandymas.g('n')) -> 'log')::text ~ 'Slaptas pasas', false, 'failo pavadinimo zurnale nera');
 select bandymas.lygu((select string_agg(coalesce(f ->> 'kind', f ->> 'title') || ' ' || (f ->> 'open'), ', ' order by f ->> 'kind') from jsonb_array_elements(public.crew_file_list(bandymas.g('n')) -> 'files') f), 'pasas true, skiepai false, BSAFE true', 'keiciantis zino, kad sveikatos kopija yra, bet jos neatidaro');
@@ -251,4 +254,6 @@ reset role;
 update private.views set at = now() - interval '25 hours';
 select bandymas.kaip('b.kom');
 select bandymas.lygu(public.crew_file(bandymas.g('pasas')::uuid) ->> 'name', 'Slaptas pasas.pdf', 'po paros vel leidziama');
+reset role;
+select bandymas.draudziama($$update public.crew_files set data = '%PDF-1.4 neuzsifruotas pakankamai ilgas failas'$$, 'crew_files_sealed', 'nesifruoto failo i lentele neiraso niekas');
 rollback;

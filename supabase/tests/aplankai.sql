@@ -59,7 +59,9 @@ create function bandymas.f(raktas text) returns jsonb language sql as $$ select 
 create function bandymas.fid(raktas text) returns text language sql security definer as $$ select id from public.mission_folders where mission_id = bandymas.g('m') and key = raktas $$;
 create function bandymas.v(raktas text) returns integer language sql security definer as $$ select version from public.mission_folders where id = bandymas.fid(raktas) $$;
 create function bandymas.dv(k text) returns integer language sql security definer as $$ select version from public.mission_docs where id = bandymas.g(k) $$;
-create function bandymas.pdf(t text default 'a') returns text language sql as $$ select encode(convert_to('%PDF-1.4 ' || t, 'UTF8'), 'base64') $$;
+-- Vietoj tikro šifravimo – tik tokios pat sandaros įrašas (tikrasis vyksta serverio funkcijoje)
+create function bandymas.uz(rusis text, turinys text) returns bytea language sql as $$ select convert_to('LXS1rakt' || rusis || repeat('0', 28) || turinys, 'UTF8') $$;
+create function bandymas.pdf(t text default 'a') returns text language sql as $$ select encode(bandymas.uz('p', '%PDF-1.4 ' || t), 'base64') $$;
 create function bandymas.prideti(k text, raktas text, pav text, vieta text default '') returns void language sql as $$ insert into bandymas.k select k, public.doc_add(bandymas.fid(raktas), pav, vieta, 'b.pdf', bandymas.pdf(pav)) $$;
 
 select bandymas.kaip('b.adm');
@@ -107,10 +109,12 @@ select bandymas.draudziama($$select bandymas.prideti('x', 'logbook', 'A', 'Nera 
 select bandymas.draudziama($$select public.doc_add(bandymas.fid('logbook'), ' ', '', 'a.pdf', bandymas.pdf())$$, 'need_title', 'reikia pavadinimo');
 select bandymas.draudziama($$select public.doc_add(bandymas.fid('logbook'), 'A', '', 'a.pdf', '')$$, 'need_file', 'reikia failo');
 select bandymas.draudziama($$select public.doc_add(bandymas.fid('logbook'), 'A', '', 'a.pdf', encode('<html>', 'base64'))$$, 'bad_file', 'netinkamas turinys');
-select bandymas.draudziama($$select public.doc_add(bandymas.fid('logbook'), 'A', '', 'a.zip', encode('\x504b030400000000', 'base64'))$$, 'bad_file', 'zip netinka');
-select bandymas.draudziama($$select public.doc_add(bandymas.fid('logbook'), 'A', '', 'a.xlsm', encode('\x504b030400000000', 'base64'))$$, 'bad_file', 'excel su makrokomandomis netinka');
-insert into bandymas.k select 'd2', public.doc_add(bandymas.fid('logistics'), 'Priemonės', '', 'Sąrašas.XLSX', encode('\x504b030400000000', 'base64'));
+select bandymas.draudziama($$select public.doc_add(bandymas.fid('logbook'), 'A', '', 'a.zip', encode(bandymas.uz('z', 'a'), 'base64'))$$, 'bad_file', 'zip netinka');
+select bandymas.draudziama($$select public.doc_add(bandymas.fid('logbook'), 'A', '', 'a.xlsm', encode(bandymas.uz('z', 'a'), 'base64'))$$, 'bad_file', 'excel su makrokomandomis netinka');
+insert into bandymas.k select 'd2', public.doc_add(bandymas.fid('logistics'), 'Priemonės', '', 'Sąrašas.XLSX', encode(bandymas.uz('z', 'abc'), 'base64'));
 select bandymas.lygu(bandymas.f('logistics') #>> '{docs,0,files,0,type}' like '%spreadsheetml.sheet', true, 'excel tinka');
+select bandymas.lygu(bandymas.f('logistics') #>> '{docs,0,files,0,size}', '3', 'rodomas tikras failo dydis');
+select bandymas.draudziama($$select public.doc_add(bandymas.fid('logbook'), 'A', '', 'a.pdf', encode('%PDF-1.4 nesifruotas dokumentas, ilgesnis nei 37 baitai', 'base64'))$$, 'bad_file', 'nesifruotas failas nepriimamas');
 select bandymas.kaip('b.kitas.narys', false);
 select bandymas.draudziama($$select public.doc_save(bandymas.g('d1'), 1, 'Kitas', '', bandymas.fid('logbook'))$$, 'denied', 'svetimo dokumento papildantis nekeicia');
 select bandymas.draudziama($$select public.doc_new_version(bandymas.g('d1'), 1, 'a.pdf', bandymas.pdf())$$, 'denied', 'svetimo versijos neprideda');
@@ -221,7 +225,7 @@ select bandymas.lygu((select count(*)::int from public.module_items where name =
 -- 6. Sistemos padedami dokumentai
 select bandymas.kaip('b.adm');
 select public.team_submit(bandymas.g('m'), 1, (public.team_state(bandymas.g('m')) #>> '{rotations,0,version}')::int);
-select public.team_approve(bandymas.g('m'), 1, (public.team_state(bandymas.g('m')) #>> '{rotations,0,version}')::int, 'Direktorius', 'V-1', current_date, 'sudetis.pdf', bandymas.pdf('sudėtis'));
+select public.team_approve(bandymas.g('m'), 1, (public.team_state(bandymas.g('m')) #>> '{rotations,0,version}')::int, 'Direktorius', 'V-1', current_date, 'sudetis.pdf', encode('%PDF-1.4 sudetis', 'base64'));
 select bandymas.lygu(bandymas.f('copies') #>> '{auto,0,kind}', 'team', 'pasirasyta sudetis atsiranda aplanke');
 select bandymas.kaip('b.narys');
 select bandymas.draudziama($$select public.folder_auto_open(bandymas.g('m'), 'team', '1')$$, 'no_file', 'pasleptame aplanke jos neatidarysi');
@@ -231,9 +235,9 @@ select bandymas.kaip('b.narys');
 select bandymas.lygu(public.folder_auto_open(bandymas.g('m'), 'team', '1') ->> 'name', 'sudetis.pdf', 'matomame atidaro');
 select bandymas.draudziama($$select public.folder_auto_open(bandymas.g('m'), 'team', '2')$$, 'no_file', 'nesamo failo nera');
 reset role;
-insert into public.crew_files (crew_id, kind, name, type, data, by_name) select bandymas.g(k), d, d || '.pdf', 'application/pdf', 'a', 'b' from unnest(array['g1', 'l1']) k, unnest(array['pasas', 'vairuotojo', 'sveikata']) d;
+insert into public.crew_files (crew_id, kind, name, type, data, by_name) select bandymas.g(k), d, d || '.pdf', 'application/pdf', bandymas.uz('p', 'a'), 'b' from unnest(array['g1', 'l1']) k, unnest(array['pasas', 'vairuotojo', 'sveikata']) d;
 insert into public.crew (id, team_id, name, role) values ('b-ne', 'lt-emt', 'B Nevyksta', 'logistas');
-insert into public.crew_files (crew_id, kind, name, type, data, by_name) values ('b-ne', 'pasas', 'a.pdf', 'application/pdf', 'a', 'b');
+insert into public.crew_files (crew_id, kind, name, type, data, by_name) values ('b-ne', 'pasas', 'a.pdf', 'application/pdf', bandymas.uz('p', 'a'), 'b');
 select bandymas.kaip('b.narys');
 select bandymas.lygu((select jsonb_agg(a #>> '{info,name}') from jsonb_array_elements(bandymas.f('passports') -> 'auto') a), '["B Gyd","B Log"]'::jsonb, 'vykstanciu pasai is Personalo, nevykstancio nera');
 select bandymas.lygu(bandymas.f('licences') is null, true, 'vairuotojo pazymejimu nemato, kol nesuteikta');
