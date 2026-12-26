@@ -209,6 +209,8 @@ window.EMT = (() => {
     },
     /* vykimas ir atvykimas: kelionės atkarpos, krepšiai, sąrašai */
     trip: {
+      mine: async () => ok(await sb.rpc('my_trips')),
+      myPack: async (item, has) => ok(await sb.rpc('my_pack', { p_item: item, p_has: has })),
       state: async id => ok(await sb.rpc('trip_state', { p_id: id })),
       leg: async (id, no, leg, version, p) => ok(await sb.rpc('trip_save_leg', { p_id: id, p_no: no, p_leg: leg, p_version: version, p })),
       mark: async (leg, version, what, at) => ok(await sb.rpc('trip_mark_leg', { p_leg: leg, p_version: version, p_what: what, p_at: at })),
