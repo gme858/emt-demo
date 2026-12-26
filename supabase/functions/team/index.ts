@@ -24,6 +24,10 @@ async function create(b: Body, o: { team_id: string; sys: boolean; must_change: 
   if (taken?.length) stop('taken');
   const { error: e1 } = await db.from('invites').upsert({ username, name, org, ...o });
   if (e1) { console.error(e1.message); stop('server'); }
+  return await account(username, password);
+}
+// Paskyra kuriama tik turint leidimą (invites); nepavykus leidimas pašalinamas
+async function account(username: string, password: string) {
   const { data, error } = await db.auth.admin.createUser({ email: username + '@emt.invalid', password, email_confirm: true });
   if (error) {
     await db.from('invites').delete().eq('username', username);
@@ -48,6 +52,25 @@ Deno.serve(async (req: Request) => {
       if (!ok?.length) stop('bad_code');
       try { return reply(await create(b, { team_id: 'lt-emt', sys: true, must_change: false, by_user: null })); }
       catch (e) { await db.from('setup_codes').upsert({ hash }); throw e; }
+    }
+
+    // Kandidatas su vienkartine nuoroda. Ar ji galioja ir kam priklauso, sprendžia duomenų bazė.
+    if (b.action === 'join_info' || b.action === 'join') {
+      const p_hash = await sha(text(b.key, 100));
+      const ask = async (fn: string, args: Body) => {
+        const { data, error } = await db.rpc(fn, args);
+        if (error) { if (error.code !== 'P0001') console.error(error.message); stop(error.code === 'P0001' ? error.message : 'server'); }
+        return data;
+      };
+      if (b.action === 'join_info') return reply(await ask('join_info', { p_hash }));
+      const password = typeof b.password === 'string' ? b.password : '';
+      if (password.length < 10 || password.length > 72) stop('bad_password');
+      const who = await ask('join_start', { p_hash, p_username: text(b.username, 60).toLowerCase() });
+      if (!who.user_id) return reply({ username: (await account(who.username, password)).username });
+      const { error } = await db.auth.admin.updateUserById(who.user_id, { password });
+      if (error) { console.error(error.message); stop(error.code === 'weak_password' ? 'bad_password' : 'server'); }
+      await ask('join_reset', { p_hash });
+      return reply({ username: who.username });
     }
 
     // Visa kita – tik komandos sistemos administratoriui. Ar jis toks ir ar įvedė kodą iš telefono, sprendžia duomenų bazė.

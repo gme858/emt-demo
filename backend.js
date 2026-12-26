@@ -174,6 +174,22 @@ window.EMT = (() => {
       card: async id => ok(await sb.rpc('crew_card', { p_id: id })),
       save: async (team, id, from, p) => ok(await sb.rpc('save_crew', { p_team: team, p_id: id, p_from: from, p })),
     },
+    /* atranka: kandidatai, jų dokumentai ir komandos nustatymai */
+    selection: {
+      list: async team => ok(await sb.rpc('selection_list', { p_team: team })),
+      card: async id => ok(await sb.rpc('candidate_card', { p_id: id })),
+      setup: async (team, from, p) => ok(await sb.rpc('save_selection', { p_team: team, p_from: from, p })),
+      save: async (team, id, from, p) => ok(await sb.rpc('save_candidate', { p_team: team, p_id: id, p_from: from, p })),
+      stage: async (id, from, to) => ok(await sb.rpc('set_candidate_stage', { p_id: id, p_from: from, p_to: to })),
+      end: async (id, on) => ok(await sb.rpc('end_candidate', { p_id: id, p_on: on })),
+      invite: async id => ok(await sb.rpc('invite_candidate', { p_id: id })),
+      check: async (id, doc, version, good, until, comment) => ok(await sb.rpc('check_candidate_doc', { p_id: id, p_doc: doc, p_version: version, p_ok: good, p_until: until || null, p_comment: comment })),
+      file: async (id, doc) => ok(await sb.rpc('candidate_file', { p_id: id, p_doc: doc })),
+      member: async (id, by, on) => ok(await sb.rpc('make_member', { p_id: id, p_approved_by: by, p_approved_on: on })),
+      /* paties kandidato puslapis */
+      mine: async () => ok(await sb.rpc('my_selection')),
+      send: async (doc, version, v) => ok(await sb.rpc('send_my_doc', { p_doc: doc, p_version: version, p_answer: v.answer || '', p_until: v.until || null, p_name: v.name || '', p_data: v.data || '' })),
+    },
     /* klinika: lentelės tiesiogiai neskaitomos, duomenų bazė atiduoda tik tai, ką žmogui leidžia jo pareigos klinikoje */
     clinic: {
       state: async id => ok(await sb.rpc('clinic_state', { p_id: id })),

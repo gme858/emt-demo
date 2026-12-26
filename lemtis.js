@@ -79,6 +79,8 @@ async function start() {
     if (window.TEKSTAI[team.lang]) window.TKalba = document.documentElement.lang = team.lang;
     /* prisijungus iš projekto eigos lango, grįžtama į jį */
     if (location.hash === '#d4shboard' && team.sys) return location.replace('d4shboard');
+    /* kandidatas teisių dar neturi, jo vieta – savo atrankos puslapis */
+    if (!APLIKACIJOS(team).length && await api.selection.mine()) return location.replace('kandidatas.html');
     notices = await api.notices(); route();
   } catch (e) {
     console.error(e);
