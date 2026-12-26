@@ -113,8 +113,8 @@ async function start() {
 }
 
 /* kas laukia sprendimo: null – šioje aplinkoje dar neįjungta, false – sužinoti nepavyko */
-let work = null, dues = [];
-const loadWork = async () => { try { [work, dues] = await Promise.all([team.none || team.helper ? {} : api.work(team.id), access.platform ? api.env.due() : []]); } catch (e) { console.warn(e); work = false; } };
+let work = null, dues = [], asks = null;
+const loadWork = async () => { try { [work, dues, asks] = await Promise.all([team.none || team.helper ? {} : api.work(team.id), access.platform ? api.env.due() : [], canAsk() || access.platform ? api.lenta.due().catch(e => (console.warn(e), null)) : null]); } catch (e) { console.warn(e); work = false; } };
 /* darbai pagal modulį: kiek jų, kas laukia ir kur atidaryti */
 const WORK = {
   atr: x => ({ n: x.docs.length + x.form, name: x.name, what: [...x.docs, ...(x.form ? [t('workForm')] : [])], since: x.since, href: 'atranka.html#' + encodeURIComponent(x.id) }),
@@ -144,15 +144,21 @@ const canAdmin = id => team.sys || team.levels[id] === 3;
 const isAdmin = () => !team.none && team.sys || Object.values(team.levels).includes(3);
 /* serverius ir modulių jungiklius tvarko sistemos administratorius ir tik debesyje */
 const hasBoxes = () => team.sys && !team.helper && !window.EMT_CONFIG?.base;
-const page = () => { const h = location.hash.slice(1); return access.platform && (h === 'aplinkos' || team.none) ? 'envs' : team.helper ? (h === 'zurnalas' ? 'log' : 'people') : h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : hasBoxes() && h === 'moduliai' ? 'modules' : hasBoxes() && h === 'isvaizda' ? 'look' : 'home'; };
+/* klausimus ir pasiūlymus teikia komandos sistemos administratorius; į misijos serverį jie nekeliauja */
+const canAsk = () => team.sys && !team.helper && !team.none && !window.EMT_CONFIG?.base;
+/* sistemos lentos dalys: adresas → langas */
+const BOARD = { lenta: 'board', 'lenta-klausimai': 'asks', 'lenta-pasiulymai': 'ideas' };
+/* laukiantys klausimai, atsakymai ir pasiūlymai */
+const asked = () => !asks ? [] : [...asks.questions.map(x => ({ name: x.title, text: T('len.workAsk', { team: x.team }), href: '#lenta-klausimai' })), ...asks.answers.map(x => ({ name: x.title, text: T('len.workAnswer'), href: '#pagalba' })), ...asks.ideas ? [{ name: T('len.workIdeas', { n: asks.ideas }), text: '', href: '#lenta-pasiulymai' }] : []];
+const page = () => { const h = location.hash.slice(1); return access.platform && BOARD[h] ? 'board' : canAsk() && h === 'pagalba' ? 'ask' : access.platform && (h === 'aplinkos' || team.none) ? 'envs' : team.helper ? (h === 'zurnalas' ? 'log' : 'people') : h === 'darbai' ? 'work' : isAdmin() && h === 'administravimas' ? 'people' : isAdmin() && h === 'zurnalas' ? 'log' : hasBoxes() && h === 'dezes' ? 'boxes' : hasBoxes() && h === 'moduliai' ? 'modules' : hasBoxes() && h === 'isvaizda' ? 'look' : 'home'; };
 
 /* wide – juosta per visą lango plotį virš turinio */
 function shell(title, body, wide = '') {
-  const here = page(), n = notices.length + waitCount() + openTasks().length + talksDue().length + groups().length + dues.length + reads().length, cur = on => on ? ' aria-current="page"' : '';
+  const here = page(), n = notices.length + waitCount() + openTasks().length + talksDue().length + groups().length + dues.length + reads().length + asked().length, cur = on => on ? ' aria-current="page"' : '';
   const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
   $('app').innerHTML = `<header class="top">
     <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
-      <div hidden><nav aria-label="${t('apps')}">${foreign() ? '' : link('#', T('home'), here === 'home') + link('#darbai', T('work'), here === 'work')}${team.none ? link('#aplinkos', T('apl.tab'), true) : ''}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log', 'boxes', 'modules', 'look', 'envs'].includes(here))).join('')}</nav></div></div>
+      <div hidden><nav aria-label="${t('apps')}">${foreign() ? '' : link('#', T('home'), here === 'home') + link('#darbai', T('work'), here === 'work')}${team.none ? link('#lenta', T('len.tab'), here === 'board') + link('#aplinkos', T('apl.tab'), here === 'envs') : ''}${APLIKACIJOS(team).filter(a => a.href).map(a => link(a.href, a.name, a.id === 'admin' && ['people', 'log', 'boxes', 'modules', 'look', 'envs', 'board', 'ask'].includes(here))).join('')}</nav></div></div>
     <h1>${esc(title)}</h1>
     ${foreign() ? '' : `<button class="b" data-do="work">${t('work')} <span class="n ${n ? 'on' : ''}">${n}</span></button>`}
     <div class="menu r"><button class="b" data-do="menu" aria-expanded="false">${esc(access.name)}</button><div hidden><button data-do="theme">${t('isv.theme')}</button><button data-do="password">${t('changePw')}</button><button data-do="out">${t('signOut')}</button></div></div>
@@ -177,7 +183,7 @@ async function drawHome() {
 function paintHome() {
   const list = APLIKACIJOS(team), links = { ...Object.fromEntries(list.map(a => [a.id, a.href])), man: badge ? 'mano' : null }, key = document.activeElement?.dataset?.key;
   const scene = home ? PRADZIA.draw(home, links) : null, rest = scene ? list.filter(a => !scene.shown.includes(a.id)) : list;
-  const checks = waitCount(), tasks = openTasks().length, waits = [checks && t('waitingChecks', { n: checks }), tasks && t('waitingTasks', { n: tasks }), talksDue().length && t('waitingTalks', { n: talksDue().length }), groups().length && t('waitingGroups', { n: groups().length }), dues.length && t('apl.dueTitle'), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
+  const checks = waitCount(), tasks = openTasks().length, waits = [checks && t('waitingChecks', { n: checks }), tasks && t('waitingTasks', { n: tasks }), talksDue().length && t('waitingTalks', { n: talksDue().length }), groups().length && t('waitingGroups', { n: groups().length }), dues.length && t('apl.dueTitle'), asked().length && t('len.workAsks'), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
   const wait = waits.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${waits.join(', ')}</span></a>` : '';
   const due = reads(), learn = due.length ? `<a class="wait${due.some(x => x.late) ? ' late' : due.some(x => x.soon) ? ' soon' : ''}" href="bendri.html${due.length > 1 ? '' : '#' + esc(encodeURIComponent(due[0].id))}"><b>${t('reads')}</b><span>${due.slice(0, 3).map(x => esc(readText(x))).join('<br>')}${due.length > 3 ? `<br>${t('readMore', { n: due.length - 3 })}` : ''}</span></a>` : '';
   const mine = badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : '';
@@ -220,6 +226,7 @@ function paintWork() {
     ${talks().length ? `<section class="box"><h3>${t('talks')}</h3>${talks().map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t(x.missed ? 'talkMissed' : x.plan ? 'talkPlan' : x.due ? 'talkDue' : 'talkAt', { at: x.at && talkAt(x.at) })}</div>${x.plan ? '' : `<div class="mut">${esc([x.due ? T('talkAt', { at: talkAt(x.at) }) : '', x.remote ? T('talkRemote') : x.place].filter(Boolean).join(', '))}</div>`}</div><a class="b${x.plan || x.due ? ' p' : ''} go lone" href="atranka.html#${esc(encodeURIComponent(x.id))}" data-key="t${esc(x.id)}" aria-label="${t('workOpenOf', { name: x.name })}">${t('talkOpen')}</a></div>`).join('')}</section>` : ''}
     ${groups().length ? `<section class="box"><h3>${t('groups')}</h3>${groups().map((x, i) => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${x.text}</div></div><a class="b p go lone" href="${esc(x.href)}" data-key="gr${i}" aria-label="${t('workOpenOf', { name: x.name })}">${t('talkOpen')}</a></div>`).join('')}</section>` : ''}
     ${dues.length ? `<section class="box"><h3>${t('apl.dueTitle')}</h3>${dues.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t('apl.dueText', { date: x.until })}</div></div><a class="b p lone" href="#aplinkos" data-key="d${esc(x.id)}">${t('apl.dueOpen')}</a></div>`).join('')}</section>` : ''}
+    ${asked().length ? `<section class="box"><h3>${t('len.workAsks')}</h3>${asked().map((x, i) => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${esc(x.text)}</div></div><a class="b p go lone" href="${x.href}" data-key="q${i}" aria-label="${t('workOpenOf', { name: x.name })}">${t('len.open')}</a></div>`).join('')}</section>` : ''}
     ${reads().length ? `<section class="box"><h3>${t('reads')}</h3>${reads().map(x => `<div class="li"><div class="grow"><b>${esc(x.title)}</b><div class="mut">${x.late ? `<strong class="crit">${t('readWas', { date: x.due })}</strong>` : t('readBy', { date: x.due })}</div></div><a class="b p go lone" href="bendri.html#${esc(encodeURIComponent(x.id))}" data-key="r${esc(x.id)}" aria-label="${t('readOpen')}: ${esc(x.title)}">${t('readOpen')}</a></div>`).join('')}</section>` : ''}
     <section class="box"><h3>${t('tasks')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : (work?.incidents || []).map(x => `<div class="li"><div class="grow"><b>${t('incidentOf')}</b><div class="mut">${esc([T('incidentAt', { at: jobAt({ due: x.at, tz: x.tz }) }), x.mission].join(', '))}</div></div><a class="b p go lone" href="registras.html#${esc(encodeURIComponent(x.ref))}" data-key="i${esc(x.id)}" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('incidentOpen')}</a></div>`).join('') + (work?.tasks || []).map(x => `<div class="todo mine${x.done ? ' done' : ''}"><label><input type="checkbox" data-do="workTick" data-id="${esc(x.id)}" data-key="k${esc(x.id)}"${x.done ? ' checked' : ''}><span class="what"><b>${esc(x.name)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}<span class="mut">${x.late ? `<strong>${t('taskLate', { date: x.due })}</strong>, ` : x.due ? t('taskDue', { date: x.due }) + ', ' : ''}${esc(x.mission)}</span></span></label>${x.ref ? `<a class="go" href="vykimas.html#${esc(encodeURIComponent(x.ref))}/${x.no}/darbai" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('taskOpen')}</a>` : ''}</div>`).join('') + (work?.jobs || []).map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div class="mut">${x.late ? `<strong>${t('taskLate', { date: jobAt(x) })}</strong>, ` : x.due ? t('taskDue', { date: jobAt(x) }) + ', ' : ''}${esc(x.mission)}</div></div><a class="b go lone" href="uzduotys.html#${esc(encodeURIComponent(x.ref))}" data-key="j${esc(x.id)}" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('taskOpen')}</a></div>`).join('') || `<p class="mut">${t('tasksNone')}</p>`}</section>
     <section class="box"><h3>${t('notices')}</h3>${notices.map(n => `<div class="li"><div class="grow"><b>${esc(noticeTitle(n.audit_log))}</b><div class="mut">${esc(logText(n.audit_log))}, ${esc(when(n.audit_log.at))}</div></div><button class="b" data-do="read" data-id="${n.id}">${t('ok')}</button></div>`).join('') || `<p class="mut">${t('noticesNone')}</p>`}</section>`);
@@ -233,7 +240,7 @@ function titleOf(p) {
   const mods = Object.keys(T('modules')).filter(m => p.levels[m] === 3).map(modName);
   return [p.sys && T('adminsSystem'), mods.length && T('adminsModule', { list: mods.join(', ') })].filter(Boolean).join('. ') || T('noAdmin');
 }
-const tabs = here => `<nav class="tabs">${isAdmin() ? `<a href="#administravimas"${here === 'people' ? ' aria-current="page"' : ''}>${t('tabPeople')}</a><a href="#zurnalas"${here === 'log' ? ' aria-current="page"' : ''}>${t('tabLog')}</a>` : ''}${access.platform ? `<a href="#aplinkos"${here === 'envs' ? ' aria-current="page"' : ''}>${t('apl.tab')}</a>` : ''}${hasBoxes() ? `<a href="#moduliai"${here === 'modules' ? ' aria-current="page"' : ''}>${t('tabModules')}</a><a href="#dezes"${here === 'boxes' ? ' aria-current="page"' : ''}>${t('tabBoxes')}</a><a href="#isvaizda"${here === 'look' ? ' aria-current="page"' : ''}>${t('isv.tab')}</a>` : ''}</nav>`;
+const tabs = here => `<nav class="tabs">${isAdmin() ? `<a href="#administravimas"${here === 'people' ? ' aria-current="page"' : ''}>${t('tabPeople')}</a><a href="#zurnalas"${here === 'log' ? ' aria-current="page"' : ''}>${t('tabLog')}</a>` : ''}${access.platform ? `<a href="#lenta"${here === 'board' ? ' aria-current="page"' : ''}>${t('len.tab')}</a><a href="#aplinkos"${here === 'envs' ? ' aria-current="page"' : ''}>${t('apl.tab')}</a>` : ''}${hasBoxes() ? `<a href="#moduliai"${here === 'modules' ? ' aria-current="page"' : ''}>${t('tabModules')}</a><a href="#dezes"${here === 'boxes' ? ' aria-current="page"' : ''}>${t('tabBoxes')}</a><a href="#isvaizda"${here === 'look' ? ' aria-current="page"' : ''}>${t('isv.tab')}</a>` : ''}${canAsk() ? `<a href="#pagalba"${here === 'ask' ? ' aria-current="page"' : ''}>${t('len.helpTab')}</a>` : ''}</nav>`;
 
 let helpers = [];
 async function drawPeople(fresh = true) {
@@ -361,6 +368,15 @@ function flip(id) {
 const drawEnvs = () => APLINKOS.draw({ api: api.env, here: () => page() === 'envs', shell: body => shell(T('admin'), tabs('envs') + body), form, confirmed, toast, failed: e => { console.warn(e); toast(errT(e)); }, enter: goTeam,
   reload: async () => { access = await api.access(); if (!access) return start(); const was = team.id; pickTeam(); if (team?.id !== was) await start(); else await loadWork(); } });
 
+/* ---------- sistemos lenta ir pagalba ---------- */
+const boardCtx = more => ({ api: { ...api.lenta, envs: api.env.list }, form, toast, failed: e => { console.warn(e); toast(errT(e)); }, refresh: loadWork, ...more });
+function drawBoard() {
+  const at = location.hash.slice(1), count = v => v === 'asks' ? asks?.questions.length : v === 'ideas' ? asks?.ideas : 0;
+  const subs = () => `<nav class="subs" aria-label="${t('len.title')}">${Object.entries(BOARD).map(([h, v]) => `<a href="#${h}"${h === at ? ' aria-current="page"' : ''}>${t('len.views.' + v)}${count(v) ? ` (${count(v)})` : ''}</a>`).join('')}</nav>`;
+  return LENTA.draw(boardCtx({ team: '', here: () => location.hash.slice(1) === at, shell: body => shell(T('admin'), tabs('board') + subs() + body) }), BOARD[at]);
+}
+const drawAsk = () => LENTA.draw(boardCtx({ team: team.id, here: () => page() === 'ask', shell: body => shell(T('admin'), tabs('ask') + body) }), 'help');
+
 /* ---------- išvaizda ---------- */
 const drawLook = () => ISVAIZDA.draw({ team: team.id, load: () => api.look.load(team.id), save: (version, p) => api.look.save(team.id, version, p), here: () => page() === 'look', shell: body => shell(T('admin'), tabs('look') + body), toast, failed: e => toast(errT(e)), confirm: (key, run) => confirmed(key, {}, run) });
 /* tema pritaikoma iškart; nepavykus įrašyti lieka šiame įrenginyje iki kito prisijungimo */
@@ -465,7 +481,7 @@ function confirmed(key, v, run, critical = false) {
 function closeMenus(except) { for (const m of document.querySelectorAll('.menu')) if (m !== except) { m.lastElementChild.hidden = true; m.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const account = (action, done) => { const p = current(); return async () => { await api.team(action, { team_id: team.id, user_id: p.user_id }); if (done) done(); }; };
 const DO = {
-  ...ISVAIZDA.DO, ...APLINKOS.DO, theme: pickTheme,
+  ...ISVAIZDA.DO, ...APLINKOS.DO, ...LENTA.DO, theme: pickTheme,
   helpBack: () => goTeam(''), helpEnd: async b => { b.disabled = true; try { await api.env.end(team.help); sessionStorage.removeItem(HELP); toast(T('apl.ended')); goTeam(''); } catch (e) { b.disabled = false; toast(errT(e)); } },
   helpStop: b => { const h = helpers.find(x => x.id === +b.dataset.id); confirmed('helpStop', { name: h.name }, () => change(() => api.env.end(h.id), T('apl.ended'))); },
   homePick: b => { PRADZIA.pick(b.dataset.id); paintHome(); if (innerWidth <= 1000) $('about').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
@@ -509,7 +525,7 @@ addEventListener('change', e => {
   if (x.dataset.do === 'item') { const p = current(); change(() => api.admin.setItem(x.dataset.id, p.user_id, x.value === '' ? null : +x.value)); }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-function route() { Promise.resolve(({ home: drawHome, work: drawWork, people: drawPeople, log: drawLog, boxes: drawBoxes, modules: drawModules, look: drawLook, envs: drawEnvs })[page()]()).catch(e => { console.error(e); toast(errT(e)); }); }
+function route() { Promise.resolve(({ home: drawHome, work: drawWork, people: drawPeople, log: drawLog, boxes: drawBoxes, modules: drawModules, look: drawLook, envs: drawEnvs, board: drawBoard, ask: drawAsk })[page()]()).catch(e => { console.error(e); toast(errT(e)); }); }
 addEventListener('hashchange', () => { if (!team) return start(); route(); scrollTo(0, 0); });
 if (window.KODAS) KODAS.why = 'apl.codeWhy';
 start();
