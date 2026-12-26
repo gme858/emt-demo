@@ -34,5 +34,8 @@ insert into public.records (coll, id, data) values
 ('years', '2028', '{"alloc": 46000, "note": "Pramanyta suma"}'),
 ('years', '2029', '{"alloc": 25000, "note": "Pramanyta suma"}'),
 ('years', '2030', '{"alloc": 16000, "note": "Pramanyta suma"}');
+-- Istorija užrakinta; ją išvalyti galima tik čia, DEMO bazėje
+alter table public.history disable trigger history_locked;
 delete from public.history where true;
+alter table public.history enable trigger history_locked;
 commit;
