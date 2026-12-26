@@ -160,7 +160,7 @@ function editLeg(id) {
 }
 function mark(what, id) {
   const g = find('legs', id), tz = what === 'left' ? g.depart_tz : g.arrive_tz;
-  form(V(what), `<p>${esc(g.origin)} → ${esc(g.target)}</p>${field('at', V('when', { zone: L.label(tz) }), L.toField(new Date(), tz), 'type="datetime-local"')}`, V(what), d => d.get('at') ? done('mark', g.id, g.version, what, L.fromField(d.get('at'), tz)) : T('errors.bad_times'));
+  form(V(what), `<p>${esc(g.origin)} → ${esc(g.target)}</p>${field('at', V('when', { zone: L.label(tz) }), L.toField(new Date(), tz), 'type="datetime-local"')}${what === 'left' && g.what !== 'cargo' ? `<p class="mut">${V('locks')}</p>` : ''}`, V(what), d => d.get('at') ? done('mark', g.id, g.version, what, L.fromField(d.get('at'), tz)) : T('errors.bad_times'));
 }
 function editBag(id) {
   const p = person(route().who), b = p.bags.find(x => x.id === id);

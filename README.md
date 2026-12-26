@@ -112,6 +112,19 @@ Kandidatas ją pildo savo puslapyje dalimis nuo komandos pasirinkto etapo; vedan
 
 Pasikeitus `supabase/functions/team`, funkciją reikia įdiegti iš naujo. Bandymai: `supabase/tests/atranka.sql`.
 
+### Misijos dalys ir rotacijos
+
+Misijos lange dalys sugrupuotos: Administravimas, Klinikos veikla, Logistika (sąrašas `PARTS` faile `misijos.js`, pavadinimai `mis.partGroups` ir `mis.partList`). Nauja dalis pridedama į vieną iš grupių. Visų rotacijų langas `misijos.html#<misija>/rotacijos`: būsenos, apklausa „Kas gali vykti“ ir komandos sudėtis.
+
+Išvykusios rotacijos užraktas (migracija `20270701000000_rotaciju_uzraktas.sql`): lentelės `mission_leads`, `rotation_locks`, `team_changes`, funkcijos `mission_brief`, `set_mission_lead`, `team_depart`, `team_undepart`, `team_change`, `team_decide`.
+
+- Misijos vadovą įrašo Misijų arba sistemos administratorius, vadovu gali būti tik galintis keisti tą misiją.
+- Rotacija užsirakina pažymėjus, kad išvyko: jos lange arba pirmą kartą išvykus žmonių kelionės atkarpai. Vien krovinio atkarpa neužrakina. Kitos rotacijos lieka laisvos.
+- Užrakintos rotacijos žmones prideda ar išbraukia misijos vadovas, kiti gali tik prašyti jo leidimo. Priežastis būtina.
+- Pasirašytas nuorašas ir kopija nekeičiami, pakeitimai saugomi atskirai ir spausdinami po sudėtimi.
+
+Bandymai: `supabase/tests/rotacijos.sql`.
+
 ### Komandos sudarymas
 
 Misijos dalis `sudarymas.html#<misija>/<rotacija>`: kas vyksta, kokiomis pareigomis ir kas tai patvirtino. Lentelės `team_sheets`, `team_picks`, `team_notices`, funkcijos `team_state`, `team_pick`, `team_unpick`, `team_answer`, `demo_team_notice`, `team_submit`, `team_approve`, `team_reopen`, `team_file`.

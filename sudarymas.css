@@ -5,7 +5,7 @@
 .man .grow{flex:1 1 220px}.man .f{width:auto;flex:0 1 230px;height:44px;margin:0;padding:0 8px}.man .b{min-height:44px;padding:0 14px}
 .man.free{background:none;border:1.5px dashed var(--edge);color:var(--mut)}
 .pick label .grow{display:block;flex:1 1 auto}.pick label .grow .mut{display:block;margin:0}
-.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}.res div{padding:10px 14px;border-radius:12px;background:var(--bg)}.res .mut{display:block}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}.res div{padding:10px 14px;border-radius:12px;background:var(--bg)}.res .mut{display:block}.res .b{min-height:40px;margin-top:8px;display:block}
 .box>h3+.mut{margin:-6px 0 10px}
 @media(max-width:1000px){.st.four{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.man .f{flex:1 1 200px}.man .b,.acts2 .b{flex:1 1 130px}}
