@@ -158,7 +158,7 @@ Lange: `kodas.js` paprašo kodo, `backend.js` funkcija `sure` po to užklausą p
 
 ### Šifravimas
 
-Dokumentų kopijos (`crew_files`, `candidate_docs`), misijos aplankų failai (`mission_doc_files`) ir pilnos anketos atsakymai (`member_forms.sealed`, `sealed_health`) bazėje laikomi tik užšifruoti (AES-256-GCM). Raktą turi tik serverio funkcija `supabase/functions/saugykla`.
+Dokumentų kopijos (`crew_files`, `candidate_docs`), kursų baigimo pažymėjimai (`training_proofs`), misijos aplankų failai (`mission_doc_files`) ir pilnos anketos atsakymai (`member_forms.sealed`, `sealed_health`) bazėje laikomi tik užšifruoti (AES-256-GCM). Raktą turi tik serverio funkcija `supabase/functions/saugykla`.
 
 - **Įdiegimas:** 1) `raktas.html` sukurkite raktą ir padėkite atsargines kopijas, 2) įrašykite jį „Supabase“ → „Edge Functions“ → „Secrets“ vardu `LEMTIS_RAKTAS`, 3) įdiekite funkciją `saugykla`, išjungę „Verify JWT“, 4) paleiskite migraciją `20270402000000_sifravimas.sql`. **Praradus raktą, dokumentų atkurti neįmanoma.**
 - Funkcija teisių nesprendžia: bazę kviečia prisijungusio žmogaus vardu, o teises, kodą ir ribas tikrina bazė. Kreipiantis tiesiai į bazę gaunamas tik šifruotas turinys.
@@ -289,7 +289,15 @@ Langas `mokymai.html`: nario kursai, kas ką baigė ir kursų kūrimas. Lentelė
 - `training_passes` yra **vienintelis įrašas**, kad žmogus baigė mokymus. Jis siejamas su paskyra, nariu arba kandidatu, todėl paskyros nereikia, o kandidatui tapus nariu įrašai pereina į nario kortelę (`member_training`, `member_programs`).
 - Kita dalis (pavyzdžiui, mokymų grupė) įrašą kuria per `private.training_give(..., p_ref)` ir atšaukia per `private.training_untake`. Su tuo pačiu `p_ref` antras įrašas nesukuriamas.
 
-Bandymai: `supabase/tests/mokymai.sql`, `supabase/tests/programos.sql`.
+**Baigimo pažymėjimai** (migracija `20270811000000_kursu_pazymejimai.sql`, lentelė `training_proofs`):
+
+- Kursui, kuriam reikia pažymėjimo (`trainings.proof`, naujam kursui kitoje svetainėje siūloma iš karto), žmogus prisega PDF ar nuotrauką (`my_proof_send`). Kursas baigtas tik instruktoriui jį patvirtinus (`training_proof_check`), baigimo data – nurodyta pažymėjime. Grąžinant būtina priežastis.
+- Prie kito baigto kurso pažymėjimą prisegti galima, bet nebūtina. Instruktorius gali prisegti ir už žmogų (`training_proof_add`).
+- Eilutė priklauso žmogui, kol kursas nebaigtas, o atsiradus įrašui `training_passes` pereina prie jo (trigeris `proof_joined`). Atšaukus įrašą, ištrinamas ir pažymėjimas.
+- Failai šifruojami, todėl prieš migraciją iš naujo įdiekite funkciją `saugykla`. Atidaro (`training_proof`) keičiantys Mokymus arba Personalą, su kodu iš telefono. Dėl to teisei `mok` „Keičia“ kodas iš telefono privalomas (`private.strong`).
+- Laukiantys patikrinimo rodomi „Mano darbuose“ (`private.work_proofs`).
+
+Bandymai: `supabase/tests/mokymai.sql`, `supabase/tests/programos.sql`, `supabase/tests/pazymejimai.sql`.
 
 ### Aktyvios misijos (nario langas)
 
