@@ -118,12 +118,14 @@ select bandymas.kaip('b.narys');
 select bandymas.lygu(public.folder_missions(), '[]', 'narys aplanku nebemato');
 select bandymas.lygu(coalesce(public.my_work('lt-emt') -> 'tasks', '[]'), '[]', 'nario uzduociu nebera');
 select bandymas.draudziama($$select public.home_tick(bandymas.g('t1'), 1, true)$$, '', 'narys uzduoties nepazymi');
+select bandymas.lygu(public.my_trips(), '[]', 'narys savo keliones nebemato');
 select bandymas.kaip('b.sys'); select bandymas.jungti('kli', true); select bandymas.jungti('vyk', true); select bandymas.jungti('dok', true);
 select bandymas.kaip('b.adm');
 select bandymas.lygu(public.clinic_state(bandymas.g('m')) ->> 'open', 'true', 'ijungus klinika tokia pati');
 select bandymas.kaip('b.narys');
 select bandymas.lygu(jsonb_array_length(public.my_work('lt-emt') -> 'tasks'), 1, 'ijungus nario uzduotis grizo');
 select bandymas.lygu(jsonb_array_length(public.folder_missions()), 1, 'ijungus nario aplankai grizo');
+select bandymas.lygu(jsonb_array_length(public.my_trips()), 1, 'ijungus nario kelione grizo');
 
 -- 4. Visos Misijos, taip pat vien misijos isimti turinciam
 select bandymas.kaip('b.kand', false);

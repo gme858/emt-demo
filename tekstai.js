@@ -27,6 +27,7 @@ window.TEKSTAI = {
 
     /* bendra */
     apps: 'Aplikacijos', home: 'Pradžia', work: 'Mano darbai', admin: 'Administravimas', changePw: 'Keisti slaptažodį', save: 'Išsaugoti', cancel: 'Atšaukti', done: 'Baigta', loading: 'Kraunama…', retry: 'Bandyti dar kartą',
+    trips: { title: 'Aktyvios misijos', leave: '{name}: išvykimas {at}', soon: '{name}: išvykimo laikas dar nenurodytas', going: '{name}', lack: 'trūksta dokumentų: {n}' },
     mine: { title: 'Mano pažymėjimas', none: 'Pažymėjimas dar neišduotas', noneText: 'Kai komandos administratorius jį išduos, čia matysite abi puses.', soon: 'dar neišduotas', valid: 'Galioja iki {date}', over: 'Nebegalioja, galiojo iki {date}', front: 'Priekinė pusė', back: 'Nugarinė pusė' },
     yourApps: 'Jūsų aplikacijos', yourMissions: 'Mano misijos', missionDocs: 'Atidaryti dokumentus', onlyYours: 'Rodomos tik tos aplikacijos, kuriomis Jums leista naudotis.', building: 'Dar kuriama',
     noApps: 'Jums dar nesuteikta prieiga prie jokios aplikacijos. Kreipkitės į sistemos administratorių.',
@@ -74,7 +75,7 @@ window.TEKSTAI = {
       waitingFor: 'Laukia, kol serveryje bus įvestas kodas. Paruoštas {at}.', seen: 'Paskutinį kartą atsiliepė {at}.', quiet: 'Neatsiliepia ilgiau nei 10 min.', quietNote: 'Dažniausiai tai reiškia, kad bazėje nėra interneto. Serveris gali veikti toliau.',
       synced: 'Viskas išsiųsta.', waiting: 'Dar neišsiųsta įrašų: {n}.', patients: 'Pacientų: {n}.', back: 'Grąžinta {at}, duomenys sutapo.', lostAt: 'Pažymėtas prarastu {at}. Paskutinį kartą atsiliepė: {seen}.', never: 'niekada',
       oldKit: 'Serveris įdiegtas su ankstesne versija, todėl perduoti ir grąžinti mygtukais dar negalima.', leftBy: 'Perdavė {by}.', backBy: 'Grąžino {by}.',
-      add: 'Paruošti serverį', addTitle: 'Naujas misijos serveris', name: 'Serverio pavadinimas', pick: 'Misija', pickOne: 'Pasirinkite misiją', noMissions: 'Nėra misijos, kurią būtų galima perduoti.', make: 'Gauti kodą', bad: 'Įrašykite pavadinimą ir pasirinkite misiją.',
+      add: 'Paruošti serverį', addTitle: 'Naujas misijos serveris', cards: 'DEMO aplinkoje iš serverio į debesį keliauja ir pacientų kortelės, todėl įveskite tik pramanytus pacientus.', name: 'Serverio pavadinimas', pick: 'Misija', pickOne: 'Pasirinkite misiją', noMissions: 'Nėra misijos, kurią būtų galima perduoti.', make: 'Gauti kodą', bad: 'Įrašykite pavadinimą ir pasirinkite misiją.',
       codeTitle: 'Serverio kodas', codeText: 'Kodas rodomas tik dabar. Įveskite jį serveryje, kai jis paprašys (./lemtis.sh paimti). Nuo tada serveris pats atsinaujina, o misiją perima tik išvykstant, paspaudus „Perduoti misijos serveriui“. Kas turi šį kodą, gali paimti misijos duomenis.', lost: 'Pažymėti prarastu',
     },
     /* juosta misijos languose: iš kur ir kurio laiko duomenys */
