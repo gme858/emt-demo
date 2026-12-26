@@ -177,6 +177,8 @@ window.EMT = (() => {
       teamComp: async (team, from, comp) => ok(await sb.rpc('save_team_comp', { p_team: team, p_from: from, p_comp: comp })),
       time: async (id, from, tz, clocks) => ok(await sb.rpc('set_mission_time', { p_id: id, p_from: from, p_tz: tz, p_clocks: clocks })),
       request: async (id, at) => ok(await sb.rpc('set_mission_request', { p_id: id, p_at: at })),
+      brief: async id => ok(await sb.rpc('mission_brief', { p_id: id })),
+      lead: async (id, from, user) => ok(await sb.rpc('set_mission_lead', { p_id: id, p_from: from || null, p_user: user || null })),
       stage: async (id, from, to) => ok(await sb.rpc('set_mission_stage', { p_id: id, p_from: from, p_to: to })),
     },
     /* projekto eiga: skiltys iškart, maketų vaizdai atskirai, nes jie didesni */
@@ -244,6 +246,10 @@ window.EMT = (() => {
       submit: async (id, no, version) => ok(await sb.rpc('team_submit', { p_id: id, p_no: no, p_version: version })),
       approve: async (id, no, version, v) => ok(await sb.rpc('team_approve', { p_id: id, p_no: no, p_version: version, p_by: v.by, p_doc: v.doc, p_on: v.on || null, p_name: v.name || '', p_data: v.data || '' })),
       reopen: async (id, no, version) => ok(await sb.rpc('team_reopen', { p_id: id, p_no: no, p_version: version })),
+      depart: async (id, no, version) => ok(await sb.rpc('team_depart', { p_id: id, p_no: no, p_version: version })),
+      undepart: async (id, no, version) => ok(await sb.rpc('team_undepart', { p_id: id, p_no: no, p_version: version })),
+      change: async (id, no, version, v) => ok(await sb.rpc('team_change', { p_id: id, p_no: no, p_version: version, p_kind: v.kind, p_crew: v.crew, p_post: v.post || '', p_reason: v.reason })),
+      decide: async (id, no, version, change, yes) => ok(await sb.rpc('team_decide', { p_change: change, p_version: version, p_yes: yes })),
       file: async (id, no) => ok(await sb.rpc('team_file', { p_id: id, p_no: no })),
     },
     /* personalas: narių sąrašas matantiems, kortelė su kontaktais – tik galintiems keisti */
