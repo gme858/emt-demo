@@ -108,8 +108,9 @@ ratas() {
   siusti; pranesti
   ! atnaujinti || su_ats "update deze.me set want = :'p'::jsonb->>'want', want_by = :'p'::jsonb->>'want_by' where want_told;" | sql
   case "$(sql -c "select case when state = 'grizo' and back_at is null then 'grazinti' when state = 'ruosiama' and want = 'perimti' or state = 'misijoje' and want = 'grazinti' then want end from deze.me")" in
-    perimti) perimti ;;
-    grazinti) grazinti; pranesti ;;
+    # mygtukas galėjo būti paspaustas jau po pirmo pranešimo: debesis turi žinoti, kas prašė
+    perimti) pranesti; perimti ;;
+    grazinti) pranesti; grazinti; pranesti ;;
   esac
 }
 # Laukia kito rato, bet dėžėje paspaudus mygtuką pradeda per 5 s

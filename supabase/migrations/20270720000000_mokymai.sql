@@ -10,8 +10,8 @@
 --  * paskelbto kurso papildymas jau baigusiems jo neatšaukia;
 --  * mokymų medžiaga nėra jautri, todėl nešifruojama. Asmens duomenų ir pacientų nuotraukų į ją nekelti.
 
-insert into public.modules values ('mok', 9);
-insert into public.module_switches (id, under, sort) values ('mok', '{mok}', 12);
+insert into public.modules values ('mok', 10);
+insert into public.module_switches (id, under, sort) values ('mok', '{mok}', 13);
 
 create table public.trainings (
   id text primary key default gen_random_uuid()::text,
