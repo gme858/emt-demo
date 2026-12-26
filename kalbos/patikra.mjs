@@ -6,8 +6,8 @@ const files = fs.readdirSync(root).filter(f => /^([\w-]+\.)?tekstai\.js$/.test(f
 const plain = x => x && typeof x === 'object' && !Array.isArray(x);
 const flat = (o, at = '', out = {}) => { for (const [k, v] of Object.entries(o)) { const p = at ? at + '.' + k : k; if (plain(v) && Object.keys(v).length) flat(v, p, out); else out[p] = v; } return out; };
 const vars = s => [...new Set([...String(s).matchAll(/\{(\w+)\}/g)].map(m => m[1]))].sort().join();
-/* spausdinamos SOP formos visomis kalbomis angliškos */
-const english = k => k.startsWith('reg.paper.');
+/* spausdinamos SOP formos visomis kalbomis angliškos, o įstaigoje liekantys lapai – lietuviški */
+const fixed = k => /^reg\.(paper|slip)\./.test(k);
 /* vieno failo raktai: kas atsirado jį įkėlus */
 const own = {}, every = {}, load = list => { const box = vm.createContext({}); box.window = box; for (const f of list) vm.runInContext(read(f), box, { filename: f }); return flat(box.TEKSTAI.lt); }, base = load(['tekstai.js']);
 for (const f of files) { every[f] = f === 'tekstai.js' ? base : load(['tekstai.js', f]); own[f] = f === 'tekstai.js' ? base : Object.fromEntries(Object.entries(every[f]).filter(([k, v]) => JSON.stringify(base[k]) !== JSON.stringify(v))); }
@@ -19,7 +19,7 @@ for (const lang of langs) for (const f of files) {
   vm.runInNewContext(read(name), { KALBA: { add: (l, part) => { if (l !== lang) bad.push(`${name}: nurodyta kalba ${l}`); join(words, part); } } }, { filename: name });
   const lt = own[f], got = flat(words);
   for (const [k, v] of Object.entries(lt)) {
-    const x = got[k]; if (x === undefined) { if (!english(k) && /\p{L}{2,}/u.test(JSON.stringify(v).replace(/\{\w+\}/g, ''))) bad.push(`${name}: trūksta ${k}`); continue; }
+    const x = got[k]; if (x === undefined) { if (!fixed(k) && /\p{L}{2,}/u.test(JSON.stringify(v).replace(/\{\w+\}/g, ''))) bad.push(`${name}: trūksta ${k}`); continue; }
     if (Array.isArray(v) !== Array.isArray(x)) { bad.push(`${name}: ${k} turi būti ${Array.isArray(v) ? 'sąrašas' : 'tekstas'}`); continue; }
     const a = [v].flat().filter(s => typeof s === 'string'), b = [x].flat().filter(s => typeof s === 'string');
     /* trumpesnis gali būti tik daugiskaitos sąrašas: [1, 2, 10] → [1, daugiau] */

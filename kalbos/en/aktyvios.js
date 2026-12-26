@@ -1,5 +1,5 @@
 /* Anglų kalba: aktyvios.tekstai.js vertimas */
-KALBA.add('en', { akt: { noTrip: 'This is the mission server. The travel plan, packing list and documents are on the website.', jobs: 'Tasks', events: 'Event log', outings: 'Outings',
+KALBA.add('en', { akt: { noTrip: 'This is the mission server. The travel plan, packing list and documents are on the website.', plans: 'Site plans', jobs: 'Tasks', events: 'Event log', outings: 'Outings',
   title: 'Active missions', none: 'You are not going anywhere at the moment', noneText: 'Once your participation in a mission or exercise is confirmed, you will see the departure time, what is missing and what to take here.',
   rot: 'Rotation {n}', as: 'You are going as: {post}', lead: 'Mission lead: {name}', draft: 'The team composition is not confirmed yet, so it may still change.',
   next: 'Departure', road: 'On the way now', then: 'Next leg of the journey', noLegs: 'The departure time and place have not been set yet.', dates: 'Rotation dates: {from} – {to}.', noTime: 'Time not set yet', there: 'You have arrived', thereText: 'All legs of the journey are complete.',

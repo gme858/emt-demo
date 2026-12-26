@@ -1,5 +1,5 @@
 /* Vokiečių kalba: aktyvios.tekstai.js vertimas */
-KALBA.add('de', { akt: { noTrip: 'Dies ist der Einsatzserver. Reiseplan, Packliste und Dokumente finden Sie auf der Website.', jobs: 'Aufgaben', events: 'Ereignisprotokoll', outings: 'Außeneinsätze',
+KALBA.add('de', { akt: { noTrip: 'Dies ist der Einsatzserver. Reiseplan, Packliste und Dokumente finden Sie auf der Website.', plans: 'Standortpläne', jobs: 'Aufgaben', events: 'Ereignisprotokoll', outings: 'Außeneinsätze',
   title: 'Aktive Einsätze', none: 'Zurzeit steht für Sie keine Abreise an', noneText: 'Sobald Ihre Teilnahme an einem Einsatz oder einer Übung bestätigt ist, sehen Sie hier die Abreisezeit, was noch fehlt und was Sie mitnehmen sollen.',
   rot: 'Rotation {n}', as: 'Ihre Funktion: {post}', lead: 'Einsatzleitung: {name}', draft: 'Die Teamzusammensetzung ist noch nicht bestätigt und kann sich noch ändern.',
   next: 'Abreise', road: 'Jetzt unterwegs', then: 'Nächster Reiseabschnitt', noLegs: 'Abreisezeit und -ort sind noch nicht festgelegt.', dates: 'Daten der Rotation: {from} – {to}.', noTime: 'Uhrzeit noch nicht festgelegt', there: 'Sie sind angekommen', thereText: 'Alle Reiseabschnitte sind abgeschlossen.',

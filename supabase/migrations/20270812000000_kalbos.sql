@@ -1,5 +1,5 @@
 -- Kalbos: aplinkos (komandos) ir kiekvieno žmogaus.
--- Paleidžiama vieną kartą po 20270808000000_gimimai_mirtys_skysciai.sql.
+-- Paleidžiama vieną kartą po 20270811000000_skundai_ir_blaivumas.sql.
 --
 -- Taisyklės:
 --  * aplinkos kalba (teams.lang) nurodoma kuriant aplinką; vėliau ją keičia komandos sistemos administratorius arba platformos administratorius;

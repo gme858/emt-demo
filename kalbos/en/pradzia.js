@@ -2,7 +2,7 @@
 KALBA.add('en', {
   sit: {
     edit: 'Edit', done: 'Done', editTitle: 'What is shown and in which order', editNote: 'You only change your own page. Nothing changes for others.', up: 'Move up: {name}', down: 'Move down: {name}', reset: 'Restore the original order',
-    open: 'Open module', openMission: 'Open mission', openBadge: 'Open ID card', others: 'Other applications', allHidden: 'All modules are hidden. Turn them on with the “Edit” button.',
+    open: 'Open module', openMission: 'Open mission', openBadge: 'Open ID badge', others: 'Other applications', allHidden: 'All modules are hidden. Turn them on with the “Edit” button.',
     views: { sit: 'Situation', mis: 'Mission', day: 'Day' }, viewsAria: 'Home page view', tripsAria: 'Which mission or exercise is shown', tripsQ: '{n} in progress. Showing:', firstQ: 'What opens after signing in',
     mine: 'My information', old: 'Could not get the latest data, showing earlier data.',
     cannot: 'We could not deploy today', can: 'We could deploy today', canWhy: 'According to the system, there are enough people and the boxes have been checked.', partly: 'No obstacles in the modules you can see', away: '{stage}', awayWhy: '“{name}” is already under way.', today: 'What matters today',

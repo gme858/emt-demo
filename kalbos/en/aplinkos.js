@@ -9,7 +9,7 @@ KALBA.add('en', {
     helping: '{name} is helping now, until {until}.', bulk: '{by} turned off users: {n} ({at}).',
     help: 'Help', enter: 'Open environment', freeze: 'Freeze', toArchive: 'Archive', open: 'Reopen', bulkOff: 'Turn off users', undo: 'Turn users back on', edit: 'Edit', of: '{what}: {name}',
     createTitle: 'New environment', create: 'Create environment', editTitle: 'Environment details', must: 'Only the name, abbreviation and country are required. You can add the rest later.',
-    name: 'Environment name', namePh: 'e.g. German EMT', short: 'Abbreviation', shortNote: '2–8 Latin letters or digits, e.g. DEMT. Shown in the member ID card number and cannot be changed later.',
+    name: 'Environment name', namePh: 'e.g. German EMT', short: 'Abbreviation', shortNote: '2–8 Latin letters or digits, e.g. DEMT. Shown in the member ID badge number and cannot be changed later.',
     until: 'Contract valid until', keepLabel: 'How many months after the end of the contract personal data is kept', keepNote: 'When the period ends, the system only reminds you and does not delete anything.',
     groups: { team: 'Team', org: 'Organisation details', head: 'Head', rep: 'Representative for system matters', contract: 'Contract and data' }, repNote: 'Usually this is the environment administrator. You create their account separately.',
     fields: { country: 'Country', type: 'Team type (several possible)', class: 'Classification', class_by: 'Classified by', class_until: 'Classification valid until', legal: 'Official name', code: 'Registration number', vat: 'VAT number', address: 'Address', email: 'Email', phone: 'Phone',
