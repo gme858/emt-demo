@@ -6,7 +6,7 @@ window.APLINKOS = (() => {
   const when = x => new Date(x).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' });
   /* organizacijos kortelė: [laukas, rūšis]; pavadinimai – apl.fields. Laukui pridėti ar išimti bazės keisti nereikia */
   const FIELDS = {
-    team: [['country', 'text', 'required'], ['type', 'types'], ['class', 'classes'], ['class_by', 'text']],
+    team: [['country', 'text', 'required'], ['type', 'types'], ['class', 'classes'], ['class_by', 'text'], ['class_until', 'date']],
     org: [['legal', 'text'], ['code', 'text'], ['vat', 'text'], ['address', 'text'], ['email', 'email'], ['phone', 'tel']],
     head: [['head_name', 'text'], ['head_post', 'text']],
     rep: [['rep_name', 'text'], ['rep_post', 'text'], ['rep_email', 'email'], ['rep_phone', 'tel']],
@@ -15,7 +15,8 @@ window.APLINKOS = (() => {
 
   const find = id => list.find(x => x.id === id);
   const btn = (x, act, key, cls = '') => `<button class="b ${cls}" data-do="env" data-act="${act}" data-id="${esc(x.id)}" data-key="${act}${esc(x.id)}" aria-label="${a('of', { what: T_(key), name: x.name })}">${a(key)}</button>`;
-  const typeName = id => Object.values(T_('types')).map(g => g[id]).find(Boolean);
+  /* tipai saugomi vienoje eilutėje, atskirti kableliu */
+  const typeName = ids => (ids || '').split(',').map(id => Object.values(T_('types')).map(g => g[id]).find(Boolean)).filter(Boolean).join(', ');
   function row(x) {
     const help = x.help?.find(h => h.mine), g = x.org, facts = [
       [g.country, typeName(g.type), [T_('classes')[g.class], g.class_by].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
@@ -55,7 +56,8 @@ window.APLINKOS = (() => {
   const options = (all, v) => Object.entries(all).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
   function input([k, kind, must], g) {
     const v = g[k] || '', name = `${a('fields.' + k)}`;
-    if (kind === 'types' || kind === 'classes') return `<label>${name}<select class="f" name="${k}"><option value="">${a('pick')}</option>${kind === 'classes' ? options(T_('classes'), v) : Object.entries(T_('types')).map(([n, all]) => `<optgroup label="${esc(n)}">${options(all, v)}</optgroup>`).join('')}</select></label>`;
+    if (kind === 'classes') return `<label>${name}<select class="f" name="${k}"><option value="">${a('pick')}</option>${options(T_('classes'), v)}</select></label>`;
+    if (kind === 'types') { const on = v.split(','); return `<details class="envt"><summary><span>${name}</span><span class="f" id="typeN">${esc(typeName(v) || T_('pick'))}</span></summary>${Object.entries(T_('types')).map(([n, all]) => `<div role="group" aria-label="${esc(n)}"><b>${esc(n)}</b>${Object.entries(all).map(([id, t]) => `<label><input type="checkbox" name="${k}" value="${id}"${on.includes(id) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div>`).join('')}</details>`; }
     return `<label>${name}${must ? ' *' : ''}<input class="f" type="${kind}" name="${k}" maxlength="300" autocomplete="off" value="${esc(v)}"${k === 'class_by' ? ` placeholder="${a('classPh')}"` : ''}></label>`;
   }
   function edit(x) {
@@ -64,7 +66,7 @@ window.APLINKOS = (() => {
       ${group('team', `<label>${a('name')} *<input class="f" name="_name" maxlength="80" autocomplete="off" placeholder="${a('namePh')}" value="${esc(x?.name)}"></label>${x ? '' : `<label>${a('short')} *<input class="f" name="_short" maxlength="8" autocomplete="off" aria-describedby="shortN"><span class="mut" id="shortN">${a('shortNote')}</span></label>`}${fields('team')}`)}
       ${group('org', fields('org'))}${group('head', fields('head'))}${group('rep', fields('rep'), a('repNote'))}
       ${group('contract', `<label>${a('until')}<input class="f" type="date" name="_until" value="${esc(x?.contract)}"></label><label>${a('keepLabel')}<input class="f" type="number" name="_keep" min="0" max="600" step="1" inputmode="numeric" value="${esc(x?.keep)}"><span class="mut">${a('keepNote')}</span></label>`)}`, T(x ? 'save' : 'apl.create'), async () => {
-      const v = Object.fromEntries(new FormData($('dform'))), org = { ...g };
+      const all = new FormData($('dform')), v = { ...Object.fromEntries(all), type: all.getAll('type').join(',') }, org = { ...g };
       for (const [k] of Object.values(FIELDS).flat()) org[k] = v[k].trim();
       if (v._name.trim().length < 3) return T_('badName');
       if (!x && !/^[a-z][a-z0-9]{1,7}$/i.test(v._short.trim())) return T_('badShort');
@@ -75,6 +77,7 @@ window.APLINKOS = (() => {
       const id = await o.api.create(v._name, v._short, v._until || null, keep, org);
       await o.reload(); o.toast(T_('created')); o.enter(id);
     }, true);
+    $('dform').querySelector('.envt').onchange = () => { $('typeN').textContent = typeName(new FormData($('dform')).getAll('type').join(',')) || T_('pick'); };
   }
 
   /* ---------- veiksmai ---------- */
