@@ -34,7 +34,7 @@ window.TEKSTAI = {
     canAdmin: 'Administruojate', canSee: 'Matote', canEdit: 'Matote ir keičiate', canSome: 'Matote: {see}', canSeeAllEdit: 'Matote viską, keičiate: {edit}', canOnlyEdit: 'Matote ir keičiate: {edit}', canSeeEdit: 'Matote: {see}. Keičiate: {edit}',
     waiting: 'Laukia Jūsų', waitingCount: 'Pranešimų: {n}', waitingChecks: 'Reikia patikrinti: {n}',
     workTitle: 'Kas laukia Jūsų', workText: 'Čia susirenka patvirtinimai, užduotys ir pranešimai iš visų aplikacijų.',
-    approvals: 'Laukia mano sprendimo', approvalsNone: 'Šiuo metu niekas nelaukia.', workCheck: 'Patikrinkite: {list}', workForm: 'pilna nario anketa', workSince: 'laukia nuo {date}', workOpen: 'Tikrinti', workOpenOf: 'Tikrinti: {name}', workFailed: 'Nepavyko sužinoti, kas laukia. Atnaujinkite puslapį.', tasks: 'Mano užduotys', tasksNone: 'Užduočių nėra.',
+    approvals: 'Laukia mano sprendimo', approvalsNone: 'Šiuo metu niekas nelaukia.', workCheck: 'Patikrinkite: {list}', workForm: 'pilna nario anketa', workSince: 'laukia nuo {date}', workOpen: 'Tikrinti', workOpenOf: 'Tikrinti: {name}', workFailed: 'Nepavyko sužinoti, kas laukia. Atnaujinkite puslapį.', tasks: 'Mano užduotys', tasksNone: 'Jums paskirtų misijos darbų nėra.', taskDue: 'Atlikti iki {date}', taskLate: 'Vėluoja, iki {date}', taskOpen: 'Misija', taskOpenOf: 'Atidaryti misiją: {name}', waitingTasks: 'Užduočių: {n}',
     notices: 'Pranešimai', noticesNone: 'Naujų pranešimų nėra.', ownChange: '{who} pakeitė savo paties teises', viewLimit: 'Neįprastai daug atidarytų dokumentų: {who}', ok: 'Susipažinau',
 
     /* administravimas */

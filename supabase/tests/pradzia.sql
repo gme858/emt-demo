@@ -208,9 +208,9 @@ select bandymas.lygu(jsonb_array_length(public.my_work('b1') -> 'atr'), 1, 'admi
 select bandymas.kaip('b.veda', false);
 select bandymas.draudziama($$select public.my_work('b1')$$, 'denied', 'be kodo is telefono nerodoma');
 select bandymas.kaip('b.visi');
-select bandymas.lygu(public.my_work('b1'), '{}'::jsonb, 'tik matantis Atranka darbu negauna');
+select bandymas.lygu(public.my_work('b1'), '{"tasks": []}'::jsonb, 'tik matantis Atranka darbu negauna');
 select bandymas.kaip('b.narys');
-select bandymas.lygu(public.my_work('b1'), '{}'::jsonb, 'narys be teisiu darbu negauna');
+select bandymas.lygu(public.my_work('b1'), '{"tasks": []}'::jsonb, 'narys be teisiu darbu negauna');
 select bandymas.kaip('b.kitas');
 select bandymas.draudziama($$select public.my_work('b1')$$, 'denied', 'kita komanda darbu nemato');
 select bandymas.draudziama($$select private.work_selection('b1')$$, 'permission denied', 'dalis tiesiogiai nekvieciama');
@@ -222,5 +222,31 @@ select bandymas.lygu((public.my_work('b1') #> '{atr,0}') - 'id' - 'name' - 'sinc
 reset role;
 update public.member_forms set status = 'ok' where candidate_id = 'b-k1';
 select bandymas.kaip('b.veda');
-select bandymas.lygu(public.my_work('b1'), '{"atr": []}'::jsonb, 'viska patikrinus darbu nelieka');
+select bandymas.lygu(public.my_work('b1'), '{"atr": [], "tasks": []}'::jsonb, 'viska patikrinus darbu nelieka');
+-- 9. „Mano užduotys“: man paskirti misijos darbai
+reset role;
+select bandymas.zmogus('b.vyksta', '{}', false, 'b1');
+update public.crew set user_id = bandymas.id('b.vyksta') where id = bandymas.g('g1');
+insert into public.trip_tasks (id, mission_id, no, area, name, due, owner_id) values ('b-u1', bandymas.g('m'), 1, 'docs', 'B mano', private.today() - 2, bandymas.g('g1')), ('b-u2', bandymas.g('m'), 1, 'docs', 'B be termino', null, bandymas.g('g1')),
+  ('b-u3', bandymas.g('m'), 1, 'docs', 'B kito', null, bandymas.g('l1'));
+select bandymas.kaip('b.vyksta');
+select bandymas.lygu(jsonb_path_query_array(public.my_work('b1'), '$.tasks[*].name'), '["B mano", "B be termino"]'::jsonb, 'matau tik savo uzduotis, su terminu pirma');
+select bandymas.lygu((public.my_work('b1') #> '{tasks,0}') - 'due', '{"id": "b-u1", "no": 1, "ver": 1, "done": false, "late": true, "name": "B mano", "mission": "B misija"}'::jsonb, 'nematant misijos nuorodos nera');
+select bandymas.lygu(jsonb_path_query_array(public.home_state('b1'), '$.days.items[*].text'), '["B mano"]'::jsonb, 'Dienoje be misijos teises tik savo darbas');
+select public.home_tick('b-u1', 1, true);
+select bandymas.lygu(jsonb_path_query_array(public.my_work('b1'), '$.tasks[*].done'), '[false, true]'::jsonb, 'atsakingas pazymi pats, zyma matoma iki dienos pabaigos');
+select bandymas.draudziama($$select public.home_tick('b-u1', 1, false)$$, 'conflict', 'sena versija savo uzduoties nepakeicia');
+select bandymas.draudziama($$select public.home_tick('b-u3', 1, true)$$, 'mission_not_found', 'svetimos uzduoties nepazymi');
+select bandymas.draudziama($$select public.trip_save_task('b-u2', 1, '{"name": "x", "state": "done"}')$$, 'mission_not_found', 'savo uzduoties turinio nekeicia');
+reset role;
+select bandymas.lygu((select count(*)::int from public.mission_log where mission_id = bandymas.g('m') and detail #>> '{trip,what}' = 'task_done' and detail #>> '{trip,name}' = 'B mano'), 1, 'pazymejimas irasomas i zurnala');
+insert into public.item_rights (team_id, item_id, user_id, level) values ('b1', bandymas.g('m'), bandymas.id('b.vyksta'), 1);
+select bandymas.kaip('b.vyksta');
+select bandymas.lygu(public.my_work('b1') #>> '{tasks,0,ref}', bandymas.g('m'), 'matant misija yra nuoroda');
+select bandymas.lygu(jsonb_path_query_array(public.home_state('b1'), '$.days.items[*] ? (@.k == "task" && @.edit == true).text'), '["B mano"]'::jsonb, 'Dienoje zymiu tik savo darba');
+reset role;
+update public.team_picks set state = 'out' where mission_id = bandymas.g('m') and crew_id = bandymas.g('g1');
+select bandymas.kaip('b.vyksta');
+select bandymas.lygu(public.my_work('b1') -> 'tasks', '[]'::jsonb, 'nebevykstanciam uzduociu nelieka');
+select bandymas.draudziama($$select public.home_tick('b-u2', 1, true)$$, 'denied', 'nebevykstantis nepazymi');
 rollback;

@@ -75,6 +75,7 @@ a.lone{display:inline-flex;align-items:center;text-decoration:none}
 .todo{display:flex;flex-wrap:wrap;gap:0 20px;align-items:center;margin-top:8px;padding:10px 18px;border-radius:6px;background:#fff}
 .todo label,.todo .flat{flex:1 1 180px;min-height:52px;display:flex;gap:14px;align-items:center}.todo input{flex:none;width:26px;height:26px;accent-color:var(--green)}
 .todo .what{display:grid;gap:2px;overflow-wrap:anywhere}.todo .what>b{font-size:19px;font-weight:600;line-height:1.25}.todo strong{color:var(--crit)}
+.todo.mine{margin:0;padding:10px 0;border-top:1px solid var(--line);border-radius:0}
 .todo.done .what>b{color:var(--mut);text-decoration:line-through}.todo.event{background:#fdf0c4}.todo.event .mut{color:var(--ink)}
 .legs aside>div.soon{display:flex;gap:18px;border-top:1.5px solid var(--ink);padding:10px 0 12px}.soon>b{flex:0 0 84px}.soon p{margin:0 0 6px}
 @media(max-width:1000px){.scene:before{height:calc(100% - 70px)}}

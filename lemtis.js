@@ -104,6 +104,14 @@ const WORK = {
 };
 const toApprove = () => Object.entries(WORK).flatMap(([id, read]) => (work?.[id] || []).map(x => ({ module: id, ...read(x) })));
 
+const openTasks = () => (work?.tasks || []).filter(x => !x.done), waitCount = () => toApprove().reduce((n, x) => n + x.n, 0);
+/* varnelė rodoma iškart, po to sąrašas paimamas iš bazės */
+async function workTick(id, on) {
+  const x = work.tasks.find(x => x.id === id); x.done = on; paintWork();
+  try { await api.home.tick(id, x.ver, on); } catch (e) { toast(errT(e)); }
+  await loadWork(); if (page() === 'work') paintWork();
+}
+
 /* ---------- langai ---------- */
 const canAdmin = id => team.sys || team.levels[id] === 3;
 const isAdmin = () => team.sys || Object.values(team.levels).includes(3);
@@ -113,7 +121,7 @@ const page = () => { const h = location.hash.slice(1); return h === 'darbai' ? '
 
 /* wide – juosta per visą lango plotį virš turinio */
 function shell(title, body, wide = '') {
-  const here = page(), n = notices.length + toApprove().reduce((n, x) => n + x.n, 0), cur = on => on ? ' aria-current="page"' : '';
+  const here = page(), n = notices.length + waitCount() + openTasks().length, cur = on => on ? ' aria-current="page"' : '';
   const link = (href, name, on, note = '') => `<a href="${esc(href)}"${cur(on)}>${esc(name)}<span class="mut">${esc(note)}</span></a>`;
   $('app').innerHTML = `<header class="top">
     <div class="menu"><button class="b" data-do="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>${t('apps')}</button>
@@ -140,7 +148,7 @@ async function drawHome() {
 function paintHome() {
   const list = APLIKACIJOS(team), links = { ...Object.fromEntries(list.map(a => [a.id, a.href])), man: badge ? 'mano' : null }, key = document.activeElement?.dataset?.key;
   const scene = home ? PRADZIA.draw(home, links) : null, rest = scene ? list.filter(a => !scene.shown.includes(a.id)) : list;
-  const checks = toApprove().reduce((n, x) => n + x.n, 0), waits = [checks && t('waitingChecks', { n: checks }), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
+  const checks = waitCount(), tasks = openTasks().length, waits = [checks && t('waitingChecks', { n: checks }), tasks && t('waitingTasks', { n: tasks }), notices.length && t('waitingCount', { n: notices.length })].filter(Boolean);
   const wait = waits.length ? `<a class="wait" href="#darbai"><b>${t('waiting')}</b><span>${waits.join(', ')}</span></a>` : '';
   const mine = badge ? `<a class="wait" href="mano"><b>${t('mine.title')}</b><span>${t(!badge.code ? 'mine.soon' : badge.valid ? 'mine.valid' : 'mine.over', { date: badge.until })}</span></a>` : '';
   const own = missions.length ? `<h2>${t('yourMissions')}</h2><div class="tiles">${missions.map(m => `<a class="tile" href="dokumentai.html#${esc(encodeURIComponent(m.id))}"><span><b>${esc(m.name)}</b><span class="mut">${esc([T('mis.kinds')[m.kind], m.country].join(', '))}</span></span><strong>${t('missionDocs')}</strong></a>`).join('')}</div>` : '';
@@ -155,7 +163,7 @@ function paintHome() {
 /* varnelė rodoma iškart; po to skaičiai ir kiti vaizdai paimami iš bazės */
 function tick(id, on) {
   const x = PRADZIA.tick(home, id, on); paintHome();
-  saving = saving.then(() => api.home.tick(id, x.ver, on)).catch(e => toast(errT(e))).then(() => api.home.load(team.id)).then(next => { home = next; if (page() === 'home') paintHome(); }, () => toast(T('sit.old')));
+  saving = saving.then(() => api.home.tick(id, x.ver, on)).catch(e => toast(errT(e))).then(() => Promise.all([api.home.load(team.id), loadWork()])).then(([next]) => { home = next; if (page() === 'home') paintHome(); }, () => toast(T('sit.old')));
 }
 /* išdėstymas rodomas iškart, o saugomas iš eilės; nepavykus grįžtama prie to, kas įrašyta bazėje */
 let saving = Promise.resolve();
@@ -168,7 +176,7 @@ function paintWork() {
   const list = toApprove(), key = document.activeElement?.dataset?.key;
   shell(T('work'), `<div><h2>${t('workTitle')}</h2><p class="mut">${t('workText')}</p></div>
     <section class="box"><h3>${t('approvals')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : list.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><div>${t('workCheck', { list: x.what.join(', ') })}</div><div class="mut">${esc([T('modules')[x.module][0], x.since && T('workSince', { date: when(x.since) })].filter(Boolean).join(', '))}</div></div><a class="b p lone" href="${esc(x.href)}" data-key="w${esc(x.href)}" aria-label="${t('workOpenOf', { name: x.name })}">${t('workOpen')}</a></div>`).join('') || `<p class="mut">${t('approvalsNone')}</p>`}</section>
-    <section class="box"><h3>${t('tasks')}</h3><p class="mut">${t('tasksNone')}</p></section>
+    <section class="box"><h3>${t('tasks')}</h3>${work === false ? `<p class="tip warn">${t('workFailed')}</p>` : (work?.tasks || []).map(x => `<div class="todo mine${x.done ? ' done' : ''}"><label><input type="checkbox" data-do="workTick" data-id="${esc(x.id)}" data-key="k${esc(x.id)}"${x.done ? ' checked' : ''}><span class="what"><b>${esc(x.name)}</b>${x.note ? `<span>${esc(x.note)}</span>` : ''}<span class="mut">${x.late ? `<strong>${t('taskLate', { date: x.due })}</strong>, ` : x.due ? t('taskDue', { date: x.due }) + ', ' : ''}${esc(x.mission)}</span></span></label>${x.ref ? `<a class="go" href="vykimas.html#${esc(encodeURIComponent(x.ref))}/${x.no}/darbai" aria-label="${t('taskOpenOf', { name: x.mission })}">${t('taskOpen')}</a>` : ''}</div>`).join('') || `<p class="mut">${t('tasksNone')}</p>`}</section>
     <section class="box"><h3>${t('notices')}</h3>${notices.map(n => `<div class="li"><div class="grow"><b>${t(n.audit_log.action === 'view_limit' ? 'viewLimit' : 'ownChange', { who: n.audit_log.by_name })}</b><div class="mut">${esc(logText(n.audit_log))}, ${esc(when(n.audit_log.at))}</div></div><button class="b" data-do="read" data-id="${n.id}">${t('ok')}</button></div>`).join('') || `<p class="mut">${t('noticesNone')}</p>`}</section>`);
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 }
@@ -393,6 +401,7 @@ addEventListener('change', e => {
   const x = e.target;
   if (x.dataset.do === 'homeShow') arrange(PRADZIA.show(home, x.dataset.id, x.checked));
   if (x.dataset.do === 'homeFirst') arrange(PRADZIA.keep(home, { first: x.value }));
+  if (x.dataset.do === 'workTick') workTick(x.dataset.id, x.checked);
   if (x.dataset.do === 'homeTick') tick(x.dataset.id, x.checked);
   if (x.dataset.do === 'sys') setSys(x.checked);
   if (x.dataset.do === 'item') { const p = current(); change(() => api.admin.setItem(x.dataset.id, p.user_id, x.value === '' ? null : +x.value)); }
