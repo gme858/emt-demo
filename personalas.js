@@ -1,13 +1,13 @@
-/* Personalas: narių sąrašas, nario kortelė, dokumentai.
+/* Personalas: apžvalga, narių sąrašas, nario kortelė, dokumentai, administravimas.
    Teises tikrina duomenų bazė; šis langas tik parodo, ką ji leidžia. */
 (() => {
 const $ = id => document.getElementById(id), api = window.EMT, M = 'kom';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t = (key, v = {}) => esc(T(key, v)), k = (key, v) => t('kom.' + key, v);
 const errT = e => T('errors.' + e?.code) || T('errors.other');
-const L = window.LAIKAS, roleName = r => T('mis.roles')[r] || r, kindName = d => T('kom.kinds')[d.kind] || d.kind;
+const L = window.LAIKAS, roleName = r => T('mis.roles')[r] || r, kindName = d => d.name || T('kom.kinds')[d.kind] || state?.kind_names?.[d.kind] || d.kind;
 
-let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, cards = null, badges = null, cardOf = '', find = '', role = '';
+let access = null, team = null, state = null, card = null, sheet = null, photo = null, files = null, badge = null, cards = null, badges = null, picks = null, setup = null, cardOf = '', find = '', role = '';
 const open1 = () => state?.crew.find(c => c.id === location.hash.slice(1)), canEdit = () => state.level >= 2;
 
 let toastTimer = 0;
@@ -31,7 +31,8 @@ async function load() {
   const has = next.crew.some(c => c.id === id), old = photo?.id === id ? photo : null;
   const [f, ph, fs, bg] = has ? await Promise.all([api.form.crew(id), api.crew.photo(id, old ? old.version : 0), api.crew.files(id), api.crew.badge(id)]) : [];
   const cs = await api.crew.badgeCards(team.id), bs = id === PRINT && cs && next.level >= 2 ? await api.crew.badges(team.id) : null; await PAZYMEJIMAS.ready();
-  state = next; cards = cs; badges = bs; if (location.hash.slice(1) !== id) return;
+  const sl = !id && team.levels.atr >= 1 ? await api.selection.list(team.id).catch(e => { console.warn(e); return null; }) : null, su = id === ADMIN && next.level >= 3 ? await api.crew.setup(team.id) : null;
+  state = next; cards = cs; badges = bs; if (location.hash.slice(1) !== id) return; picks = sl; setup = su;
   sheet = f || null; files = fs || null; badge = bg || null; card = c; photo = ph && { id, version: ph.version, data: ph.has ? ph.data || old.data : '' }; cardOf = c ? id : ''; draw();
 }
 /* grįžus į langą parodomi kitų žmonių pakeitimai; atidarytas dialogas netrikdomas */
@@ -48,31 +49,102 @@ function shell(body) {
   </header><main>${body}</main>`;
 }
 /* būsena: bad – trukdo vykti arba reikia sutvarkyti, soon – greit baigsis */
-const tone = d => ['gerai'].includes(d.state) ? 'good' : d.state === 'baigiasi' ? 'soon' : d.state === 'neturi' ? 'none' : d.travel ? 'bad' : 'soon';
-const stateText = d => T('kom.states.' + (d.state === 'gerai' && !d.until ? 'geraiBe' : d.state), { date: d.until });
+const tone = d => ['gerai'].includes(d.state) ? 'good' : d.state === 'baigiasi' ? 'soon' : d.state === 'neturi' ? 'none' : d.state === 'laukiama' ? 'soon' : d.travel ? 'bad' : 'soon';
+const stateText = d => T('kom.states.' + (d.state === 'gerai' && !d.until ? 'geraiBe' : d.state), { date: d.state === 'laukiama' ? d.from : d.until });
 const todo = c => c.docs.filter(d => ['bad', 'soon'].includes(tone(d))), blocks = c => c.docs.filter(d => tone(d) === 'bad');
 const tag = d => `<span class="tag ${{ good: 'good', soon: 'soon', bad: '', none: 'none' }[tone(d)]}">${esc(kindName(d))}: ${esc(stateText(d))}</span>`;
 const roles = c => `${esc(roleName(c.role))}${c.also.length ? `, ${k('alsoShort', { list: c.also.map(roleName).join(', ').toLowerCase() })}` : ''}`;
 
 function draw() {
   const focus = document.activeElement?.dataset?.key, x = open1();
-  if (x) drawCard(x); else if (onRoles()) drawRoles(); else if (onPrint()) drawPrint(); else drawList();
+  if (x) drawCard(x); else if (onRoles()) drawRoles(); else if (onPrint()) drawPrint(); else if (onAdmin()) drawAdmin(); else if (location.hash.length > 1) drawList(); else drawHome();
   if (focus) document.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
 }
+/* ---------- apžvalga ---------- */
+const LIST = 'nariai', ADMIN = 'administravimas', onList = () => location.hash === '#' + LIST || location.hash.startsWith(`#${LIST}/`), onAdmin = () => location.hash === '#' + ADMIN && state.level >= 3;
+/* sąraše paliekami tik tie, kam trūksta pasirinkto dokumento: #nariai/<dokumentas> */
+const lack = () => onList() ? location.hash.slice(LIST.length + 2) : '';
+const docKinds = () => { const all = new Map(); for (const c of state.crew) for (const d of c.docs) if (!all.has(d.kind)) all.set(d.kind, d); return [...all.values()]; };
+const tabs = on => `<div class="row"><nav class="tabs grow" aria-label="${k('title')}">${[['#', 'home', 'home'], ['#' + LIST, 'all', 'list'], ...team.levels.atr >= 1 ? [['atranka.html', 'candidates', '']] : []].map(([href, name, id]) => `<a href="${href}"${id === on ? ' aria-current="page"' : ''}>${k(name)}</a>`).join('')}</nav>${state.level >= 3 ? `<a class="b go" href="#${ADMIN}">${k('admin.title')}</a>` : ''}</div>`;
+function drawHome() {
+  const on = state.crew.filter(c => c.active), good = on.filter(c => c.ok), cannot = on.filter(c => !c.ok);
+  const num = (href, title, n, note = '', bad) => `<a class="rot go${bad ? ' lack' : ''}" href="${href}"><span>${title}</span><strong>${n}</strong>${note ? `<span>${note}</span>` : ''}</a>`;
+  /* kiekvieno dokumento eilutė: kiek trūksta dabar, kiek greit baigsis, kiek dar neturi būsimo reikalavimo */
+  const docs = docKinds().map(d => { const all = on.flatMap(c => c.docs.filter(x => x.kind === d.kind)), n = f => all.filter(f).length; return { d, travel: all.some(x => x.travel), from: d.from, soon: n(x => x.state === 'baigiasi'), wait: n(x => x.state === 'laukiama'), miss: n(x => !['gerai', 'baigiasi', 'neturi', 'laukiama'].includes(x.state)) }; });
+  const act = docs.filter(x => x.miss || x.soon || x.wait).sort((a, b) => (b.travel && b.miss > 0) - (a.travel && a.miss > 0) || b.miss - a.miss), fine = docs.filter(x => !act.includes(x) && !on.some(c => c.docs.some(y => y.kind === x.d.kind && y.state === 'neturi'))), ends = docs.reduce((s, x) => s + x.soon, 0);
+  const cand = picks?.list.filter(c => c.status === 'active') || [], waits = c => c.docs.sent + (c.form === 'sent'), wait = cand.reduce((s, c) => s + waits(c), 0), stages = picks?.setup.stages || [];
+  shell(`${tabs('home')}
+    <div class="rots">${num('#' + LIST, k('ready'), k('of', { n: good.length, all: on.length }), k(cannot.length ? 'homeCannot' : 'homeAll', { n: cannot.length }), cannot.length > 0)}${num('#' + LIST, k('ends'), ends, k('endsNote'))}
+      ${picks ? num('atranka.html', k('candidates'), cand.length, k('candNote')) + num('atranka.html', k('toCheck'), wait, k('toCheckNote'), wait > 0) : ''}</div>
+    <div class="halves"><section class="box"><h3>${k('homeDocs')}</h3><p class="mut">${k('homeDocsNote')}</p>
+      ${act.map(x => `<a class="li person" href="#${LIST}/${esc(x.d.kind)}" data-key="h${esc(x.d.kind)}"><span class="grow"><b>${esc(kindName(x.d))}</b>${x.travel ? `<span class="mut">${k('must')}</span>` : ''}</span><span class="docs">${x.miss ? `<span class="tag${x.travel ? '' : ' soon'}">${k('missing', { n: x.miss })}</span>` : ''}${x.soon ? `<span class="tag soon">${k('ending', { n: x.soon })}</span>` : ''}${x.wait ? `<span class="tag soon">${k('waitFrom', { n: x.wait, date: x.from })}</span>` : ''}</span></a>`).join('')}
+      ${fine.length && on.length ? `<p class="li mut">${k('homeFine', { list: fine.map(x => kindName(x.d)).join(', ') })}</p>` : ''}${on.length ? '' : `<p class="mut">${k('none')}</p>`}</section>
+    <div class="stack"><section class="box"><h3>${k('homeWho')}</h3>${cannot.length ? '' : `<p class="mut">${k(on.length ? 'homeAll' : 'none')}</p>`}${cannot.sort((a, b) => a.name.localeCompare(b.name, 'lt')).slice(0, 6).map(c => `<a class="li person" href="#${esc(c.id)}" data-key="${esc(c.id)}"><span class="grow"><b>${esc(c.name)}</b><span class="mut">${esc(roleName(c.role))}: ${esc(blocks(c).map(d => kindName(d).toLowerCase()).join(', '))}</span></span></a>`).join('')}${cannot.length > 6 ? `<a class="b go" href="#${LIST}">${k('homeMore', { n: cannot.length - 6 })}</a>` : ''}</section>
+    ${picks ? `<section class="box"><h3>${k('homeStages')}</h3>${cand.length ? stages.map((s, i) => { const here = cand.filter(c => c.stage === s.id); return here.length ? `<div class="li"><span class="grow"><b>${i + 1}. ${esc(s.name)}</b><span class="names">${here.map(c => `<a href="atranka.html#${esc(c.id)}">${esc(c.name)}</a>${waits(c) ? ` <span class="tag soon">${k('waits', { n: waits(c) })}</span>` : ''}`).join('<br>')}</span></span></div>` : ''; }).join('') : `<p class="mut">${k('noCand')}</p>`}</section>` : ''}</div></div>`);
+}
+
+/* ---------- administravimas ---------- */
+const need = d => d.travel ? 'travel' : d.optional ? 'optional' : 'must', valid = d => d.yearly ? 'year' : d.dated ? 'date' : 'free', later = d => d.from && d.from > new Date().toLocaleDateString('sv', { timeZone: 'Europe/Vilnius' });
+const A = (key, v) => k('admin.' + key, v), ruleName = d => kindName({ kind: d.id, name: d.name }), stageName = id => setup.stages.find(s => s.id === id)?.name || '';
+function drawAdmin() {
+  if (!setup) return shell(`<a class="back" href="#">← ${k('home')}</a><p class="mut">${t('loading')}</p>`);
+  const row = d => `<div class="li"><span class="grow"><b>${esc(ruleName(d))}</b><span class="mut sub">${[A(d.medic ? 'medics' : 'everyone'), A('needs.' + need(d)), A('valids.' + valid(d)).toLowerCase(), d.yearly ? '' : A('warnText', { n: d.warn }), d.least ? A('least', { n: d.least }) : '', d.health ? A('healthShort') : ''].filter(Boolean).join(' · ')}</span>${d.stage ? `<span class="mut sub">${A('candStage', { name: stageName(d.stage) })}</span>` : ''}</span>${later(d) ? `<span class="tag soon">${A('from', { date: d.from })}</span>` : ''}<button class="b" data-do="rule" data-id="${esc(d.id)}" data-key="r${esc(d.id)}" aria-label="${A('change')}: ${esc(ruleName(d))}">${A('change')}</button></div>`;
+  const on = setup.docs.filter(d => d.active), offs = setup.docs.filter(d => !d.active), line = v => v ? esc(v).replace(/\n/g, '<br>') : `<span class="mut">${k('empty')}</span>`;
+  shell(`<a class="back" href="#">← ${k('home')}</a><div class="head"><h2>${A('title')}</h2><p class="mut">${A('text')}</p></div>
+    <section class="box"><div class="row"><h3 class="grow">${A('docs')}</h3><button class="b p" data-do="rule" data-key="newRule">${A('add')}</button></div><p class="mut">${A('docsNote')}</p>${on.map(row).join('')}
+      ${offs.length ? `<details class="li off"><summary>${A('offs', { n: offs.length })}</summary>${offs.map(row).join('')}</details>` : ''}</section>
+    ${setup.atr >= 1 ? `<section class="box"><div class="row"><h3 class="grow">${A('path')}</h3><a class="b go" href="atranka.html#nustatymai">${A('pathOpen')}</a></div><p class="mut">${A('pathNote')}</p>
+      <dl><dt>${A('stages')}</dt><dd>${esc(setup.stages.map(s => s.name).join(', ')) || k('empty')}</dd>${setup.only.length ? `<dt>${A('only')}</dt><dd>${esc(setup.only.map(d => d.name).join(', '))}</dd>` : ''}</dl></section>` : ''}
+    ${cards ? `<section class="box"><div class="row"><h3 class="grow">${A('cards')}</h3><button class="b" data-do="badgeSet" data-key="badgeSet">${A('change')}</button></div><dl style="margin:12px 0 18px"><dt>${k('badge.emergency')}</dt><dd>${line(cards.emergency)}</dd><dt>${k('badge.contact')}</dt><dd>${line(cards.contact)}</dd></dl>
+      <div class="row"><a class="b go" href="#${PRINT}">${k('print.title')}</a><a class="b go" href="#${ROLES}">${k('roles.title')}</a></div></section>` : ''}`);
+}
+/* naujas arba esamas dokumentas; prieš išsaugant parodoma, ką tai pakeis nariams */
+function editRule(d) {
+  const own = !d || d.own, v = d || { medic: false, travel: false, optional: false, dated: true, yearly: false, warn: 2, active: true }, opts = (map, now) => Object.entries(map).map(([id, name]) => `<option value="${esc(id)}"${id === now ? ' selected' : ''}>${esc(name)}</option>`).join('');
+  const used = {}; for (const x of [...setup.docs, ...setup.only]) if (x.stage) used[x.stage] = (used[x.stage] || 0) + 1;
+  const usual = Object.keys(used).sort((a, b) => used[b] - used[a])[0] || setup.stages[0]?.id, all = state.crew.filter(c => c.active), title = d ? ruleName(d) : T('kom.admin.add');
+  form(title, `${own ? `<label>${A('name')}<input class="f" name="name" maxlength="120" autocomplete="off" value="${esc(v.name)}"></label>` : ''}
+    <fieldset class="pick"><legend>${A('need')}</legend>${['travel', 'must', 'optional'].map(n => `<label><input type="radio" name="need" value="${n}"${n === need(v) ? ' checked' : ''}><span>${A('needPick.' + n)}</span></label>`).join('')}</fieldset>
+    <label data-if="from">${A('fromPick')}<input class="f" type="date" name="from" value="${esc(v.from)}"><span class="mut">${A('fromNote')}</span></label>
+    <label>${A('who')}<select class="f" name="medic">${opts({ '': T('kom.admin.everyone'), 1: T('kom.admin.medics') }, v.medic ? '1' : '')}</select></label>
+    <label>${A('valid')}<select class="f" name="valid">${opts(T('kom.admin.valids'), valid(v))}</select></label>
+    <label data-if="warn">${A('warn')}<input class="f" type="number" name="warn" min="0" max="24" value="${v.warn}"></label>
+    ${d ? '' : `<label class="tick"><input type="checkbox" name="health"><span>${A('health')}<span class="mut">${A('healthNote')}</span></span></label>`}
+    ${setup.atr < 3 || !setup.stages.length ? (v.stage ? `<p class="tip" style="margin:0">${A('candOther')}</p>` : '') : v.stage ? `<p class="tip" style="margin:0">${A(own ? 'candHas' : 'candHasDate', { name: stageName(v.stage) })}</p>`
+      : `<label>${A('cand')}<select class="f" name="stage"><option value="">${A('candNo')}</option>${opts(Object.fromEntries(setup.stages.map(s => [s.id, T('kom.admin.candIn', { name: s.name })])), d ? '' : usual)}</select></label>`}
+    ${d ? `<label class="tick"><input type="checkbox" name="stop"${v.active ? '' : ' checked'}><span>${A('stop')}<span class="mut">${A('stopNote')}</span></span></label>` : ''}`, T('kom.admin.next'), async data => {
+    const n = data.has('name') ? data.get('name').trim() : T('kom.kinds')[d.id], p = { name: n, need: data.get('need'), valid: data.get('valid'), medic: !!data.get('medic'), warn: data.get('warn') || '0', from: data.get('need') === 'optional' ? '' : data.get('from'), health: !!data.get('health'), active: !data.get('stop'), stage: data.get('stage') || null };
+    if (!n) return T('errors.need_title'); if (!/^\d+$/.test(p.warn) || +p.warn > 24) return T('errors.bad_warn');
+    if (setup.docs.some(x => x !== d && ruleName(x).toLowerCase() === n.toLowerCase())) return T('errors.same_doc');
+    const who = all.filter(c => !p.medic || setup.medics.includes(c.role)), miss = who.filter(c => !['gerai', 'baigiasi'].includes(c.docs.find(x => x.kind === d?.id)?.state)).length, wait = later(p);
+    const what = !p.active ? 'sure.off' : p.need === 'optional' ? 'sure.optional' : `sure.${p.need}${wait ? 'Later' : ''}`;
+    form(T('kom.admin.sure.title'), `<p>${A(what, { name: n, date: p.from })}</p>${p.active && p.need !== 'optional' ? `<p class="tip${p.need === 'travel' && !wait && miss ? ' warn' : ''}" style="margin:0">${A('sure.miss', { n: miss, all: who.length })}</p>` : ''}${p.active && p.stage ? `<p>${A('sure.cand', { name: stageName(p.stage) })}</p>` : ''}`, T('save'), async () => {
+      await api.crew.saveRule(team.id, d?.id || null, d?.version || 0, p); toast(T('saved')); await load();
+    });
+    return false;
+  });
+  const f = $('dform'), show = () => { const g = new FormData(f); f.querySelector('[data-if=from]').hidden = g.get('need') === 'optional'; f.querySelector('[data-if=warn]').hidden = g.get('valid') === 'year'; };
+  f.addEventListener('change', show); show();
+}
+
+/* ---------- narių sąrašas ir kortelė ---------- */
 function drawList() {
   const on = state.crew.filter(c => c.active), good = on.filter(c => c.ok), rest = on.reduce((s, c) => s + todo(c).filter(d => !blocks(c).includes(d)).length, 0);
   const num = (name, n, note = '', bad) => `<div class="rot${bad ? ' lack' : ''}"><span>${name}</span><strong>${n}</strong>${note ? `<span>${note}</span>` : ''}</div>`;
-  shell(`<div class="row head"><h2 class="grow">${k('all')}</h2>${cards ? `<a class="b go" href="#${ROLES}">${k('roles.title')}</a>${canEdit() ? `<a class="b go" href="#${PRINT}">${k('print.title')}</a>` : ''}` : ''}${canEdit() ? `<button class="b p" data-do="add">${k('add')}</button>` : ''}</div>
-    ${location.hash.length > 1 ? `<p class="tip warn">${k('gone')}</p>` : ''}
+  const gone = !onList(), wanted = lack(), kinds = docKinds();
+  shell(`${tabs('list')}<div class="row head"><h2 class="grow">${k('all')}</h2>${cards ? `<a class="b go" href="#${ROLES}">${k('roles.title')}</a>${canEdit() ? `<a class="b go" href="#${PRINT}">${k('print.title')}</a>` : ''}` : ''}${canEdit() ? `<button class="b p" data-do="add">${k('add')}</button>` : ''}</div>
+    ${gone ? `<p class="tip warn">${k('gone')}</p>` : ''}
     <div class="rots">${num(k('members'), on.length)}${num(k('ready'), k('of', { n: good.length, all: on.length }), '', good.length < on.length)}${num(k('attention'), rest, k('attentionNote'))}</div>
     ${state.crew.length ? `<section class="box"><div class="filter"><label>${k('search')}<input class="f" type="search" id="find" autocomplete="off" value="${esc(find)}"></label>
-      <label>${k('role')}<select class="f" id="role"><option value="">${k('anyRole')}</option>${state.roles.map(r => `<option value="${r}"${r === role ? ' selected' : ''}>${esc(roleName(r))}</option>`).join('')}</select></label></div><div id="rows">${rows()}</div></section>` : `<p class="box">${k('none')}</p>`}`);
+      <label>${k('role')}<select class="f" id="role"><option value="">${k('anyRole')}</option>${state.roles.map(r => `<option value="${r}"${r === role ? ' selected' : ''}>${esc(roleName(r))}</option>`).join('')}</select></label>
+      <label>${k('lack')}<select class="f" id="lack"><option value="">${k('anyDoc')}</option>${kinds.map(d => `<option value="${esc(d.kind)}"${d.kind === wanted ? ' selected' : ''}>${esc(kindName(d))}</option>`).join('')}</select></label></div><div id="rows">${rows()}</div></section>` : `<p class="box">${k('none')}</p>`}`);
 }
 /* pirmi rodomi tie, kurie negali vykti */
 function rows() {
   const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), order = c => !c.active ? 3 : !c.ok ? 0 : todo(c).length ? 1 : 2;
-  const list = state.crew.filter(c => plain(c.name).includes(plain(find.trim())) && (!role || c.role === role || c.also.includes(role))).sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name, 'lt'));
-  return list.map(c => `<a class="li person" href="#${esc(c.id)}" data-key="${esc(c.id)}"><span class="grow"><b>${esc(c.name)}</b><span class="mut">${roles(c)}</span></span><span class="docs">${!c.active ? `<span class="tag none">${k('offTag')}</span>` : `<span class="tag ${c.ok ? 'good' : ''}">${k(c.ok ? 'ready' : 'notReady')}</span>${blocks(c).map(tag).join('')}`}</span></a>`).join('') || `<p class="mut">${k('notFound')}</p>`;
+  const kind = lack(), need = c => todo(c).filter(d => d.kind === kind);
+  const list = state.crew.filter(c => (!kind || (c.active && need(c).length)) && plain(c.name).includes(plain(find.trim())) && (!role || c.role === role || c.also.includes(role))).sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name, 'lt'));
+  return list.map(c => `<a class="li person" href="#${esc(c.id)}" data-key="${esc(c.id)}"><span class="grow"><b>${esc(c.name)}</b><span class="mut">${roles(c)}</span></span><span class="docs">${!c.active ? `<span class="tag none">${k('offTag')}</span>` : `<span class="tag ${c.ok ? 'good' : ''}">${k(c.ok ? 'ready' : 'notReady')}</span>${(kind ? need(c) : blocks(c)).map(tag).join('')}`}</span></a>`).join('') || `<p class="mut">${k(kind ? 'nobodyLacks' : 'notFound')}</p>`;
 }
 function picture(c, edit) {
   const p = photo?.id === c.id ? photo : null; if (!p || (!p.data && !edit)) return '';
@@ -85,9 +157,9 @@ function fileRow(list, label) {
   return !list.length ? '' : `<span class="files">${open.map(f => `<button class="b" data-do="openFile" data-id="${esc(f.id)}" data-key="f${esc(f.id)}" aria-label="${k('files.open')}: ${esc(label)}, ${esc(f.name)}">${k('files.open')}: ${esc(f.name || label)}</button>`).join('')}${open.length < list.length ? `<span class="mut">${k('files.closed')}</span>` : ''}</span>`;
 }
 function otherFiles(edit) {
-  const list = filesOf(null); if (!files || (!edit && !list.length)) return '';
+  const c = open1(), list = files?.files.filter(f => !f.kind || !c.docs.some(d => d.kind === f.kind)) || [], name = f => f.title || kindName(f); if (!files || (!edit && !list.length)) return '';
   return `<section class="box"><div class="row" style="margin-bottom:12px"><div class="grow"><h3>${k('files.other')}</h3><p class="mut">${k('files.otherNote')}</p></div>${edit ? `<button class="b" data-do="addFile" data-key="addFile">${k('files.add')}</button>` : ''}</div>
-    ${list.map(f => `<div class="li"><span class="grow"><b>${esc(f.title)}</b><span class="mut sub">${k('files.info', { date: L.show(f.at, L.HOME), by: f.by })}</span></span>${edit ? `<button class="b" data-do="dropFile" data-id="${esc(f.id)}" data-key="x${esc(f.id)}" aria-label="${k('files.remove')}: ${esc(f.title)}">${k('files.remove')}</button>` : ''}${fileRow([f], f.title)}</div>`).join('') || `<p class="mut">${k('files.none')}</p>`}</section>`;
+    ${list.map(f => `<div class="li"><span class="grow"><b>${esc(name(f))}</b><span class="mut sub">${k('files.info', { date: L.show(f.at, L.HOME), by: f.by })}</span></span>${edit ? `<button class="b" data-do="dropFile" data-id="${esc(f.id)}" data-key="x${esc(f.id)}" aria-label="${k('files.remove')}: ${esc(name(f))}">${k('files.remove')}</button>` : ''}${fileRow([f], name(f))}</div>`).join('') || `<p class="mut">${k('files.none')}</p>`}</section>`;
 }
 /* pažymėjimas: tik narių, kurie dabar yra komandoje; kandidatai nario kortelės neturi */
 function badgeBox(c, edit) {
@@ -138,7 +210,7 @@ const PRINT = 'spausdinti', onPrint = () => location.hash === '#' + PRINT && car
 const canPrint = b => b.valid && b.has_photo, chosen = () => badges.filter(b => canPrint(b) && !off.has(b.id));
 function drawPrint() {
   const why = b => !b.has_photo ? 'print.noPhoto' : !b.code ? 'badge.none' : 'badge.over', list = badges && [...badges].sort((a, b) => canPrint(b) - canPrint(a) || a.name.localeCompare(b.name, 'lt')), can = badges?.filter(canPrint).length, n = badges && chosen().length;
-  shell(`<a class="back" href="#">← ${k('all')}</a><div class="row head"><h2 class="grow">${k('print.title')}</h2></div>
+  shell(`<a class="back" href="#${LIST}">← ${k('all')}</a><div class="row head"><h2 class="grow">${k('print.title')}</h2></div>
     ${!badges ? `<p class="mut">${t('loading')}</p>` : `<section class="box"><p>${k('print.text')}</p>
       <label class="tick" style="margin:14px 0"><input type="checkbox" id="withRole"${withRole ? ' checked' : ''}><span>${k('print.withRole')}</span></label>
       <div class="row"><button class="b p" data-do="printAll" data-key="printAll"${n ? '' : ' disabled'}>${k('print.go', { n, all: can })}</button>${can ? `<button class="b" data-do="printPick" data-key="printPick">${k(n ? 'print.nobody' : 'print.everybody')}</button>` : ''}</div></section>
@@ -156,7 +228,7 @@ function printAll() {
 /* misijos rolių kortelės: bendros visai komandai, asmens duomenų jose nėra */
 const ROLES = 'roliu-korteles', onRoles = () => location.hash === '#' + ROLES && cards;
 function drawRoles() {
-  shell(`<a class="back" href="#">← ${k('all')}</a><div class="row head"><h2 class="grow">${k('roles.title')}</h2>${state.level >= 3 ? `<button class="b" data-do="badgeSet" data-key="badgeSet">${k('badge.settings')}</button>` : ''}</div>
+  shell(`<a class="back" href="#${LIST}">← ${k('all')}</a><div class="row head"><h2 class="grow">${k('roles.title')}</h2>${state.level >= 3 ? `<button class="b" data-do="badgeSet" data-key="badgeSet">${k('badge.settings')}</button>` : ''}</div>
     <p class="mut">${k('roles.text')}</p>${cards.contact && cards.emergency ? '' : `<p class="tip warn">${k('roles.empty')}</p>`}
     <section class="box"><div class="row"><h3 class="grow" style="margin:0">${k('roles.back')}</h3><button class="b p" data-do="rolePrint" data-key="rolePrint">${k('roles.printAll', { n: state.roles.length })}</button></div><div class="badges"><figure>${PAZYMEJIMAS.roleBack(cards)}</figure></div></section>
     <section class="box"><h3>${k('roles.front')}</h3><div class="badges many">${state.roles.map(r => `<figure>${PAZYMEJIMAS.roleFront(r, cards)}<figcaption>${esc(roleName(r))}</figcaption><button class="b" data-do="rolePrint" data-role="${esc(r)}" data-key="p${esc(r)}" aria-label="${k('badge.print')}: ${esc(roleName(r))}">${k('badge.print')}</button></figure>`).join('')}</div></section>`);
@@ -166,7 +238,7 @@ addEventListener('afterprint', () => { document.body.classList.remove('printing'
 function drawCard(c) {
   const edit = canEdit(), bad = blocks(c), soon = todo(c).filter(d => !bad.includes(d) && d.state === 'baigiasi'), v = cardOf === c.id ? card.data.card : null;
   const list = a => a.map(d => kindName(d).toLowerCase()).join(', '), row = f => `<dt>${esc(T('kom.fields')[f])}</dt><dd${v[f] ? '' : ' class="mut"'}>${v[f] ? link(f, v[f]) : k('empty')}</dd>`;
-  shell(`<a class="back" href="#">← ${k('all')}</a>
+  shell(`<a class="back" href="#${LIST}">← ${k('all')}</a>
     <div class="row head">${picture(c, edit)}<div class="grow"><h2>${esc(c.name)}</h2><p class="mut">${roles(c)}</p></div>${edit && v ? `<button class="b" data-do="edit">${t('edit')}</button>` : ''}</div>
     <section class="box can${!c.active ? '' : c.ok ? ' yes' : ' no'}"><h3>${!c.active ? k('off') : c.ok ? k('can') : k('cannot')}</h3>${c.active && bad.length ? `<p>${k('why', { list: list(bad) })}</p>` : ''}${c.active && soon.length ? `<p>${k('soon', { list: list(soon) })}</p>` : ''}</section>
     <section class="box"><h3>${k('docs')}</h3><p class="mut" style="margin:-6px 0 8px">${k('docsNote')}</p>${c.docs.map(d => `<div class="li"><span class="grow"><b>${esc(kindName(d))}</b>${d.travel ? ` <span class="mut">${k('must')}</span>` : ''}<span class="mut sub">${d.checked ? k('checked', { date: d.checked, by: d.by }) : ''}</span></span><span class="tag ${{ good: 'good', soon: 'soon', bad: '', none: 'none' }[tone(d)]}">${esc(stateText(d))}</span>${edit ? `<button class="b" data-do="doc" data-kind="${d.kind}" data-key="d${d.kind}" aria-label="${k('mark')}: ${esc(kindName(d))}">${k('mark')}</button>` : ''}${fileRow(filesOf(d.kind), kindName(d))}</div>`).join('')}</section>
@@ -194,14 +266,14 @@ function logText({ action, detail: d }) {
 /* ---------- dialogai ---------- */
 const dlg = $('dlg');
 dlg.addEventListener('close', () => { dlg.innerHTML = ''; dlg.className = ''; });
-/* go grąžina klaidos tekstą arba nieko (langas užsidaro) */
+/* go grąžina klaidos tekstą, false (langas lieka) arba nieko (langas užsidaro) */
 function form(title, body, button, go) {
   dlg.innerHTML = `<div class="in"><h2>${esc(title)}</h2><form id="dform" novalidate style="display:grid;gap:14px">${body}<p class="err" id="derr" role="alert" hidden></p><div class="ft"><button type="button" class="b" data-do="close">${t('cancel')}</button><button class="b p" id="dsend">${esc(button)}</button></div></form></div>`;
   if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; $('dform').querySelector('input,button')?.focus();
   $('dform').onsubmit = async e => {
     e.preventDefault(); const send = $('dsend'), err = $('derr'); send.disabled = true; err.hidden = true;
     let r; try { r = await go(new FormData(e.target)); } catch (x) { console.warn(x); r = errT(x); if (x.code === 'conflict') { dlg.close(); toast(r); quiet(); return; } }
-    send.disabled = false; if (r) { err.textContent = r; err.hidden = false; } else dlg.close();
+    send.disabled = false; if (r) { err.textContent = r; err.hidden = false; } else if (r !== false) dlg.close();
   };
 }
 function editMember(c, was) {
@@ -325,14 +397,14 @@ async function showSheet(b) {
 /* ---------- veiksmai ---------- */
 function closeMenus(except) { for (const e of document.querySelectorAll('.menu')) if (e !== except) { e.lastElementChild.hidden = true; e.firstElementChild.setAttribute('aria-expanded', 'false'); } }
 const DO = {
-  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => e.code === 'cancelled' || toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, rolePrint: printRoles, printAll, printPick: () => { const n = chosen().length; off.clear(); if (n) for (const b of badges) off.add(b.id); draw(); }, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
+  start, out: () => api.signOut(), close: () => dlg.close(), sheet: showSheet, health: b => window.ANKETA.health(b).catch(e => e.code === 'cancelled' || toast(errT(e))), openFile, addFile, dropFile, photo: editPhoto, photoOff: removePhoto, rule: b => editRule(setup.docs.find(d => d.id === b.dataset.id)), badge: issueBadge, badgeSet: badgeSettings, badgePrint: printBadge, rolePrint: printRoles, printAll, printPick: () => { const n = chosen().length; off.clear(); if (n) for (const b of badges) off.add(b.id); draw(); }, account: linkAccount, add: () => editMember(), edit: () => editMember(open1(), card.data), doc: b => { const c = open1(); editDoc(c, c.docs.find(d => d.kind === b.dataset.kind)); },
   menu: b => { const e = b.parentElement, on = e.lastElementChild.hidden; closeMenus(e); e.lastElementChild.hidden = !on; b.setAttribute('aria-expanded', on); },
 };
 addEventListener('click', e => { const b = e.target.closest('button[data-do]'), menu = e.target.closest('.menu'); if (!menu) closeMenus(); if (b) DO[b.dataset.do](b); });
 addEventListener('change', e => { const id = e.target.dataset.print; if (id) off[e.target.checked ? 'delete' : 'add'](id); else if (e.target.id === 'withRole') withRole = e.target.checked; else return; draw(); });
-addEventListener('input', e => { if (e.target.id === 'find') find = e.target.value; else if (e.target.id === 'role') role = e.target.value; else return; $('rows').innerHTML = rows(); });
+addEventListener('input', e => { if (e.target.id === 'find') find = e.target.value; else if (e.target.id === 'role') role = e.target.value; else if (e.target.id === 'lack') history.replaceState(null, '', '#' + LIST + (e.target.value ? '/' + e.target.value : '')); else return; $('rows').innerHTML = rows(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.querySelector('.menu [aria-expanded=true]'); closeMenus(); b?.focus(); } });
-addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; photo = null; files = null; badge = null; badges = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
+addEventListener('hashchange', () => { if (!state) return; card = null; sheet = null; photo = null; files = null; badge = null; badges = null; picks = null; setup = null; cardOf = ''; draw(); scrollTo(0, 0); load().catch(e => toast(errT(e))); });
 addEventListener('focus', () => { if (document.activeElement?.id !== 'find') quiet(); }); addEventListener('online', quiet);
 start();
 })();
