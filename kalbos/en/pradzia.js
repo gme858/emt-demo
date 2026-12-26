@@ -2,7 +2,7 @@
 KALBA.add('en', {
   sit: {
     edit: 'Edit', done: 'Done', editTitle: 'What is shown and in which order', editNote: 'You only change your own page. Nothing changes for others.', up: 'Move up: {name}', down: 'Move down: {name}', reset: 'Restore the original order',
-    open: 'Open module', openMission: 'Open mission', openBadge: 'Open ID badge', others: 'Other applications', allHidden: 'All modules are hidden. Turn them on with the “Edit” button.',
+    open: 'Open module', openMission: 'Open mission', openBadge: 'Open my profile', others: 'Other applications', allHidden: 'All modules are hidden. Turn them on with the “Edit” button.',
     views: { sit: 'Situation', mis: 'Mission', day: 'Day' }, viewsAria: 'Home page view', tripsAria: 'Which mission or exercise is shown', tripsQ: '{n} in progress. Showing:', firstQ: 'What opens after signing in',
     mine: 'My information', old: 'Could not get the latest data, showing earlier data.',
     cannot: 'We could not deploy today', can: 'We could deploy today', canWhy: 'According to the system, there are enough people and the boxes have been checked.', partly: 'No obstacles in the modules you can see', away: '{stage}', awayWhy: '“{name}” is already under way.', today: 'What matters today',
@@ -54,7 +54,7 @@ KALBA.add('en', {
       bought: 'of the {year} plan amount already purchased', askN: ['item with quotes being collected', 'items with quotes being collected'], buyN: ['purchase started', 'purchases started'], doneN: ['item purchased', 'items purchased'],
     },
     man: {
-      cannot: 'You cannot deploy', cannotWhy: 'Not suitable for deployment: {list}. New documents are entered by the people who manage the Personnel module.', renew: 'Renew your documents', renewWhy: 'To be renewed: {list}. New documents are entered by the people who manage the Personnel module.', poll: 'Your answer is needed', pollWhy: 'The team is asking whether you can deploy.', soon: 'Documents are about to expire', fine: 'Everything is in order', fineWhy: 'Your documents are valid.',
+      cannot: 'You cannot deploy', cannotWhy: 'Not suitable for deployment: {list}. Submit new documents in your profile.', renew: 'Renew your documents', renewWhy: 'To be renewed: {list}. Submit new documents in your profile.', poll: 'Your answer is needed', pollWhy: 'The team is asking whether you can deploy.', soon: 'Documents are about to expire', fine: 'Everything is in order', fineWhy: 'Your documents are valid.',
       badN: ['document needs attention now', 'documents need attention now'], soonN: ['document is about to expire', 'documents are about to expire'], pollN: ['poll waiting for your answer', 'polls waiting for your answer'], okN: 'documents are valid',
       kinds: { pasas: 'passport', skiepai: 'vaccinations', licencija: 'medical licence', sveikata: 'health certificate', vaikai: 'permit to work with children', vairuotojo: 'driving licence', kontaktai: 'contacts', cv: 'CV' },
     },
