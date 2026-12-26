@@ -1,0 +1,6 @@
+/* Įvykių registras: papildo lemtis.css, misijos.css ir isvykos.css */
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px;margin-top:12px}.quick .b{min-height:56px}
+.nav h3{margin:0}.nav h3::first-letter{text-transform:uppercase}.nav .f{width:auto}.sq{min-width:48px;font-size:22px}#search{margin:14px 0;flex-wrap:nowrap}#search .f{min-width:0}
+.reg li{grid-template-columns:120px minmax(0,1fr)}.reg li>div{display:grid;gap:4px;overflow-wrap:anywhere}.reg b{font-size:18px}.reg .acts{gap:4px 18px}.reg p{margin:0}.reg details summary{margin:0}
+.chk{display:flex;gap:12px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;flex:none}
+@media(max-width:620px){.quick{grid-template-columns:1fr 1fr}.reg li{grid-template-columns:minmax(0,1fr)}}
