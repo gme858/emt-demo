@@ -176,7 +176,11 @@ window.TEKSTAI = {
       logs: { base_prepared: 'paruošė perdavimą į misijos serverį', base_lost: 'pažymėjo, kad misijos serveris prarastas', callout: 'išsiuntė parodomąją apklausą ({what}), žmonių: {n}', rotationNew: 'pridėjo {n} rotaciją ({from} – {to})', rotation: 'pakeitė {n} rotacijos datas ({from} – {to})', created: 'sukūrė misiją', edited: 'pakeitė: {what}', stage: 'pakeitė etapą: „{from}“ → „{to}“' }, fields: { name: 'pavadinimą', country: 'šalį', place: 'vietą', notified_on: 'žinios datą', situation: 'aprašymą', requested_at: 'prašymo gavimo laiką', comp: 'komandos sudėtį', lead: 'misijos vadovą', tz: 'laiko juostą', clocks: 'laikrodžius' },
     },
 
+    frozenBand: { frozen: 'Aplinka užšaldyta.', archived: 'Aplinka archyvuota.' }, frozenNote: 'Duomenis galima tik peržiūrėti, keisti negalima.',
+
     errors: {
+      team_frozen: 'Aplinka užšaldyta arba archyvuota, todėl duomenis galima tik peržiūrėti.', bad_reason: 'Įrašykite priežastį, bent 5 ženklus.', own_team: 'Tai Jūsų komanda, pagalbos jai atidaryti nereikia.', bad_env_name: 'Įrašykite pavadinimą, 3–80 ženklų.', env_taken: 'Tokia aplinka jau yra.',
+      bad_short: 'Trumpinys: 2–8 lotyniškos raidės ar skaitmenys, pirma raidė.', bad_keep: 'Saugojimo terminas turi būti nuo 0 iki 600 mėnesių.', env_at_base: 'Komandos misija dabar misijos serveryje. Pirmiausia ją grąžinkite į debesį.', nobody: 'Nėra ką išjungti: visi vartotojai jau išjungti.',
       module_off: 'Ši dalis komandai išjungta. Įjungti gali sistemos administratorius.', module_needs: 'Pirmiausia įjunkite modulį, be kurio ši dalis neveikia.', module_needed: 'Pirmiausia išjunkite Misijas ir Atranką: be Personalo jos neveikia.', module_at_base: 'Misija susieta su misijos serveriu. Išjungti bus galima, kai ji bus grąžinta arba serveris pažymėtas prarastu.',
       box_state: 'Serverio būsena ką tik pasikeitė. Atnaujinkite puslapį.', box_old: 'Serveris įdiegtas su ankstesne versija. Pirma jį reikia atnaujinti.',
       lead_rights: 'Misijos vadovu gali būti tik tas, kas gali keisti šią misiją.',

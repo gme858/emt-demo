@@ -99,6 +99,20 @@ Bandymai: `supabase/tests/zurnalas.sql`.
 
 Bandymai: `supabase/tests/moduliai.sql`.
 
+### Aplinkos
+
+Kiekviena komanda dirba savo aplinkoje (`teams`). „Administravimas“ → „Aplinkos“ (`aplinkos.js`, `aplinkos.tekstai.js`, migracija `20270714000000_aplinkos.sql`) mato tik **platformos administratorius** (`platform_admins`). Juo tampama tik SQL komanda: `insert into public.platform_admins (user_id) select user_id from public.members where username = '<vardas>';`
+
+- **Nauja aplinka** (`env_create`) gauna pradinius nustatymus (atrankos etapai, misijos aplankai, komandos sudėtis, pažymėjimas, inventorius) ir iškart atidaroma 24 val. pagalba, kad kūrėjas pakviestų pirmąjį administratorių.
+- **Pagalba** (`help_start`, `team_help`): 24 val. leidžia tvarkyti kitos komandos paskyras ir teises bei matyti jos žurnalą. `private.is_sys` ir `private.my_teams` padedančiajam atsako „ne“, todėl nauja funkcija jam uždaryta savaime; atveria tik `private.runs`. Veiksmai žurnale pažymimi `help`, apie juos pranešama komandos administratoriams. **Žinoma riba:** kas tvarko paskyras, gali sukurti paskyrą su teisėmis arba pakeisti slaptažodį ir taip pamatyti turinį. Uždrausti to negalima, todėl tai visada matoma.
+- **Užšaldyta** ir **archyvuota** aplinka tik skaitoma. Tai saugo trigeris `frozen_lock`, kurį `private.lock_teams()` uždeda kiekvienai lentelei su nuoroda į komandą. Naujos lentelės migracijos pabaigoje kviesti `select private.lock_teams();`. Žurnalai pildomi toliau.
+- **Išjungti vartotojus** (`bulk_off`, `bulk_undo`): platformos administratoriai praleidžiami, o atšaukus įjungiami tik to veiksmo išjungti žmonės.
+- **Organizacijos kortelė** yra `team_envs.org`; laukas pridedamas `aplinkos.js` sąraše `FIELDS` ir `aplinkos.tekstai.js`.
+- Suėjus duomenų saugojimo terminui sistema tik primena, pati nieko netrina.
+- Kitai komandai dar netinka: tik lietuviški tekstai, Lietuvos laikas, pažymėjimo spalvos, o biudžeto langas veikia tik `lt-nor` projektui.
+
+Bandymai: `supabase/tests/aplinkos.sql`.
+
 ### Teisių bandymai
 
 Teises tikrina duomenų bazė, ne tik puslapis. Taisyklių bandymai: `supabase/tests/teises.sql`. Keitus taisykles, juos būtina paleisti bandomojoje duomenų bazėje.
