@@ -291,6 +291,9 @@ window.EMT = (() => {
       brief: async id => ok(await sb.rpc('job_brief', { p_id: id })),
       save: async (id, job, version, p) => ok(await sb.rpc('job_save', { p_id: id, p_job: job, p_version: version, p })),
       add: async (id, list) => ok(await sb.rpc('job_add', { p_id: id, p_list: list })),
+      templates: async id => ok(await sb.rpc('job_templates', { p_id: id })),
+      list: async (id, list, steps) => ok(await sb.rpc('job_list', { p_id: id, p_list: list, p_steps: steps })),
+      listOff: async (id, list) => ok(await sb.rpc('job_list_off', { p_id: id, p_list: list })),
       mark: async (job, day, state, note) => ok(await sb.rpc('job_mark', { p_job: job, p_day: day, p_state: state, p_note: note })),
     },
     /* misijos įvykių registras ir incidentai */
