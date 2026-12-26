@@ -94,6 +94,8 @@ Kandidatai, kurie kartu eina į įvadinius mokymus (vėliau ir į pratybas). Vie
 - Sudaro ir rezultatus žymi turintys teisę „Atranka“ arba „Mokymai“ (2), į kitą etapą perkelia tik vedantys atranką.
 - Kandidatas vienu metu gali būti vienoje nebaigtoje grupėje. Savo puslapyje mato laiką, vietą ir savo rezultatą, bet ne kitus dalyvius ir ne pastabas.
 
+- Jei grupės kursas turi praktinę dalį („meet“), rezultatas „Baigė“ per `private.training_give` įrašomas į `training_passes`, o pataisius atšaukiamas (`private.training_untake`). Migracija `20270729000000_grupiu_baigimas.sql`.
+
 Bandymai: `supabase/tests/grupes.sql`.
 
 ### Modulių jungikliai
